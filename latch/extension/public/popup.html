@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Latch</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 280px;
+      font-family: 'Geist Mono', 'SF Mono', 'Menlo', monospace;
+      background: #0A0E1A;
+      color: #E5E9F0;
+      padding: 16px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      background: #3B82F6;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    .title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .status {
+      padding: 8px 12px;
+      font-size: 11px;
+      border: 1px solid #1E2440;
+      margin-bottom: 12px;
+    }
+    .status.active {
+      border-color: rgba(59, 130, 246, 0.3);
+      background: rgba(59, 130, 246, 0.05);
+    }
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot.red { background: #EF4444; }
+    .dot.green { background: #22C55E; }
+    .dot.gray { background: #6B7280; }
+    .info {
+      font-size: 10px;
+      color: #6B7280;
+      line-height: 1.5;
+    }
+    a { color: #3B82F6; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">L</div>
+    <span class="title">Latch</span>
+  </div>
+
+  <div class="status" id="status">
+    <span class="dot gray"></span>
+    No active session
+  </div>
+
+  <p class="info">
+    Latch captures your interactions during OpenScouter testing sessions to help identify accessibility issues.
+    <br><br>
+    <a href="https://openscouter.com" target="_blank">openscouter.com</a>
+  </p>
+
+  <script>
+    chrome.runtime.sendMessage({ type: 'GET_SESSION' }, (response) => {
+      const el = document.getElementById('status');
+      if (response?.session) {
+        el.className = 'status active';
+        el.innerHTML = '<span class="dot red"></span>Recording session...';
+      }
+    });
+  </script>
+</body>
+</html>

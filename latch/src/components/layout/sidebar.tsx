@@ -1,0 +1,134 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import {
+  LayoutDashboard,
+  Briefcase,
+  Video,
+  FileText,
+  Settings,
+  Shield,
+  Users,
+  CreditCard,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles?: string[];
+}
+
+const navItems: NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Jobs", href: "/jobs", icon: Briefcase },
+  { label: "Sessions", href: "/sessions", icon: Video },
+  { label: "Reports", href: "/reports", icon: FileText },
+  { label: "Settings", href: "/settings", icon: Settings },
+];
+
+const adminItems: NavItem[] = [
+  { label: "Users", href: "/admin/users", icon: Users, roles: ["admin"] },
+  { label: "Manage Jobs", href: "/admin/jobs", icon: Shield, roles: ["admin"] },
+  { label: "Payouts", href: "/admin/payouts", icon: CreditCard, roles: ["admin"] },
+];
+
+interface SidebarProps {
+  userRole?: string;
+}
+
+export function Sidebar({ userRole = "tester" }: SidebarProps) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+
+  const isActive = (href: string) => pathname.startsWith(href);
+
+  return (
+    <aside
+      className={cn(
+        "flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all duration-200",
+        collapsed ? "w-16" : "w-56"
+      )}
+    >
+      {/* Logo */}
+      <div className="flex h-14 items-center border-b border-sidebar-border px-4">
+        <Link href="/dashboard" className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center bg-primary text-primary-foreground font-mono font-bold text-xs">
+            OS
+          </div>
+          {!collapsed && (
+            <span className="font-mono text-sm font-semibold tracking-wider text-foreground">
+              OPENSCOUTER
+            </span>
+          )}
+        </Link>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-0.5 px-2 py-3" role="navigation" aria-label="Main navigation">
+        {navItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={cn(
+              "flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors",
+              isActive(item.href)
+                ? "bg-sidebar-accent/10 text-sidebar-accent"
+                : "text-sidebar-foreground hover:bg-white/5 hover:text-foreground"
+            )}
+            aria-current={isActive(item.href) ? "page" : undefined}
+          >
+            <item.icon className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>{item.label}</span>}
+          </Link>
+        ))}
+
+        {/* Admin section */}
+        {userRole === "admin" && (
+          <>
+            <div className="my-3 border-t border-sidebar-border" />
+            {!collapsed && (
+              <p className="px-3 py-1 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                Admin
+              </p>
+            )}
+            {adminItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors",
+                  isActive(item.href)
+                    ? "bg-sidebar-accent/10 text-sidebar-accent"
+                    : "text-sidebar-foreground hover:bg-white/5 hover:text-foreground"
+                )}
+                aria-current={isActive(item.href) ? "page" : undefined}
+              >
+                <item.icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span>{item.label}</span>}
+              </Link>
+            ))}
+          </>
+        )}
+      </nav>
+
+      {/* Collapse toggle */}
+      <button
+        onClick={() => setCollapsed(!collapsed)}
+        className="flex h-10 items-center justify-center border-t border-sidebar-border text-muted-foreground hover:text-foreground transition-colors"
+        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      >
+        {collapsed ? (
+          <ChevronRight className="h-4 w-4" />
+        ) : (
+          <ChevronLeft className="h-4 w-4" />
+        )}
+      </button>
+    </aside>
+  );
+}
