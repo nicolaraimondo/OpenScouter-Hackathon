@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   CreditCard,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from "lucide-react";
 
 interface NavItem {
@@ -44,9 +46,17 @@ interface SidebarProps {
 
 export function Sidebar({ userRole = "tester" }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
 
   const isActive = (href: string) => pathname.startsWith(href);
+
+  async function handleLogout() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
     <aside
@@ -116,6 +126,16 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
           </>
         )}
       </nav>
+
+      {/* Logout */}
+      <button
+        onClick={handleLogout}
+        className="flex items-center gap-3 mx-2 mb-1 px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-white/5 hover:text-foreground transition-colors"
+        aria-label="Sign out"
+      >
+        <LogOut className="h-4 w-4 shrink-0" />
+        {!collapsed && <span>Sign out</span>}
+      </button>
 
       {/* Collapse toggle */}
       <button

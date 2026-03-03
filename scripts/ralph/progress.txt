@@ -9,5 +9,34 @@ Branch: ralph/wire-backend
 - Quality check: `cd latch && npm run build && npm run lint`
 - Dark theme only — design tokens in `latch/src/app/globals.css`
 - Supabase client: `latch/src/lib/supabase/client.ts` (browser), `server.ts` (server components)
-- Dev mode auth bypass: middleware skips auth when SUPABASE_URL contains "placeholder"
+- Dev mode auth bypass: middleware skips auth when SUPABASE_URL contains "placeholder" or env vars are missing
+- `isSupabaseConfigured()` helper available in both `client.ts` and `server.ts` — use to check before making Supabase calls
+- Auth flow: login/register pages (client), callback route (server), middleware (server), logout in sidebar (client)
+- Dashboard layout does server-side auth gate: `redirect("/login")` if no user
+---
+
+## 2026-03-03 - US-001
+- Implemented graceful env var handling in Supabase client, server, and middleware
+- Added `isSupabaseConfigured()` helper to both client.ts and server.ts
+- Updated middleware.ts to also skip auth when env vars are completely missing
+- Created `latch/SETUP.md` with schema deployment instructions
+- `.env.local.example` was already complete — no changes needed
+- Files changed: `latch/src/lib/supabase/client.ts`, `server.ts`, `middleware.ts`, `latch/SETUP.md`
+- **Learnings for future iterations:**
+  - The `.env.local` with placeholder values already exists — build works out of the box
+  - Middleware already had the placeholder check pattern; extended it to also cover empty/missing vars
+  - No changes needed to `.env.local.example` — it was already well-documented
+---
+
+## 2026-03-03 - US-002
+- Auth flow was already mostly wired: login, register, callback, and middleware all functional
+- Added logout button to sidebar component with `supabase.auth.signOut()` + redirect to `/login`
+- Files changed: `latch/src/components/layout/sidebar.tsx`
+- **Learnings for future iterations:**
+  - Most auth wiring was done in the initial scaffold — login, register, callback, middleware were all complete
+  - Only missing piece was the logout button in the sidebar
+  - Sidebar is a client component (`"use client"`) so can use `createClient()` from `@/lib/supabase/client`
+  - Pattern for logout: `signOut()` → `router.push("/login")` → `router.refresh()`
+  - Auth callback route at `latch/src/app/api/auth/callback/route.ts` handles OAuth code exchange
+  - Dashboard layout at `latch/src/app/(dashboard)/layout.tsx` does server-side auth check with `redirect("/login")`
 ---

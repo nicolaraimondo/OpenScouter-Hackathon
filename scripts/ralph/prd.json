@@ -14,7 +14,7 @@
         "Add instructions in a SETUP.md for running schema.sql against a Supabase project"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "Schema already exists at latch/supabase/schema.sql. Do NOT create a real Supabase project — just ensure the code is ready for one."
     },
     {
@@ -31,7 +31,7 @@
         "Build passes: cd latch && npm run build"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Auth pages exist at latch/src/app/(auth)/login and register. Middleware at latch/src/middleware.ts already has structure."
     },
     {
