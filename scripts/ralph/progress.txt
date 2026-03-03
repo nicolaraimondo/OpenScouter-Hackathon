@@ -1,0 +1,13 @@
+# Ralph Progress Log
+Started: 2026-03-03
+Branch: ralph/wire-backend
+---
+
+## Codebase Patterns
+- Next.js app lives in `latch/` subdirectory (not repo root)
+- Use nvm for Node: `export NVM_DIR="$HOME/.nvm" && [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"`
+- Quality check: `cd latch && npm run build && npm run lint`
+- Dark theme only — design tokens in `latch/src/app/globals.css`
+- Supabase client: `latch/src/lib/supabase/client.ts` (browser), `server.ts` (server components)
+- Dev mode auth bypass: middleware skips auth when SUPABASE_URL contains "placeholder"
+---

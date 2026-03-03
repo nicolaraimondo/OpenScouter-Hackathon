@@ -1,0 +1,97 @@
+{
+  "project": "OpenScouter",
+  "branchName": "ralph/wire-backend",
+  "description": "Wire OpenScouter scaffold to real Supabase backend, auth flow, and deploy",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Connect Supabase project and deploy schema",
+      "description": "Set up real Supabase connection so the app can read/write data.",
+      "acceptanceCriteria": [
+        "Create latch/.env.local.example with all required Supabase env vars documented",
+        "Update latch/src/lib/supabase/client.ts and server.ts to handle missing env vars gracefully",
+        "Verify build passes with placeholder env vars: cd latch && npm run build",
+        "Add instructions in a SETUP.md for running schema.sql against a Supabase project"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Schema already exists at latch/supabase/schema.sql. Do NOT create a real Supabase project — just ensure the code is ready for one."
+    },
+    {
+      "id": "US-002",
+      "title": "Wire auth flow end-to-end",
+      "description": "Login and register pages should call Supabase Auth, middleware should redirect correctly.",
+      "acceptanceCriteria": [
+        "Login page submits email/password to Supabase Auth signInWithPassword",
+        "Register page creates account via Supabase Auth signUp",
+        "Auth callback route handles OAuth redirect and exchanges code for session",
+        "Middleware redirects unauthenticated users to /login for protected routes",
+        "Middleware allows authenticated users through to dashboard",
+        "Logout button clears session and redirects to /login",
+        "Build passes: cd latch && npm run build"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Auth pages exist at latch/src/app/(auth)/login and register. Middleware at latch/src/middleware.ts already has structure."
+    },
+    {
+      "id": "US-003",
+      "title": "Wire dashboard with real Supabase data",
+      "description": "Dashboard should fetch real stats from Supabase instead of hardcoded values.",
+      "acceptanceCriteria": [
+        "Dashboard queries Supabase for job count, session count, report count",
+        "Handles case where user has no data yet (zero state)",
+        "Shows user's name from profiles table",
+        "Recent activity section queries real data or shows empty state gracefully",
+        "Build passes: cd latch && npm run build"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Dashboard page at latch/src/app/(dashboard)/dashboard/page.tsx already has the query structure — just needs error handling for when Supabase is not connected."
+    },
+    {
+      "id": "US-004",
+      "title": "Wire job board with real Supabase data",
+      "description": "Jobs list and job detail pages should query real data from Supabase.",
+      "acceptanceCriteria": [
+        "Jobs page queries Supabase for open jobs with organization name",
+        "Job detail page shows full job info including tasks and requirements",
+        "Empty state when no jobs exist",
+        "Build passes: cd latch && npm run build"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Jobs pages at latch/src/app/(dashboard)/jobs/page.tsx and [id]/page.tsx"
+    },
+    {
+      "id": "US-005",
+      "title": "Wire live session with screen share and webcam",
+      "description": "Live session page should work with browser media APIs for screen share and webcam.",
+      "acceptanceCriteria": [
+        "Start Session button requests screen share permission via getDisplayMedia",
+        "Webcam overlay works via getUserMedia",
+        "Timer counts elapsed time correctly",
+        "Mute/unmute toggles audio track",
+        "Task panel is interactive (click to progress tasks)",
+        "Session data loads from Supabase when available, shows demo data otherwise",
+        "Build passes: cd latch && npm run build"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Live session at latch/src/app/session/[id]/live/page.tsx. Screen share code already exists in session-video.tsx."
+    },
+    {
+      "id": "US-006",
+      "title": "Add Vercel deployment configuration",
+      "description": "Prepare the project for Vercel deployment.",
+      "acceptanceCriteria": [
+        "Add vercel.json with correct build settings pointing to latch/ subdirectory",
+        "Document required environment variables for Vercel in SETUP.md",
+        "Build passes: cd latch && npm run build"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "Next.js app is in latch/ subdirectory, so Vercel needs to know the root directory."
+    }
+  ]
+}
