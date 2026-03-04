@@ -1,2 +1,7 @@
 .DS_Store
 *.png
+node_modules/
+platform/.next/
+platform/.env.local
+extension/dist/
+extension/.env

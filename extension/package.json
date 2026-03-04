@@ -1,0 +1,17 @@
+{
+  "name": "@openscouter/extension",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Latch Chrome Extension — Support Mode & Tester Mode",
+  "scripts": {
+    "dev": "npm run build -- --watch",
+    "build": "node build.mjs",
+    "prebuild": "mkdir -p dist"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.98.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

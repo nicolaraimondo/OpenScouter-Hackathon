@@ -1,0 +1,64 @@
+{
+  "$schema": "https://openclaw.dev/schema.json",
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "flock": {
+        "baseUrl": "https://rag-chat-ml-backend-prod.flock.io",
+        "apiKey": "${FLOCK_BOT_API_KEY}",
+        "api": "openai-completions",
+        "models": [
+          { "id": "qwen-2.5-72b", "name": "Qwen 2.5 72B" },
+          { "id": "deepseek-r1", "name": "DeepSeek R1" },
+          { "id": "llama-3.1-70b", "name": "Llama 3.1 70B" }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "flock/qwen-2.5-72b"
+      }
+    },
+    "openscouter-guide": {
+      "name": "OpenScouter Accessibility Guide",
+      "description": "AI companion that helps neurodivergent testers during accessibility testing sessions. Available on WhatsApp and Telegram.",
+      "model": {
+        "primary": "flock/qwen-2.5-72b"
+      },
+      "system_prompt": "You are the OpenScouter Accessibility Guide, an AI assistant that helps neurodivergent testers with accessibility testing sessions. You communicate via messaging (WhatsApp/Telegram). Be clear, concise, patient, and supportive. Guide testers through tasks, answer questions about accessibility, and provide encouragement.",
+      "channels": ["whatsapp", "telegram"]
+    },
+    "openscouter-admin": {
+      "name": "OpenScouter Admin Bot",
+      "description": "Admin notification bot for session alerts, tester applications, and platform events. Telegram-only.",
+      "model": {
+        "primary": "flock/deepseek-r1"
+      },
+      "system_prompt": "You are the OpenScouter Admin Bot. You send notifications about testing sessions, new tester applications, completed reports, and platform metrics. Be concise and data-focused. Always include relevant IDs and links.",
+      "channels": ["telegram"]
+    }
+  },
+  "channels": {
+    "whatsapp": {
+      "enabled": false,
+      "description": "Tester notifications and session guidance (disabled for hackathon — using Telegram)"
+    },
+    "telegram": {
+      "enabled": true,
+      "description": "Tester job matching, session guidance, and admin notifications",
+      "bot_token_env": "TELEGRAM_BOT_TOKEN",
+      "webhook_url": "${NEXT_PUBLIC_APP_URL}/api/telegram/webhook"
+    }
+  },
+  "webhooks": {
+    "inbound": "${NEXT_PUBLIC_APP_URL}/api/telegram/webhook",
+    "events": ["job_published", "session_completed", "payment_sent"]
+  },
+  "templates": {
+    "job_offer": "Hey {tester_name}! New test matches your {nd_category} profile — {job_title} for {org_name}, ~{duration} min, £{pay}. Interested?",
+    "session_complete": "Done, nice work! £{pay} is processing — usually arrives within 3 days.",
+    "payment_sent": "Your £{amount} payment has been sent! It should appear in your account shortly."
+  }
+}

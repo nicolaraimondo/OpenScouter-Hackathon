@@ -1,0 +1,130 @@
+import type { Config } from "tailwindcss";
+
+const config: Config = {
+  content: [
+    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        // OpenScouter Design System — token-based
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        card: {
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--card-foreground))",
+        },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+        secondary: {
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
+        },
+        muted: {
+          DEFAULT: "hsl(var(--muted))",
+          foreground: "hsl(var(--muted-foreground))",
+        },
+        accent: {
+          DEFAULT: "hsl(var(--accent))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          border: "hsl(var(--sidebar-border))",
+          accent: "hsl(var(--sidebar-accent))",
+        },
+        // Named brand colors for direct use
+        "deep-navy": "#0F1B2D",
+        teal: "#1A9E8F",
+        "teal-light": "#E6F5F3",
+        "warm-slate": "#3D4F5F",
+        "soft-cream": "#FFF8F0",
+        lavender: "#9B8EC4",
+        "lavender-light": "#F0EDF8",
+        coral: "#E8735A",
+        "muted-gold": "#C4A35A",
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+      },
+      fontFamily: {
+        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "JetBrains Mono", "Consolas", "monospace"],
+      },
+      fontSize: {
+        // B2B typography scale
+        "b2b-h1": ["2rem", { lineHeight: "1.3", fontWeight: "700" }],
+        "b2b-h2": ["1.5rem", { lineHeight: "1.35", fontWeight: "600" }],
+        "b2b-h3": ["1.25rem", { lineHeight: "1.4", fontWeight: "600" }],
+        "b2b-body": ["1rem", { lineHeight: "1.6", fontWeight: "400" }],
+        "b2b-small": ["0.875rem", { lineHeight: "1.5", fontWeight: "400" }],
+        "b2b-caption": ["0.75rem", { lineHeight: "1.4", fontWeight: "500" }],
+        // Tester typography scale (larger for ND readers)
+        "tester-h1": ["1.75rem", { lineHeight: "1.35", fontWeight: "700" }],
+        "tester-h2": ["1.375rem", { lineHeight: "1.4", fontWeight: "600" }],
+        "tester-h3": ["1.125rem", { lineHeight: "1.45", fontWeight: "600" }],
+        "tester-body": ["1.125rem", { lineHeight: "1.7", fontWeight: "400", letterSpacing: "0.02em" }],
+        "tester-small": ["1rem", { lineHeight: "1.6", fontWeight: "400" }],
+      },
+      spacing: {
+        // Design system spacing
+        "section": "5rem",       // 80px section padding
+        "card-gap": "1.5rem",    // 24px card gap
+        "paragraph": "1.5rem",   // 24px paragraph margin
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+      },
+      keyframes: {
+        "fade-in": {
+          from: { opacity: "0", transform: "translateY(4px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "slide-in-right": {
+          from: { transform: "translateX(100%)" },
+          to: { transform: "translateX(0)" },
+        },
+        "pulse-ring": {
+          "0%": { transform: "scale(1)", opacity: "1" },
+          "100%": { transform: "scale(1.5)", opacity: "0" },
+        },
+      },
+      animation: {
+        "fade-in": "fade-in var(--animation-duration, 200ms) ease-out",
+        "slide-in-right": "slide-in-right 300ms ease-out",
+        "pulse-ring": "pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+      },
+      maxWidth: {
+        "content": "1200px", // Max width per B2B landing spec
+      },
+    },
+  },
+  plugins: [require("tailwindcss-animate")],
+};
+export default config;

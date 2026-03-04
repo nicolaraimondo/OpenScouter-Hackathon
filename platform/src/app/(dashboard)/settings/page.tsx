@@ -1,0 +1,355 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { humanize } from "@/lib/utils";
+import type { Profile, TesterProfile } from "@/types/database";
+
+const ND_OPTIONS = [
+  { id: "adhd-i", label: "ADHD — Inattentive" },
+  { id: "adhd-h", label: "ADHD — Hyperactive" },
+  { id: "adhd-c", label: "ADHD — Combined" },
+  { id: "dyslexia", label: "Dyslexia" },
+  { id: "dyscalculia", label: "Dyscalculia" },
+  { id: "autism", label: "Autism" },
+  { id: "dyspraxia", label: "Dyspraxia" },
+  { id: "tourette", label: "Tourette's" },
+  { id: "other", label: "Other" },
+];
+
+const DEVICE_OPTIONS = ["Desktop", "Laptop", "Tablet", "Phone"];
+const COUNTRY_LIST = [
+  "United Kingdom", "United States", "Canada", "Australia", "Germany",
+  "France", "Netherlands", "Ireland", "India", "Other",
+];
+const DIAGNOSTIC_STATUSES = [
+  "Formally diagnosed", "Self-identified", "Awaiting assessment", "Prefer not to say",
+];
+const FONT_SIZE_OPTIONS = ["Small", "Default", "Large", "Extra Large"];
+const THEME_OPTIONS = ["Light", "Dark", "High contrast"];
+
+export default function SettingsPage() {
+  const supabase = createClient();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [testerProfile, setTesterProfile] = useState<TesterProfile | null>(null);
+  const [isTester, setIsTester] = useState(false);
+  const [activeTab, setActiveTab] = useState<"about" | "brain" | "preferences">("about");
+
+  // Profile fields
+  const [fullName, setFullName] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // Tester: About You
+  const [displayName, setDisplayName] = useState("");
+  const [country, setCountry] = useState("");
+  const [devices, setDevices] = useState<string[]>([]);
+  const [availability, setAvailability] = useState(3);
+
+  // Tester: Your Brain
+  const [selectedNdCards, setSelectedNdCards] = useState<string[]>([]);
+  const [selfDescription, setSelfDescription] = useState("");
+  const [diagnosticStatus, setDiagnosticStatus] = useState("");
+
+  // Tester: Preferences
+  const [fontSizePref, setFontSizePref] = useState("Default");
+  const [themePref, setThemePref] = useState("Dark");
+  const [reduceAnimations, setReduceAnimations] = useState(true);
+  const [notifEmail, setNotifEmail] = useState(true);
+  const [notifInApp, setNotifInApp] = useState(true);
+  const [notifSms, setNotifSms] = useState(false);
+
+  // Danger zone
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+
+  useEffect(() => {
+    async function loadProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const role = user.user_metadata?.role;
+      setIsTester(role === "tester");
+
+      const [{ data: p }, { data: tp }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).single(),
+        supabase.from("tester_profiles").select("*").eq("user_id", user.id).single(),
+      ]);
+
+      if (p) {
+        setProfile(p as Profile);
+        setFullName(p.full_name);
+        setDisplayName(p.full_name);
+      }
+      if (tp) {
+        setTesterProfile(tp as TesterProfile);
+        setDevices(tp.device_preferences ?? []);
+        setSelfDescription(tp.bio ?? "");
+      }
+    }
+    loadProfile();
+  }, [supabase]);
+
+  function toggleDevice(device: string) {
+    setDevices((prev) => prev.includes(device) ? prev.filter((d) => d !== device) : [...prev, device]);
+  }
+
+  function toggleNdCard(id: string) {
+    setSelectedNdCards((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]);
+  }
+
+  async function handleSave() {
+    if (!profile) return;
+    setSaving(true);
+    await supabase
+      .from("profiles")
+      .update({ full_name: fullName, updated_at: new Date().toISOString() })
+      .eq("id", profile.id);
+    setSaving(false);
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    window.location.href = "/login";
+  }
+
+  // Client settings — simple view
+  if (!isTester) {
+    return (
+      <div className="max-w-2xl space-y-6">
+        <h2 className="text-lg font-semibold">Settings</h2>
+        <Card>
+          <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Full Name</label>
+              <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <Input value={profile?.email ?? ""} disabled />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">Role</span>
+              <Badge>{profile?.role}</Badge>
+            </div>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Account</CardTitle></CardHeader>
+          <CardContent><Button variant="destructive" onClick={handleSignOut}>Sign out</Button></CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Tester settings — 3-tab layout
+  const tabs = [
+    { id: "about" as const, label: "About You" },
+    { id: "brain" as const, label: "Your Brain" },
+    { id: "preferences" as const, label: "Your Preferences" },
+  ];
+
+  return (
+    <div className="max-w-2xl space-y-6">
+      <h2 className="text-lg font-semibold">Settings</h2>
+
+      {/* Tab navigation */}
+      <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+              activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab 1: About You */}
+      {activeTab === "about" && (
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
+              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="How you appear to clients" />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <Input value={profile?.email ?? ""} disabled />
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Country</label>
+              <Select value={country} onChange={(e) => setCountry(e.target.value)}>
+                <option value="">Select country</option>
+                {COUNTRY_LIST.map((c) => <option key={c} value={c}>{c}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Devices Available</p>
+              <div className="grid grid-cols-2 gap-2">
+                {DEVICE_OPTIONS.map((device) => (
+                  <button key={device} type="button" onClick={() => toggleDevice(device)} className={`px-3 py-2 text-sm text-left rounded-lg border transition-colors ${devices.includes(device) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                    {device}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Hours per week: {availability}</label>
+              <input type="range" min={1} max={20} value={availability} onChange={(e) => setAvailability(parseInt(e.target.value))} className="w-full accent-primary" />
+            </div>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Tab 2: Your Brain */}
+      {activeTab === "brain" && (
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            {testerProfile && (
+              <div>
+                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Current categories</p>
+                <div className="flex flex-wrap gap-1 mb-4">
+                  {testerProfile.nd_categories?.map((cat: string) => (
+                    <Badge key={cat} variant="outline">{humanize(cat)}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Update your ND identity</p>
+              <div className="grid grid-cols-2 gap-2">
+                {ND_OPTIONS.map((option) => (
+                  <button key={option.id} type="button" onClick={() => toggleNdCard(option.id)} className={`px-3 py-2.5 text-left rounded-lg border transition-colors ${selectedNdCards.includes(option.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                    <span className="text-sm font-medium">{option.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground">Self-description (optional)</label>
+              <Textarea value={selfDescription} onChange={(e) => setSelfDescription(e.target.value.slice(0, 300))} rows={3} placeholder="How you experience the web..." />
+              <p className="text-xs text-muted-foreground text-right">{selfDescription.length}/300</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Diagnostic status (never shown to clients)</p>
+              <div className="space-y-1.5">
+                {DIAGNOSTIC_STATUSES.map((status) => (
+                  <button key={status} type="button" onClick={() => setDiagnosticStatus(diagnosticStatus === status ? "" : status)} className={`w-full px-3 py-2 text-sm text-left rounded-lg border transition-colors ${diagnosticStatus === status ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Tab 3: Your Preferences */}
+      {activeTab === "preferences" && (
+        <Card>
+          <CardContent className="space-y-5 pt-6">
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
+              <div className="flex gap-2">
+                {FONT_SIZE_OPTIONS.map((size) => (
+                  <button key={size} type="button" onClick={() => setFontSizePref(size)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                    {size}
+                  </button>
+                ))}
+              </div>
+              <p className="text-muted-foreground mt-1" style={{ fontSize: fontSizePref === "Small" ? "12px" : fontSizePref === "Large" ? "18px" : fontSizePref === "Extra Large" ? "22px" : "14px" }}>
+                Preview: This is how your text will look.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Colour Theme</p>
+              <div className="flex gap-2">
+                {THEME_OPTIONS.map((theme) => (
+                  <button key={theme} type="button" onClick={() => setThemePref(theme)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${themePref === theme ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                    {theme}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Reduce animations</p>
+                <p className="text-xs text-muted-foreground">Less visual motion</p>
+              </div>
+              <button type="button" role="switch" aria-checked={reduceAnimations} onClick={() => setReduceAnimations(!reduceAnimations)} className={`relative h-6 w-11 rounded-full transition-colors ${reduceAnimations ? "bg-primary" : "bg-border"}`}>
+                <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition-transform ${reduceAnimations ? "translate-x-5" : ""}`} />
+              </button>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wider text-muted-foreground">Notifications</p>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <span className="text-sm text-muted-foreground">Email when new tests match</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={notifInApp} onChange={(e) => setNotifInApp(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <span className="text-sm text-muted-foreground">In-app notifications</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <span className="text-sm text-muted-foreground">SMS (UK only)</span>
+                </label>
+              </div>
+            </div>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Danger zone */}
+      <Card className="border-destructive/30">
+        <CardHeader>
+          <CardTitle className="text-destructive">Danger Zone</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-3">
+            <Button variant="outline" onClick={() => alert("GDPR export initiated (placeholder)")}>
+              Download my data
+            </Button>
+          </div>
+          <div className="border-t border-border pt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Type <strong>DELETE</strong> to permanently delete your account. This cannot be undone.
+            </p>
+            <Input
+              value={deleteConfirm}
+              onChange={(e) => setDeleteConfirm(e.target.value)}
+              placeholder="Type DELETE to confirm"
+            />
+            <Button
+              variant="destructive"
+              disabled={deleteConfirm !== "DELETE"}
+              onClick={() => alert("Account deletion (placeholder)")}
+            >
+              Delete account
+            </Button>
+          </div>
+          <div className="border-t border-border pt-4">
+            <Button variant="ghost" className="text-destructive" onClick={handleSignOut}>
+              Sign out
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

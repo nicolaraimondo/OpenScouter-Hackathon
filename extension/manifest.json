@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Latch — Accessibility Companion",
+  "description": "Free accessibility testing companion for neurodivergent users. Captures multi-stream behavioural data during managed testing sessions and provides browsing assistance.",
+  "version": "0.2.0",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "tabs",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "dist/background.bundle.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["dist/content.bundle.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "public/popup.html",
+    "default_icon": {
+      "16": "public/icons/icon-16.png",
+      "48": "public/icons/icon-48.png",
+      "128": "public/icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "public/icons/icon-16.png",
+    "48": "public/icons/icon-48.png",
+    "128": "public/icons/icon-128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["src/offscreen/offscreen.html", "src/offscreen/offscreen.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

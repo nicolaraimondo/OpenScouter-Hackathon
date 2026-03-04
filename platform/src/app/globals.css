@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ============================================
+     OpenScouter Design System — Light Theme
+     B2B Portal (default) + Tester + Calm Mode
+     ============================================ */
+
+  :root {
+    /* B2B Colour Palette */
+    --background: 32 100% 97%;       /* Soft Cream #FFF8F0 */
+    --foreground: 216 50% 12%;       /* Deep Navy #0F1B2D */
+
+    --card: 0 0% 100%;              /* White #FFFFFF */
+    --card-foreground: 216 50% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 216 50% 12%;
+
+    --primary: 173 72% 36%;         /* Teal #1A9E8F */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 208 22% 31%; /* Warm Slate #3D4F5F */
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 208 22% 31%;
+
+    --accent: 41 47% 56%;           /* Muted Gold #C4A35A */
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 6 67% 55%;       /* Error Red #D94D3E */
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 152 51% 36%;         /* Success Green #2D8A5F */
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 61% 57%;          /* Warning Amber #D4A44E */
+    --warning-foreground: 216 50% 12%;
+
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 173 72% 36%;            /* Teal focus ring */
+
+    /* Sidebar — Deep Navy */
+    --sidebar: 216 50% 12%;
+    --sidebar-foreground: 210 20% 75%;
+    --sidebar-border: 216 38% 17%;
+    --sidebar-accent: 173 72% 36%;
+
+    --radius: 0.5rem;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+    --animation-duration: 200ms;
+  }
+
+  /* Tester Platform Overrides — data-portal="tester" on <html> */
+  [data-portal="tester"] {
+    --card: 32 100% 97%;            /* Soft Cream #FFF8F0 */
+    --accent: 255 31% 66%;          /* Lavender #9B8EC4 */
+    --accent-warm: 11 75% 63%;      /* Coral #E8735A */
+    --radius: 1rem;
+    --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Calm Mode Overrides — data-calm="true" on <html> */
+  [data-calm="true"] {
+    --background: 37 39% 94%;       /* Warm Beige #F5F0E8 */
+    --foreground: 0 0% 23%;         /* Charcoal #3A3A3A */
+
+    --card: 37 39% 94%;
+    --card-foreground: 0 0% 23%;
+
+    --popover: 37 39% 94%;
+    --popover-foreground: 0 0% 23%;
+
+    --primary: 173 33% 57%;         /* Muted Teal #6DB5AC */
+    --accent: 254 32% 75%;          /* Muted Cool #B5ACD4 */
+    --destructive: 7 43% 59%;       /* Muted Red #C4756A */
+
+    --border: 30 15% 82%;
+    --input: 30 15% 82%;
+    --ring: 173 33% 57%;
+
+    --shadow-card: none;
+    --animation-duration: 0ms;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --border: 214 20% 70%;
+      --muted-foreground: 208 30% 25%;
+    }
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  [data-portal="tester"] :focus-visible {
+    @apply outline-offset-4;
+  }
+
+  [data-calm="true"] body {
+    font-family: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  }
+
+  [data-calm="true"] {
+    font-size: calc(1rem + 2px);
+    line-height: 1.7;
+  }
+
+  [data-calm="true"] [data-decorative="true"] {
+    display: none;
+  }
+
+  /* Calm Mode: add borders to cards in place of shadows */
+  [data-calm="true"] .shadow-card {
+    border: 1px solid hsl(var(--border));
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--background));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(208 22% 60%);
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: hsl(216 50% 12%);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: hsl(216 38% 22%);
+}

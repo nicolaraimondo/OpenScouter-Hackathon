@@ -1,0 +1,82 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { answerCallbackQuery, sendSessionLink } from "@/lib/telegram/bot";
+
+/**
+ * POST /api/telegram/webhook
+ *
+ * Receives updates from Telegram when testers interact with bot messages.
+ * Handles:
+ * - Callback queries from inline keyboard (accept/decline job offers)
+ * - Text messages (forwarded to FLock AI for conversational responses)
+ */
+export async function POST(request: NextRequest) {
+  const update = await request.json();
+
+  // Handle inline keyboard callbacks (Accept / Decline)
+  if (update.callback_query) {
+    const { id: callbackId, data, message } = update.callback_query;
+    const chatId = message?.chat?.id?.toString();
+
+    if (data?.startsWith("accept:")) {
+      // Tester accepted — extract session link
+      const sessionLink = data.replace("accept:", "");
+
+      await answerCallbackQuery(callbackId, "You're in! Sending the test link...");
+
+      // Extract job title from the original message text
+      const originalText = message?.text || "";
+      const titleMatch = originalText.match(/\*(.+?)\*/);
+      const jobTitle = titleMatch?.[1] || "Accessibility Test";
+
+      if (chatId) {
+        await sendSessionLink({ chatId, sessionLink, jobTitle });
+      }
+
+      // Update notification status
+      const supabase = createClient();
+      // Find the notification by matching the tester's telegram chat ID
+      const { data: tester } = await supabase
+        .from("tester_profiles")
+        .select("id")
+        .eq("telegram_chat_id", chatId)
+        .single();
+
+      if (tester) {
+        await supabase
+          .from("job_notifications")
+          .update({ status: "accepted", responded_at: new Date().toISOString() })
+          .eq("tester_id", tester.id)
+          .eq("status", "sent");
+      }
+    } else if (data === "decline") {
+      await answerCallbackQuery(callbackId, "No worries! We'll find you another one.");
+
+      const supabase = createClient();
+      const { data: tester } = await supabase
+        .from("tester_profiles")
+        .select("id")
+        .eq("telegram_chat_id", chatId)
+        .single();
+
+      if (tester) {
+        await supabase
+          .from("job_notifications")
+          .update({ status: "declined", responded_at: new Date().toISOString() })
+          .eq("tester_id", tester.id)
+          .eq("status", "sent");
+      }
+    }
+
+    return NextResponse.json({ ok: true });
+  }
+
+  // Handle text messages (basic responses for now)
+  if (update.message?.text) {
+    // For the hackathon, acknowledge messages
+    // In production, this would route to FLock AI for conversational responses
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ ok: true });
+}
