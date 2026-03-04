@@ -12,7 +12,7 @@
  */
 
 const API_URL_KEY = 'latch_api_url';
-const DEFAULT_API_URL = 'http://localhost:3002';
+const DEFAULT_API_URL = 'https://openscouter.com';
 
 /**
  * Check the current URL for session params.
