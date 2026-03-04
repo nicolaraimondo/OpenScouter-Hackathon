@@ -1,17 +1,12 @@
 {
   "name": "openscouter",
   "private": true,
-  "workspaces": [
-    "packages/shared",
-    "platform",
-    "extension"
-  ],
   "scripts": {
-    "dev:platform": "npm -w platform run dev",
-    "dev:extension": "npm -w extension run dev",
-    "build:platform": "npm -w platform run build",
-    "build:extension": "npm -w extension run build",
-    "test:platform": "npm -w platform run test",
-    "lint": "npm -w platform run lint"
+    "dev:platform": "cd platform && npm run dev",
+    "dev:extension": "cd extension && npm run dev",
+    "build:platform": "cd platform && npm run build",
+    "build:extension": "cd extension && npm run build",
+    "test:platform": "cd platform && npm run test",
+    "lint": "cd platform && npm run lint"
   }
 }
