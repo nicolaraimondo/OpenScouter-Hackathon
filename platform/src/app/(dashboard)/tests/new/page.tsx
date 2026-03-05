@@ -18,10 +18,21 @@ import {
   Save,
   Check,
   Send,
+  Settings2,
 } from "lucide-react";
 import type { NdCategory } from "@/types/database";
 
-const WIZARD_STEPS = ["Describe Flow", "Select Profiles", "Set Priorities", "Review"];
+const WIZARD_STEPS = ["Describe Flow", "Tester Requirements", "Set Priorities", "Review"];
+
+const AGE_RANGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"];
+const ASSISTIVE_TECH_OPTIONS = [
+  { id: "screen_reader", label: "Screen reader" },
+  { id: "magnifier", label: "Screen magnifier" },
+  { id: "voice_control", label: "Voice control" },
+  { id: "switch_device", label: "Switch device" },
+  { id: "braille_display", label: "Braille display" },
+  { id: "eye_tracker", label: "Eye tracker" },
+];
 
 // Mock saved journeys derived from existing test data
 const MOCK_JOURNEYS = MOCK_TESTS.filter((t) => t.status === "complete" || t.status === "analysis").map((t) => ({
@@ -42,8 +53,12 @@ interface FormState {
   hasCredentials: boolean;
   credUsername: string;
   credPassword: string;
+  // Demographics — simple vs advanced
+  advancedMode: boolean;
+  maxTesters: number;
   selectedProfiles: NdCategory[];
-  testersPerProfile: number;
+  selectedAgeRanges: string[];
+  selectedAssistiveTech: string[];
   focusAreaOrder: string[];
 }
 
@@ -57,6 +72,7 @@ export default function NewTestPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const currentStep = Number(searchParams.get("step") || "1");
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState<FormState>({
     title: "",
@@ -67,8 +83,11 @@ export default function NewTestPage() {
     hasCredentials: false,
     credUsername: "",
     credPassword: "",
+    advancedMode: false,
+    maxTesters: 5,
     selectedProfiles: [],
-    testersPerProfile: 3,
+    selectedAgeRanges: [],
+    selectedAssistiveTech: [],
     focusAreaOrder: FOCUS_AREAS.map((f) => f.id),
   });
 
@@ -89,6 +108,24 @@ export default function NewTestPage() {
       selectedProfiles: prev.selectedProfiles.includes(category)
         ? prev.selectedProfiles.filter((c) => c !== category)
         : [...prev.selectedProfiles, category],
+    }));
+  };
+
+  const toggleAgeRange = (range: string) => {
+    setForm((prev) => ({
+      ...prev,
+      selectedAgeRanges: prev.selectedAgeRanges.includes(range)
+        ? prev.selectedAgeRanges.filter((r) => r !== range)
+        : [...prev.selectedAgeRanges, range],
+    }));
+  };
+
+  const toggleAssistiveTech = (tech: string) => {
+    setForm((prev) => ({
+      ...prev,
+      selectedAssistiveTech: prev.selectedAssistiveTech.includes(tech)
+        ? prev.selectedAssistiveTech.filter((t) => t !== tech)
+        : [...prev.selectedAssistiveTech, tech],
     }));
   };
 
@@ -115,12 +152,57 @@ export default function NewTestPage() {
     }));
   };
 
-  const totalCost = form.selectedProfiles.length * form.testersPerProfile * 2500;
-  const totalTesters = form.selectedProfiles.length * form.testersPerProfile;
+  const totalCost = form.maxTesters * 2500;
 
-  const handleSubmit = () => {
-    alert("Test submitted!");
-    router.push("/tests");
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    try {
+      // Parse instructions into tasks
+      const taskLines = form.instructions
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      const tasks = taskLines.map((line, i) => ({
+        id: `task-${i + 1}`,
+        title: line.replace(/^\d+\.\s*/, "").split(":")[0]?.trim() || line,
+        description: line.replace(/^\d+\.\s*/, "").split(":").slice(1).join(":").trim() || line,
+        order: i + 1,
+      }));
+
+      const body: Record<string, unknown> = {
+        title: form.title,
+        description: form.description,
+        target_url: form.url,
+        tasks,
+        max_testers: form.maxTesters,
+        pay_per_session: 2500,
+      };
+
+      if (form.advancedMode) {
+        body.required_nd_categories = form.selectedProfiles;
+        body.target_demographics = {
+          nd_categories: form.selectedProfiles.length > 0 ? form.selectedProfiles : undefined,
+          age_ranges: form.selectedAgeRanges.length > 0 ? form.selectedAgeRanges : undefined,
+          assistive_tech: form.selectedAssistiveTech.length > 0 ? form.selectedAssistiveTech : undefined,
+        };
+      }
+
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Failed to create job");
+        return;
+      }
+
+      router.push("/tests");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -146,10 +228,12 @@ export default function NewTestPage() {
           />
         )}
         {currentStep === 2 && (
-          <StepSelectProfiles
+          <StepTesterRequirements
             form={form}
             updateField={updateField}
             toggleProfile={toggleProfile}
+            toggleAgeRange={toggleAgeRange}
+            toggleAssistiveTech={toggleAssistiveTech}
           />
         )}
         {currentStep === 3 && (
@@ -162,8 +246,8 @@ export default function NewTestPage() {
           <StepReview
             form={form}
             totalCost={totalCost}
-            totalTesters={totalTesters}
             onSubmit={handleSubmit}
+            submitting={submitting}
           />
         )}
       </div>
@@ -189,9 +273,9 @@ export default function NewTestPage() {
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button onClick={handleSubmit}>
+            <Button onClick={handleSubmit} disabled={submitting}>
               <Send className="h-4 w-4 mr-2" />
-              Submit Test Request
+              {submitting ? "Submitting..." : "Submit Test Request"}
             </Button>
           )}
         </div>
@@ -350,92 +434,192 @@ function StepDescribeFlow({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Step 2: Select Profiles                                           */
+/*  Step 2: Tester Requirements                                       */
 /* ------------------------------------------------------------------ */
-function StepSelectProfiles({
+function StepTesterRequirements({
   form,
   updateField,
   toggleProfile,
+  toggleAgeRange,
+  toggleAssistiveTech,
 }: {
   form: FormState;
   updateField: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
   toggleProfile: (category: NdCategory) => void;
+  toggleAgeRange: (range: string) => void;
+  toggleAssistiveTech: (tech: string) => void;
 }) {
   return (
     <div className="space-y-5">
-      <Card>
-        <CardHeader>
-          <CardTitle>Select ND Profiles</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-3">
-            {MOCK_ND_PROFILES.map((profile) => {
-              const isSelected = form.selectedProfiles.includes(profile.category);
-              return (
-                <button
-                  key={profile.category}
-                  type="button"
-                  onClick={() => toggleProfile(profile.category)}
-                  className={cn(
-                    "flex flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
-                    isSelected
-                      ? "border-primary bg-primary/5"
-                      : "border-border"
-                  )}
-                >
-                  <div className="flex items-center justify-between w-full">
-                    <span className="text-sm font-semibold">{profile.label}</span>
-                    <Badge variant={getTesterCountColor(profile.testerCount)}>
-                      {profile.testerCount} testers
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {profile.description}
-                  </p>
-                  {isSelected && (
-                    <div className="flex items-center gap-1 text-xs text-primary font-medium">
-                      <Check className="h-3 w-3" />
-                      Selected
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
+      {/* Tester count */}
       <Card>
         <CardContent className="p-5">
           <div className="flex items-center justify-between">
             <div>
               <label className="text-sm font-medium text-foreground">
-                Testers per profile
+                Number of testers
               </label>
               <p className="text-xs text-muted-foreground mt-0.5">
-                How many testers for each selected ND category
+                How many testers should complete this journey
               </p>
             </div>
             <Input
               type="number"
               min={1}
-              max={10}
+              max={20}
               className="w-20 text-center"
-              value={form.testersPerProfile}
+              value={form.maxTesters}
               onChange={(e) =>
-                updateField("testersPerProfile", Math.max(1, parseInt(e.target.value) || 1))
+                updateField("maxTesters", Math.max(1, parseInt(e.target.value) || 1))
               }
             />
           </div>
         </CardContent>
       </Card>
 
-      {form.selectedProfiles.length > 0 && (
-        <p className="text-sm text-muted-foreground text-center">
-          {form.selectedProfiles.length} profile{form.selectedProfiles.length !== 1 ? "s" : ""} selected
-          {" "}= {form.selectedProfiles.length * form.testersPerProfile} total testers
-        </p>
-      )}
+      {/* Advanced Filters — collapsible card */}
+      <Card>
+        <button
+          type="button"
+          onClick={() => updateField("advancedMode", !form.advancedMode)}
+          className="w-full flex items-center justify-between p-5 text-left"
+        >
+          <div className="flex items-center gap-3">
+            <Settings2 className="h-5 w-5 text-primary shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">Advanced Filters</p>
+              <p className="text-xs text-muted-foreground">
+                Narrow down by ND profiles, age ranges, and assistive tech
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={cn(
+              "h-4 w-4 text-muted-foreground transition-transform",
+              form.advancedMode && "rotate-180"
+            )}
+          />
+        </button>
+
+        {form.advancedMode && (
+          <CardContent className="pt-0 space-y-6">
+            <div className="border-t border-border" />
+
+            {/* ND Categories */}
+            <div>
+              <p className="text-sm font-medium mb-3">ND Profiles</p>
+              <div className="grid grid-cols-2 gap-3">
+                {MOCK_ND_PROFILES.map((profile) => {
+                  const isSelected = form.selectedProfiles.includes(profile.category);
+                  return (
+                    <button
+                      key={profile.category}
+                      type="button"
+                      onClick={() => toggleProfile(profile.category)}
+                      className={cn(
+                        "flex flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
+                        isSelected
+                          ? "border-primary bg-primary/5"
+                          : "border-border"
+                      )}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-sm font-semibold">{profile.label}</span>
+                        <Badge variant={getTesterCountColor(profile.testerCount)}>
+                          {profile.testerCount} available
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {profile.description}
+                      </p>
+                      {isSelected && (
+                        <div className="flex items-center gap-1 text-xs text-primary font-medium">
+                          <Check className="h-3 w-3" />
+                          Selected
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Age Ranges */}
+            <div>
+              <p className="text-sm font-medium mb-2">Age Ranges</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                Leave unselected to include all ages
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {AGE_RANGES.map((range) => {
+                  const isSelected = form.selectedAgeRanges.includes(range);
+                  return (
+                    <button
+                      key={range}
+                      type="button"
+                      onClick={() => toggleAgeRange(range)}
+                      className={cn(
+                        "rounded-full border px-4 py-1.5 text-sm transition-colors",
+                        isSelected
+                          ? "border-primary bg-primary/10 text-primary font-medium"
+                          : "border-border hover:bg-muted/50"
+                      )}
+                    >
+                      {range}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Assistive Tech */}
+            <div>
+              <p className="text-sm font-medium mb-2">Assistive Technology</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                Filter by testers who use specific assistive technology
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {ASSISTIVE_TECH_OPTIONS.map((tech) => {
+                  const isSelected = form.selectedAssistiveTech.includes(tech.id);
+                  return (
+                    <label
+                      key={tech.id}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border p-3 cursor-pointer transition-colors",
+                        isSelected
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:bg-muted/50"
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-input accent-primary"
+                        checked={isSelected}
+                        onChange={() => toggleAssistiveTech(tech.id)}
+                      />
+                      <span className="text-sm">{tech.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Summary */}
+      <p className="text-sm text-muted-foreground text-center">
+        {form.maxTesters} tester{form.maxTesters !== 1 ? "s" : ""}
+        {form.advancedMode && form.selectedProfiles.length > 0 && (
+          <> / {form.selectedProfiles.length} ND profile{form.selectedProfiles.length !== 1 ? "s" : ""}</>
+        )}
+        {form.advancedMode && form.selectedAgeRanges.length > 0 && (
+          <> / {form.selectedAgeRanges.length} age range{form.selectedAgeRanges.length !== 1 ? "s" : ""}</>
+        )}
+        {form.advancedMode && form.selectedAssistiveTech.length > 0 && (
+          <> / {form.selectedAssistiveTech.length} assistive tech</>
+        )}
+      </p>
     </div>
   );
 }
@@ -509,18 +693,14 @@ function StepSetPriorities({
 function StepReview({
   form,
   totalCost,
-  totalTesters,
   onSubmit,
+  submitting,
 }: {
   form: FormState;
   totalCost: number;
-  totalTesters: number;
   onSubmit: () => void;
+  submitting: boolean;
 }) {
-  const selectedProfileLabels = form.selectedProfiles
-    .map((cat) => MOCK_ND_PROFILES.find((p) => p.category === cat)?.label)
-    .filter(Boolean);
-
   const orderedFocusLabels = form.focusAreaOrder
     .map((id) => FOCUS_AREAS.find((f) => f.id === id)?.label)
     .filter(Boolean);
@@ -565,24 +745,41 @@ function StepReview({
           {/* Divider */}
           <div className="border-t border-border" />
 
-          {/* Profiles */}
+          {/* Tester Requirements */}
           <div>
-            <p className="text-xs text-muted-foreground uppercase font-medium mb-2">ND Profiles</p>
-            <div className="flex flex-wrap gap-1.5">
-              {selectedProfileLabels.length > 0 ? (
-                selectedProfileLabels.map((label) => (
-                  <Badge key={label} variant="default">
-                    {label}
-                  </Badge>
-                ))
-              ) : (
-                <span className="text-sm text-muted-foreground">None selected</span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1.5">
-              {form.testersPerProfile} tester{form.testersPerProfile !== 1 ? "s" : ""} per profile
-              {" "}= {totalTesters} total testers
+            <p className="text-xs text-muted-foreground uppercase font-medium mb-2">Tester Requirements</p>
+            <p className="text-sm font-medium">
+              {form.maxTesters} tester{form.maxTesters !== 1 ? "s" : ""}
             </p>
+            {form.advancedMode && (form.selectedProfiles.length > 0 || form.selectedAgeRanges.length > 0 || form.selectedAssistiveTech.length > 0) && (
+              <div className="space-y-2 mt-2">
+                {form.selectedProfiles.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {form.selectedProfiles.map((cat) => {
+                      const label = MOCK_ND_PROFILES.find((p) => p.category === cat)?.label;
+                      return (
+                        <Badge key={cat} variant="default">
+                          {label}
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                )}
+                {form.selectedAgeRanges.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Age: {form.selectedAgeRanges.join(", ")}
+                  </p>
+                )}
+                {form.selectedAssistiveTech.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Assistive tech: {form.selectedAssistiveTech
+                      .map((id) => ASSISTIVE_TECH_OPTIONS.find((t) => t.id === id)?.label)
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Divider */}
@@ -610,8 +807,7 @@ function StepReview({
             <div>
               <p className="text-sm font-medium">Cost estimate</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {form.selectedProfiles.length} profile{form.selectedProfiles.length !== 1 ? "s" : ""}
-                {" "}&times; {form.testersPerProfile} tester{form.testersPerProfile !== 1 ? "s" : ""}
+                {form.maxTesters} tester{form.maxTesters !== 1 ? "s" : ""}
                 {" "}&times; {formatCurrency(2500)} per session
               </p>
             </div>
@@ -628,9 +824,9 @@ function StepReview({
 
       {/* Submit */}
       <div className="flex justify-end">
-        <Button onClick={onSubmit} size="lg">
+        <Button onClick={onSubmit} size="lg" disabled={submitting}>
           <Send className="h-4 w-4 mr-2" />
-          Submit Test Request
+          {submitting ? "Submitting..." : "Submit Test Request"}
         </Button>
       </div>
     </div>

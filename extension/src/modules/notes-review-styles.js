@@ -345,6 +345,23 @@ export const NOTES_REVIEW_CSS = `
     to { transform: rotate(360deg); }
   }
 
+  /* Progress bar */
+  .latch-notes-progress-bar {
+    width: 200px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    margin: 12px auto 0;
+    overflow: hidden;
+  }
+
+  .latch-notes-progress-fill {
+    height: 100%;
+    background: #6C63FF;
+    border-radius: 3px;
+    transition: width 1s linear;
+  }
+
   /* Empty state */
   .latch-notes-empty {
     text-align: center;

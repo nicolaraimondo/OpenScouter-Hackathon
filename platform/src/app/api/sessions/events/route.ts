@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { triggerAnalysis } from "@/lib/openclaw/trigger";
 
 /**
  * POST /api/sessions/events — Batch insert session events from the Latch extension.
@@ -40,9 +39,6 @@ export async function POST(request: NextRequest) {
     const status = error.code === "23503" ? 404 : 500;
     return NextResponse.json({ error: error.message }, { status });
   }
-
-  // Wake the OpenClaw analyst agent to analyze the latest data
-  triggerAnalysis(session_id);
 
   return NextResponse.json({ success: true, count: rows.length });
 }

@@ -39,6 +39,7 @@ export const clientNavItems: NavItem[] = [
 export const adminItems: NavItem[] = [
   { label: "Users", href: "/admin/users", icon: Users, roles: ["admin"] },
   { label: "Manage Jobs", href: "/admin/jobs", icon: Shield, roles: ["admin"] },
+  { label: "Sessions", href: "/admin/sessions", icon: Video, roles: ["admin"] },
   { label: "Payouts", href: "/admin/payouts", icon: CreditCard, roles: ["admin"] },
 ];
 

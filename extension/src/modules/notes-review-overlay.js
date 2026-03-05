@@ -391,9 +391,10 @@ function createNewNoteForm(newNotes) {
 }
 
 /**
- * Show a loading spinner with live elapsed timer while AI analyses the session.
+ * Show a loading spinner with countdown timer and progress bar while AI analyses the session.
+ * @param {number} maxSeconds - Estimated max time in seconds (default 30)
  */
-export function showLoading() {
+export function showLoading(maxSeconds = 30) {
   if (host) unmount();
 
   host = document.createElement('div');
@@ -411,21 +412,33 @@ export function showLoading() {
   loading.className = 'latch-notes-loading';
   loading.innerHTML = `
     <div class="latch-notes-spinner"></div>
-    <p>Analysing your session...</p>
-    <p class="latch-notes-timer" style="font-size:13px;opacity:0.7;margin-top:4px;">0s</p>
+    <p>Our AI is looking through your session...</p>
+    <p class="latch-notes-timer" style="font-size:13px;opacity:0.7;margin-top:6px;">About ${maxSeconds}s left</p>
+    <div class="latch-notes-progress-bar">
+      <div class="latch-notes-progress-fill" style="width:0%"></div>
+    </div>
   `;
   overlay.appendChild(loading);
 
   shadow.appendChild(overlay);
   document.body.appendChild(host);
 
-  // Start live timer
+  // Start countdown timer + progress bar
   const startTime = Date.now();
   const timerEl = shadow.querySelector('.latch-notes-timer');
+  const fillEl = shadow.querySelector('.latch-notes-progress-fill');
   loadingTimer = setInterval(() => {
+    const elapsed = Math.round((Date.now() - startTime) / 1000);
+    const remaining = Math.max(0, maxSeconds - elapsed);
+    const pct = Math.min(100, Math.round((elapsed / maxSeconds) * 100));
+
     if (timerEl) {
-      const s = Math.round((Date.now() - startTime) / 1000);
-      timerEl.textContent = `${s}s`;
+      timerEl.textContent = remaining > 0
+        ? `About ${remaining}s left`
+        : 'Almost there...';
+    }
+    if (fillEl) {
+      fillEl.style.width = `${pct}%`;
     }
   }, 1000);
 }

@@ -86,14 +86,22 @@ export async function POST(request: NextRequest) {
   let parsed: {
     accessibility_score: number;
     summary: string;
+    sentiment_timeline?: Array<{
+      timestamp_bucket: string;
+      dominant_emotion: string;
+      intensity: number;
+    }>;
     findings: Array<{
       category: string;
       title: string;
       description: string;
+      plain_description?: string;
       severity: string;
+      confidence?: string;
       wcag_criterion: string | null;
       evidence: string;
       recommendation: string;
+      plain_recommendation?: string;
     }>;
   };
 
@@ -122,6 +130,7 @@ export async function POST(request: NextRequest) {
       summary: parsed.summary || response.content.slice(0, 500),
       accessibility_score: Math.min(100, Math.max(0, parsed.accessibility_score || 65)),
       wcag_compliance: {},
+      sentiment_timeline: parsed.sentiment_timeline || null,
     })
     .select()
     .single();
@@ -138,10 +147,13 @@ export async function POST(request: NextRequest) {
       category: f.category || "General",
       title: f.title,
       description: f.description,
+      plain_description: f.plain_description || null,
       severity: f.severity as "info" | "minor" | "major" | "critical",
+      confidence: (["high", "medium", "low"].includes(f.confidence ?? "") ? f.confidence : null) as string | null,
       wcag_criterion: f.wcag_criterion || null,
       evidence: f.evidence ? { summary: f.evidence } : {},
       recommendation: f.recommendation,
+      plain_recommendation: f.plain_recommendation || null,
     }));
 
     await adminSupabase.from("report_insights").insert(insightsToInsert);

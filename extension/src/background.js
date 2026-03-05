@@ -417,7 +417,7 @@ async function handleMessage(message, sender, sendResponse) {
       break;
     }
 
-    // --- Trigger AI Analysis (fires OpenClaw webhook via platform) ---
+    // --- Trigger AI Analysis (via platform API) ---
 
     case 'ANALYZE_SESSION': {
       const session = await getSession();

@@ -157,6 +157,7 @@ create table jobs (
   target_url text not null,
   tasks jsonb not null default '[]',
   required_nd_categories nd_category[] default '{}',
+  target_demographics jsonb,
   max_testers integer not null default 5,
   pay_per_session numeric(8,2) not null,
   status job_status not null default 'draft',
@@ -446,6 +447,7 @@ create table reports (
   summary text not null,
   accessibility_score integer not null check (accessibility_score between 0 and 100),
   wcag_compliance jsonb not null default '{}',
+  sentiment_timeline jsonb,
   created_at timestamptz not null default now(),
   sent_at timestamptz
 );
@@ -468,10 +470,13 @@ create table report_insights (
   category text not null,
   title text not null,
   description text not null,
+  plain_description text,
   severity severity_level not null,
+  confidence text check (confidence in ('high', 'medium', 'low')),
   wcag_criterion text,
   evidence jsonb not null default '{}',
-  recommendation text not null
+  recommendation text not null,
+  plain_recommendation text
 );
 
 alter table report_insights enable row level security;
@@ -530,6 +535,68 @@ create index idx_job_applications_tester on job_applications(tester_id);
 create index idx_payouts_tester on payouts(tester_id);
 create index idx_reports_session on reports(session_id);
 create index idx_reports_org on reports(organization_id);
+
+-- =============================================================================
+-- 17. JOB REPORTS (aggregated across all testers for a job)
+-- =============================================================================
+
+create table job_reports (
+  id uuid default uuid_generate_v4() primary key,
+  job_id uuid references jobs(id) on delete cascade not null,
+  organization_id uuid references organizations(id) on delete cascade not null,
+  title text not null,
+  summary text not null,
+  plain_summary text,
+  accessibility_score integer not null check (accessibility_score between 0 and 100),
+  tester_count integer not null default 0,
+  sentiment_timeline jsonb,
+  created_at timestamptz not null default now()
+);
+
+alter table job_reports enable row level security;
+
+create policy "Org members can view own job reports"
+  on job_reports for select using (
+    exists (select 1 from org_members where organization_id = job_reports.organization_id and user_id = auth.uid())
+    or exists (select 1 from profiles where id = auth.uid() and role = 'admin')
+  );
+
+-- =============================================================================
+-- 18. JOB REPORT FINDINGS (aggregated findings)
+-- =============================================================================
+
+create table job_report_findings (
+  id uuid default uuid_generate_v4() primary key,
+  job_report_id uuid references job_reports(id) on delete cascade not null,
+  category text not null,
+  title text not null,
+  description text not null,
+  plain_description text,
+  severity severity_level not null,
+  confidence text check (confidence in ('high', 'medium', 'low')),
+  wcag_criterion text,
+  evidence jsonb default '{}',
+  recommendation text not null,
+  plain_recommendation text,
+  tester_frequency integer default 1,
+  session_ids uuid[] default '{}'
+);
+
+alter table job_report_findings enable row level security;
+
+create policy "Job report viewers can see findings"
+  on job_report_findings for select using (
+    exists (
+      select 1 from job_reports jr
+      join org_members om on om.organization_id = jr.organization_id
+      where jr.id = job_report_findings.job_report_id and om.user_id = auth.uid()
+    )
+    or exists (select 1 from profiles where id = auth.uid() and role = 'admin')
+  );
+
+create index idx_job_reports_job on job_reports(job_id);
+create index idx_job_reports_org on job_reports(organization_id);
+create index idx_job_report_findings_report on job_report_findings(job_report_id);
 
 -- =============================================================================
 -- REALTIME — enable for live session data

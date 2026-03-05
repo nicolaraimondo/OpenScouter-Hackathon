@@ -142,8 +142,7 @@ OpenScouter/
 │   └── .env.local.example # Environment template
 ├── extension/             # Chrome extension (Manifest v3)
 ├── supabase/              # Database schema and migrations
-├── latch/                 # Symlink to platform (legacy)
-└── openclaw/              # OpenClaw bot config (hackathon)
+└── latch/                 # Symlink to platform (legacy)
 ```
 
 ### Tech Stack

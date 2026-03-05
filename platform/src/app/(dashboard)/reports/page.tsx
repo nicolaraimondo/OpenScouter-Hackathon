@@ -4,15 +4,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FileText } from "lucide-react";
 import { formatDate, getScoreColor } from "@/lib/utils";
-import type { ReportWithRelations, ReportInsight } from "@/types/database";
+import type { ReportWithRelations, JobReportWithRelations, JobReportFinding } from "@/types/database";
 
-function countSeverity(insights: ReportInsight[] | undefined) {
+function countSeverityFromFindings(findings: JobReportFinding[] | undefined) {
   const counts = { critical: 0, major: 0, minor: 0 };
-  if (!insights) return counts;
-  for (const i of insights) {
-    if (i.severity === "critical") counts.critical++;
-    else if (i.severity === "major") counts.major++;
-    else if (i.severity === "minor") counts.minor++;
+  if (!findings) return counts;
+  for (const f of findings) {
+    if (f.severity === "critical") counts.critical++;
+    else if (f.severity === "major") counts.major++;
+    else if (f.severity === "minor") counts.minor++;
   }
   return counts;
 }
@@ -33,7 +33,7 @@ export default async function ReportsPage() {
   const isClient = profile?.role === "client";
 
   if (isClient) {
-    /* ───── Client Reports View ───── */
+    /* ───── Client Reports View — Aggregated Job Reports ───── */
     const { data: orgMembership } = await supabase
       .from("org_members")
       .select("organization_id")
@@ -41,24 +41,23 @@ export default async function ReportsPage() {
       .single();
 
     const { data: rawReports } = (await supabase
-      .from("reports")
-      .select("*, jobs(title), organizations(name)")
+      .from("job_reports")
+      .select("*, jobs(title, target_url), organizations(name)")
       .eq("organization_id", orgMembership?.organization_id ?? "")
       .order("created_at", { ascending: false })) as {
-      data: ReportWithRelations[] | null;
+      data: JobReportWithRelations[] | null;
     };
 
-    // Fetch insights for each report to show severity counts
+    // Fetch findings for each job report to show severity counts
     const reports = await Promise.all(
       (rawReports || []).map(async (report) => {
-        const { data: insights } = await supabase
-          .from("report_insights")
+        const { data: findings } = await supabase
+          .from("job_report_findings")
           .select("*")
-          .eq("report_id", report.id);
+          .eq("job_report_id", report.id);
         return {
           ...report,
-          insights: (insights as ReportInsight[]) || [],
-          is_read: !!report.sent_at,
+          findings: (findings as JobReportFinding[]) || [],
         };
       })
     );
@@ -68,23 +67,18 @@ export default async function ReportsPage() {
         <div>
           <h2 className="text-b2b-h2">Reports</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Accessibility testing reports and insights
+            Aggregated accessibility reports across all testers per job
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {reports.length > 0 ? (
             reports.map((report) => {
-              const severity = countSeverity(report.insights);
+              const severity = countSeverityFromFindings(report.findings);
 
               return (
-                <Link key={report.id} href={`/reports/${report.id}`}>
+                <Link key={report.id} href={`/reports/job/${report.id}`}>
                   <Card className="hover:border-primary/50 transition-colors cursor-pointer relative h-full">
-                    {/* Unread indicator */}
-                    {report.is_read === false && (
-                      <span className="absolute top-3 right-3 h-2.5 w-2.5 rounded-full bg-blue-500" />
-                    )}
-
                     <CardContent className="p-5">
                       <div className="space-y-3">
                         <div className="space-y-1.5">
@@ -94,11 +88,13 @@ export default async function ReportsPage() {
                           <div className="flex items-center gap-3 text-xs text-muted-foreground">
                             <span>{report.organizations?.name}</span>
                             <span>{formatDate(report.created_at)}</span>
+                            <Badge variant="secondary" className="text-[10px] h-5">
+                              {report.tester_count} tester{report.tester_count !== 1 ? "s" : ""}
+                            </Badge>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-between">
-                          {/* Severity summary */}
                           <div className="flex items-center gap-1.5">
                             {severity.critical > 0 && (
                               <Badge variant="destructive">
@@ -124,19 +120,12 @@ export default async function ReportsPage() {
                               )}
                           </div>
 
-                          {/* Score */}
                           <div className="text-right">
                             <p className="text-lg font-bold">
-                              <span
-                                className={getScoreColor(
-                                  report.accessibility_score
-                                )}
-                              >
+                              <span className={getScoreColor(report.accessibility_score)}>
                                 {report.accessibility_score}
                               </span>
-                              <span className="text-xs text-muted-foreground">
-                                /100
-                              </span>
+                              <span className="text-xs text-muted-foreground">/100</span>
                             </p>
                           </div>
                         </div>

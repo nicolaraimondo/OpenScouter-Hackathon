@@ -6,9 +6,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Download, Share2 } from "lucide-react";
 import { SEVERITY_VARIANT } from "@/lib/utils";
-import type { ReportInsight } from "@/types/database";
+import type { ReportInsight, SentimentBucket } from "@/types/database";
 
 type ActionStatus = "todo" | "in_progress" | "done";
+type ToneView = "plain" | "technical";
+
+const CONFIDENCE_STYLES: Record<string, string> = {
+  high: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  medium: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  low: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
+};
 
 /* ───── Executive Summary ───── */
 
@@ -43,6 +50,119 @@ export function ExecutiveSummary({
   );
 }
 
+/* ───── Sentiment Timeline ───── */
+
+const EMOTION_COLOURS: Record<string, string> = {
+  neutral: "bg-slate-400",
+  happy: "bg-emerald-400",
+  confused: "bg-amber-400",
+  frustrated: "bg-orange-400",
+  angry: "bg-red-400",
+  fear: "bg-purple-400",
+  sad: "bg-blue-400",
+  surprise: "bg-cyan-400",
+  disgust: "bg-rose-400",
+};
+
+export function SentimentTimeline({
+  timeline,
+}: {
+  timeline: SentimentBucket[];
+}) {
+  if (!timeline || timeline.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Tester Sentiment During Session</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-end gap-1 h-16">
+          {timeline.map((bucket, i) => {
+            const colour = EMOTION_COLOURS[bucket.dominant_emotion] || "bg-slate-400";
+            const height = Math.max(8, Math.round(bucket.intensity * 100));
+            return (
+              <div
+                key={i}
+                className="group relative flex-1"
+                title={`${bucket.timestamp_bucket}: ${bucket.dominant_emotion} (${Math.round(bucket.intensity * 100)}%)`}
+              >
+                <div
+                  className={`${colour} rounded-sm w-full transition-all`}
+                  style={{ height: `${height}%` }}
+                />
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 hidden group-hover:block bg-popover text-popover-foreground text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap border z-10">
+                  {bucket.timestamp_bucket}: {bucket.dominant_emotion}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-3 mt-3">
+          {Object.entries(EMOTION_COLOURS)
+            .filter(([emotion]) =>
+              timeline.some((b) => b.dominant_emotion === emotion)
+            )
+            .map(([emotion, colour]) => (
+              <div key={emotion} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <div className={`w-2.5 h-2.5 rounded-full ${colour}`} />
+                {emotion}
+              </div>
+            ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ───── Dual-Tone Toggle ───── */
+
+function DualToneSection({
+  plain,
+  technical,
+}: {
+  plain: string | null;
+  technical: string;
+}) {
+  const [view, setView] = useState<ToneView>(plain ? "plain" : "technical");
+
+  if (!plain) {
+    return (
+      <p className="text-sm text-muted-foreground mt-1">{technical}</p>
+    );
+  }
+
+  return (
+    <div className="mt-1">
+      <div className="flex items-center gap-1 mb-1">
+        <button
+          onClick={() => setView("plain")}
+          className={`text-[11px] px-2 py-0.5 rounded-full transition-colors ${
+            view === "plain"
+              ? "bg-primary/15 text-primary font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          In Plain English
+        </button>
+        <button
+          onClick={() => setView("technical")}
+          className={`text-[11px] px-2 py-0.5 rounded-full transition-colors ${
+            view === "technical"
+              ? "bg-primary/15 text-primary font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Technical Details
+        </button>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {view === "plain" ? plain : technical}
+      </p>
+    </div>
+  );
+}
+
 /* ───── Action Tracker per Insight ───── */
 
 const STATUS_CONFIG: Record<
@@ -65,10 +185,15 @@ export function InsightWithAction({
     <div className="border-b border-border pb-4 last:border-0 last:pb-0">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <Badge variant={SEVERITY_VARIANT[insight.severity]}>
               {insight.severity}
             </Badge>
+            {insight.confidence && (
+              <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${CONFIDENCE_STYLES[insight.confidence] || ""}`}>
+                {insight.confidence} confidence
+              </span>
+            )}
             <span className="text-xs font-mono text-muted-foreground">
               {insight.category}
             </span>
@@ -79,12 +204,19 @@ export function InsightWithAction({
             )}
           </div>
           <h4 className="font-medium text-sm">{insight.title}</h4>
-          <p className="text-sm text-muted-foreground mt-1">
-            {insight.description}
-          </p>
-          <p className="text-sm text-primary/80 mt-2">
-            Recommendation: {insight.recommendation}
-          </p>
+
+          <DualToneSection
+            plain={insight.plain_description}
+            technical={insight.description}
+          />
+
+          <div className="mt-2">
+            <span className="text-xs font-medium text-primary/80">Recommendation:</span>
+            <DualToneSection
+              plain={insight.plain_recommendation}
+              technical={insight.recommendation}
+            />
+          </div>
         </div>
 
         {/* Action tracker buttons */}

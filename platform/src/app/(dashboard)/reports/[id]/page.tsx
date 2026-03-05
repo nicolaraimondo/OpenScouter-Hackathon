@@ -7,6 +7,7 @@ import {
   ExecutiveSummary,
   InsightWithAction,
   ExportActions,
+  SentimentTimeline,
 } from "./report-detail-client";
 
 export default async function ReportDetailPage({
@@ -78,6 +79,11 @@ export default async function ReportDetailPage({
           </div>
         </CardContent>
       </Card>
+
+      {/* Sentiment Timeline */}
+      {report.sentiment_timeline && (
+        <SentimentTimeline timeline={report.sentiment_timeline} />
+      )}
 
       {/* Insights with Action Tracker */}
       <Card>

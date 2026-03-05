@@ -66,6 +66,12 @@ export interface Organization {
   created_at: string;
 }
 
+export interface TargetDemographics {
+  nd_categories?: NdCategory[];
+  age_ranges?: string[];
+  assistive_tech?: string[];
+}
+
 export interface Job {
   id: string;
   organization_id: string;
@@ -74,6 +80,7 @@ export interface Job {
   target_url: string;
   tasks: JobTask[];
   required_nd_categories: NdCategory[];
+  target_demographics: TargetDemographics | null;
   max_testers: number;
   pay_per_session: number;
   status: JobStatus;
@@ -171,6 +178,12 @@ export interface SessionNote {
   created_at: string;
 }
 
+export interface SentimentBucket {
+  timestamp_bucket: string;
+  dominant_emotion: string;
+  intensity: number;
+}
+
 export interface Report {
   id: string;
   session_id: string;
@@ -180,6 +193,7 @@ export interface Report {
   summary: string;
   accessibility_score: number;
   wcag_compliance: Record<string, unknown>;
+  sentiment_timeline: SentimentBucket[] | null;
   created_at: string;
   sent_at: string | null;
 }
@@ -190,10 +204,48 @@ export interface ReportInsight {
   category: string;
   title: string;
   description: string;
+  plain_description: string | null;
   severity: "info" | "minor" | "major" | "critical";
+  confidence: "high" | "medium" | "low" | null;
   wcag_criterion: string | null;
   evidence: Record<string, unknown>;
   recommendation: string;
+  plain_recommendation: string | null;
+}
+
+export interface JobReport {
+  id: string;
+  job_id: string;
+  organization_id: string;
+  title: string;
+  summary: string;
+  plain_summary: string | null;
+  accessibility_score: number;
+  tester_count: number;
+  sentiment_timeline: SentimentBucket[] | null;
+  created_at: string;
+}
+
+export interface JobReportFinding {
+  id: string;
+  job_report_id: string;
+  category: string;
+  title: string;
+  description: string;
+  plain_description: string | null;
+  severity: "info" | "minor" | "major" | "critical";
+  confidence: "high" | "medium" | "low" | null;
+  wcag_criterion: string | null;
+  evidence: Record<string, unknown>;
+  recommendation: string;
+  plain_recommendation: string | null;
+  tester_frequency: number;
+  session_ids: string[];
+}
+
+export interface JobReportWithRelations extends JobReport {
+  jobs?: { title?: string; target_url?: string };
+  organizations?: { name?: string };
 }
 
 export interface Payout {

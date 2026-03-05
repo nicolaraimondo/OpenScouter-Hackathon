@@ -6,8 +6,7 @@ import { getAnalysisProvider } from "@/lib/ai/provider";
  * POST /api/sessions/{id}/analyze
  *
  * Analyzes a completed accessibility testing session.
- * Routes through OpenClaw gateway → FLock plugin → kimi-k2-thinking (hackathon),
- * or directly to FLock/Anthropic (fallback/production).
+ * Routes through FLock API (hackathon) or Anthropic Claude (production).
  *
  * Pipeline: fetch data → build element profiles → AI analysis → write notes
  *
@@ -167,7 +166,7 @@ export async function POST(
     voice: voice.length,
   });
 
-  // --- Call AI via provider abstraction (OpenClaw → FLock → Anthropic) ---
+  // --- Call AI via provider abstraction (FLock → Anthropic) ---
   // max_tokens: 2000 to avoid Kimi 60s upstream timeout
   try {
     const provider = getAnalysisProvider();

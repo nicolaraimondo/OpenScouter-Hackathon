@@ -1,16 +1,15 @@
 /**
  * OpenScouter — Swappable AI Provider Abstraction
  *
- * Hackathon: OpenClaw gateway → FLock plugin → RouteBox → FLock API (kimi-k2-thinking)
- * Fallback:  Direct FLock API (open-source models: Qwen, DeepSeek, Kimi)
- * Production: Claude (analysis) + GPT-4o (chat) — or any OpenAI-compatible API
+ * FLock API (hackathon primary — open-source models: Qwen, DeepSeek, Kimi)
+ * Anthropic Claude (production fallback — analysis + reports)
+ * OpenAI GPT-4o (production fallback — live chat)
  *
  * All providers implement the same interface so they can be swapped at runtime.
  *
- * Priority chain for analysis:
- *   1. OPENCLAW_GATEWAY_URL set → OpenClaw (hackathon requirement)
- *   2. FLOCK_API_KEY set        → Direct FLock (fallback)
- *   3. Neither                  → Anthropic (production)
+ * Priority chain:
+ *   1. FLOCK_API_KEY set → FLock (hackathon)
+ *   2. Neither           → Anthropic / OpenAI (production)
  */
 
 export interface AIMessage {
@@ -141,7 +140,7 @@ class AnthropicProvider implements AIProvider {
 // Provider Registry — lazy singletons, get the right provider by task
 // ---------------------------------------------------------------------------
 
-type ProviderType = "flock" | "anthropic" | "openai" | "openclaw";
+type ProviderType = "flock" | "anthropic" | "openai";
 
 const singletons: Partial<Record<ProviderType, AIProvider>> = {};
 
@@ -150,18 +149,7 @@ function getOrCreate(type: ProviderType, factory: () => AIProvider): AIProvider 
 }
 
 const providers: Record<ProviderType, () => AIProvider> = {
-  // --- Hackathon: OpenClaw gateway → FLock plugin → RouteBox → FLock API ---
-  openclaw: () =>
-    getOrCreate("openclaw", () =>
-      new OpenAICompatibleProvider(
-        "openclaw",
-        process.env.OPENCLAW_GATEWAY_URL!,          // ngrok URL to Mac Mini gateway
-        process.env.OPENCLAW_HOOKS_TOKEN ?? "",      // gateway auth token
-        "openclaw:openscouter-analyst"               // agent ID → resolves to flock/kimi-k2-thinking
-      )
-    ),
-
-  // --- Fallback: Direct FLock API ---
+  // --- FLock API (hackathon primary) ---
   flock: () =>
     getOrCreate("flock", () =>
       new OpenAICompatibleProvider(
@@ -188,31 +176,28 @@ const providers: Record<ProviderType, () => AIProvider> = {
 /**
  * Get an AI provider by name, or the default for the current environment.
  *
- * Priority: OpenClaw (hackathon) → FLock (fallback) → Anthropic (production)
+ * Priority: FLock (hackathon) → Anthropic (production)
  */
 export function getProvider(name?: ProviderType): AIProvider {
   if (name) return providers[name]();
-  if (process.env.OPENCLAW_GATEWAY_URL) return providers.openclaw();
   if (process.env.FLOCK_API_KEY) return providers.flock();
   return providers.anthropic();
 }
 
 /**
  * Provider for live chat (Latch Guide).
- * Through OpenClaw uses openscouter-guide agent; otherwise FLock or OpenAI.
+ * FLock (hackathon) or OpenAI GPT-4o (production).
  */
 export function getChatProvider(): AIProvider {
-  if (process.env.OPENCLAW_GATEWAY_URL) return providers.openclaw();
   if (process.env.FLOCK_API_KEY) return providers.flock();
   return providers.openai();
 }
 
 /**
  * Provider for session analysis (post-session AI notes).
- * Through OpenClaw uses openscouter-analyst agent; otherwise FLock or Anthropic.
+ * FLock (hackathon) or Anthropic Claude (production).
  */
 export function getAnalysisProvider(): AIProvider {
-  if (process.env.OPENCLAW_GATEWAY_URL) return providers.openclaw();
   if (process.env.FLOCK_API_KEY) return providers.flock();
   return providers.anthropic();
 }
