@@ -494,6 +494,63 @@ async function handleMessage(message, sender, sendResponse) {
       break;
     }
 
+    // --- Lightweight detector found URL params ---
+
+    case 'DETECT_SESSION_PARAMS': {
+      const { sessionId: detectedSessionId, token: detectedToken } = message;
+      const detectedTabId = sender.tab?.id;
+      if (!detectedTabId) {
+        sendResponse({ success: false, error: 'No tab ID' });
+        break;
+      }
+
+      // Don't double-trigger if we already have this session active
+      const existingSession = await getSession();
+      if (existingSession?.sessionId === detectedSessionId) {
+        sendResponse({ success: true, message: 'Session already active' });
+        break;
+      }
+
+      const storedApi = await chrome.storage.local.get('latch_api_url');
+      const detectedApiUrl = storedApi.latch_api_url || 'https://www.openscouter.com';
+
+      try {
+        console.log('Latch BG: Fetching session details for', detectedSessionId);
+        const detRes = await fetch(
+          `${detectedApiUrl}/api/sessions/${detectedSessionId}/details?token=${encodeURIComponent(detectedToken)}`,
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+        if (!detRes.ok) throw new Error(`HTTP ${detRes.status}`);
+        const detData = await detRes.json();
+
+        console.log('Latch BG: Got session details, injecting content script');
+
+        // Inject the full content script bundle
+        await injectContentScript(detectedTabId);
+
+        // Wait for content script to initialize
+        await new Promise((r) => setTimeout(r, 300));
+
+        // Send session details to content script
+        await chrome.tabs.sendMessage(detectedTabId, {
+          type: 'INIT_FROM_BACKGROUND',
+          sessionId: detectedSessionId,
+          token: detectedToken,
+          apiUrl: detectedApiUrl,
+          sessionDetails: { ...detData, apiUrl: detectedApiUrl },
+        });
+
+        console.log('Latch BG: INIT_FROM_BACKGROUND sent successfully');
+        sendResponse({ success: true });
+      } catch (err) {
+        console.error('Latch BG: DETECT_SESSION_PARAMS failed:', err);
+        chrome.action.setBadgeText({ text: '!' });
+        chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+        sendResponse({ success: false, error: err.message });
+      }
+      break;
+    }
+
     // --- Popup: Initiate Session from Extension Icon ---
 
     case 'INITIATE_SESSION': {
