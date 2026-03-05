@@ -234,7 +234,7 @@ export default function SettingsPage() {
                     <p className="text-sm text-green-500">Telegram connected</p>
                   </div>
                   <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs text-muted-foreground hover:text-foreground underline"
@@ -251,7 +251,7 @@ export default function SettingsPage() {
                     </p>
                   </div>
                   <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-[#2AABEE] text-[#2AABEE] text-sm font-medium hover:bg-[#2AABEE]/10 transition-colors"
@@ -268,7 +268,7 @@ export default function SettingsPage() {
                     </p>
                   </div>
                   <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={startTelegramPoll}
@@ -280,7 +280,7 @@ export default function SettingsPage() {
                 </div>
               ) : (
                 <a
-                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={startTelegramPoll}
