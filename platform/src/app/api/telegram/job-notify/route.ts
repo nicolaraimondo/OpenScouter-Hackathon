@@ -61,7 +61,6 @@ export async function POST(request: NextRequest) {
       })
     : testers; // If no specific categories required, notify all
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3002";
   const tasks = job.tasks || [];
   const estimatedDuration = Math.ceil(tasks.length * 2.5) || 20;
   const results: Array<{ tester_id: string; status: string }> = [];
