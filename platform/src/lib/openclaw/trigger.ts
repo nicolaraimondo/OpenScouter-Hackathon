@@ -9,17 +9,18 @@
  *   OPENCLAW_HOOKS_TOKEN  — Shared secret for webhook auth
  */
 
-let analysisInProgress = false;
+/** Per-session lock with 30s cooldown to prevent concurrent triggers */
+const inProgressSessions = new Set<string>();
 
 export function triggerAnalysis(sessionId: string) {
   const gatewayUrl =
     process.env.OPENCLAW_GATEWAY_URL ?? "http://127.0.0.1:18789";
   const token = process.env.OPENCLAW_HOOKS_TOKEN;
 
-  // Skip if OpenClaw not configured or already analyzing
-  if (!token || analysisInProgress) return;
+  // Skip if OpenClaw not configured or this session is already being analyzed
+  if (!token || inProgressSessions.has(sessionId)) return;
 
-  analysisInProgress = true;
+  inProgressSessions.add(sessionId);
 
   fetch(`${gatewayUrl}/hooks/agent`, {
     method: "POST",
@@ -28,7 +29,7 @@ export function triggerAnalysis(sessionId: string) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      message: `Analyze the latest accessibility testing data for session ${sessionId}. Use the query tools to fetch the last 60 seconds of session_events, facial_snapshots, and voice_segments. Correlate by element_selector and timestamp. For each accessibility issue found, use insert-session-notes to write a note with content, wcag_criterion, and severity.`,
+      message: `Analyze the complete accessibility testing session ${sessionId}. Use query-session-events, query-facial-snapshots, and query-voice-segments to fetch ALL data for this session. Correlate by element_selector and timestamp_ms to find accessibility issues. Write 3-8 plain-language notes using insert-session-notes with session_id "${sessionId}".`,
       agentId: "analyst",
       sessionKey: `hook:session:${sessionId}`,
     }),
@@ -37,6 +38,7 @@ export function triggerAnalysis(sessionId: string) {
       // Fire and forget — don't block the API response
     })
     .finally(() => {
-      analysisInProgress = false;
+      // 30s cooldown before allowing re-trigger for same session
+      setTimeout(() => inProgressSessions.delete(sessionId), 30000);
     });
 }

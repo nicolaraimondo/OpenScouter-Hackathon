@@ -417,6 +417,36 @@ async function handleMessage(message, sender, sendResponse) {
       break;
     }
 
+    // --- Trigger AI Analysis (fires OpenClaw webhook via platform) ---
+
+    case 'ANALYZE_SESSION': {
+      const session = await getSession();
+      const apiUrl = message.apiUrl || session?.apiUrl;
+      const sessionToken = message.sessionToken || session?.sessionToken;
+      const sessionId = message.sessionId || session?.sessionId;
+
+      if (!apiUrl || !sessionId) {
+        sendResponse({ success: false, error: 'No active session' });
+        break;
+      }
+
+      fetch(`${apiUrl}/api/sessions/${sessionId}/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: sessionToken }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          console.log('Latch: Analyze response:', data.status);
+          sendResponse({ success: true, data });
+        })
+        .catch((err) => {
+          console.error('Latch: analyze trigger failed:', err);
+          sendResponse({ success: false, error: err.message });
+        });
+      break;
+    }
+
     // --- Session Notes (fetch + update for end-of-session review) ---
 
     case 'FETCH_SESSION_NOTES': {

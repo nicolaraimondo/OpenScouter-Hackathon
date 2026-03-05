@@ -234,7 +234,7 @@ function init() {
 
     const finishedSession = sessionConfig;
 
-    // Stop all capture modules immediately
+    // 1. Stop all capture modules immediately
     CursorTracker.stop();
     VoiceCapture.stop();
     FaceTracker.stop();
@@ -245,64 +245,109 @@ function init() {
 
     if (!finishedSession) return;
 
-    // Flush remaining events (don't await — don't block the UI flow)
-    EventBuffer.flush();
+    // 2. Flush remaining events — await to ensure all data is uploaded before analysis
+    try {
+      await EventBuffer.flush();
+    } catch (err) {
+      console.warn('Latch: Final flush failed:', err);
+    }
 
-    // Show loading spinner while we check for AI notes
+    // 3. Complete the session (mark as completed in DB)
+    chrome.runtime.sendMessage({
+      type: 'COMPLETE_SESSION',
+      durationSeconds: Math.round((Date.now() - (finishedSession.startedAt || Date.now())) / 1000),
+    }, () => {
+      // Fire and forget — don't block the flow
+      if (chrome.runtime.lastError) {
+        console.warn('Latch: COMPLETE_SESSION callback error:', chrome.runtime.lastError.message);
+      }
+    });
+
+    // 4. Trigger AI analysis via OpenClaw
+    console.log('Latch: Triggering AI analysis for session', finishedSession.sessionId);
+    chrome.runtime.sendMessage({
+      type: 'ANALYZE_SESSION',
+      sessionId: finishedSession.sessionId,
+      apiUrl: finishedSession.apiUrl,
+      sessionToken: finishedSession.sessionToken,
+    }, (analyzeResponse) => {
+      if (chrome.runtime.lastError) {
+        console.warn('Latch: ANALYZE_SESSION error:', chrome.runtime.lastError.message);
+      } else {
+        console.log('Latch: Analysis trigger response:', analyzeResponse?.data?.status);
+      }
+    });
+
+    // 5. Show loading spinner while waiting for AI notes
     NotesReviewOverlay.showLoading();
 
-    // Fetch AI-generated notes for this session
-    console.log('Latch: Fetching AI notes for session', finishedSession.sessionId);
-    chrome.runtime.sendMessage(
-      {
-        type: 'FETCH_SESSION_NOTES',
-        sessionId: finishedSession.sessionId,
-        apiUrl: finishedSession.apiUrl,
-        sessionToken: finishedSession.sessionToken,
-      },
-      (response) => {
-        // If fetch fails, skip notes review and go straight to feedback
-        if (chrome.runtime.lastError || !response?.success) {
-          console.warn('Latch: Could not fetch notes, skipping review.', chrome.runtime.lastError?.message, response?.error);
-          NotesReviewOverlay.unmount();
-          showFeedback(finishedSession);
-          return;
-        }
+    // 6. Poll for AI notes every 3s, up to 30s (10 attempts)
+    const MAX_ATTEMPTS = 10;
+    const POLL_INTERVAL = 3000;
+    let attempts = 0;
 
-        const allNotes = response.notes || [];
-        const aiNotes = allNotes.filter((n) => n.author_type === 'ai');
-        console.log(`Latch: Got ${allNotes.length} total notes, ${aiNotes.length} AI notes`);
+    function pollForNotes() {
+      chrome.runtime.sendMessage(
+        {
+          type: 'FETCH_SESSION_NOTES',
+          sessionId: finishedSession.sessionId,
+          apiUrl: finishedSession.apiUrl,
+          sessionToken: finishedSession.sessionToken,
+        },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            console.warn('Latch: Poll error:', chrome.runtime.lastError.message);
+          }
 
-        // No AI notes? Skip straight to feedback — zero friction
-        if (aiNotes.length === 0) {
-          NotesReviewOverlay.unmount();
-          showFeedback(finishedSession);
-          return;
-        }
+          const allNotes = (response?.notes || []);
+          const aiNotes = allNotes.filter((n) => n.author_type === 'ai');
+          console.log(`Latch: Poll ${attempts + 1}/${MAX_ATTEMPTS} — ${aiNotes.length} AI notes found`);
 
-        // Show notes review overlay (replaces loading spinner)
-        NotesReviewOverlay.show(
-          aiNotes,
-          // onConfirm: save any edits/additions, then show feedback
-          (changes) => {
-            if (changes.updates.length > 0 || changes.additions.length > 0) {
-              // Fire-and-forget: save in background, don't block feedback
-              chrome.runtime.sendMessage({
-                type: 'UPDATE_SESSION_NOTES',
-                sessionId: finishedSession.sessionId,
-                apiUrl: finishedSession.apiUrl,
-                sessionToken: finishedSession.sessionToken,
-                updates: changes.updates,
-                additions: changes.additions,
-              });
-            }
-            showFeedback(finishedSession);
-          },
-          // onSkip: proceed to feedback without saving changes
-          () => {
+          if (aiNotes.length > 0) {
+            // AI notes are ready — show the review overlay
+            showNotesReview(aiNotes, finishedSession);
+          } else if (++attempts < MAX_ATTEMPTS) {
+            // Keep polling
+            setTimeout(pollForNotes, POLL_INTERVAL);
+          } else {
+            // Timeout — no AI notes after 30s, skip to feedback gracefully
+            console.log('Latch: AI notes timeout after 30s, skipping to feedback');
+            NotesReviewOverlay.unmount();
             showFeedback(finishedSession);
           }
-        );
+        }
+      );
+    }
+
+    // Start polling after a brief initial delay (give OpenClaw a head start)
+    setTimeout(pollForNotes, POLL_INTERVAL);
+  }
+
+  /**
+   * Show the Notes Review overlay with AI-generated notes.
+   * Extracted to keep stopTesterMode readable.
+   */
+  function showNotesReview(aiNotes, finishedSession) {
+    NotesReviewOverlay.show(
+      aiNotes,
+      // onConfirm: save any edits/additions, then show feedback
+      (changes) => {
+        if (changes.updates.length > 0 || changes.additions.length > 0) {
+          // Fire-and-forget: save in background, don't block feedback
+          chrome.runtime.sendMessage({
+            type: 'UPDATE_SESSION_NOTES',
+            sessionId: finishedSession.sessionId,
+            apiUrl: finishedSession.apiUrl,
+            sessionToken: finishedSession.sessionToken,
+            updates: changes.updates,
+            additions: changes.additions,
+          });
+        }
+        showFeedback(finishedSession);
+      },
+      // onSkip: proceed to feedback without saving changes
+      () => {
+        showFeedback(finishedSession);
       }
     );
   }

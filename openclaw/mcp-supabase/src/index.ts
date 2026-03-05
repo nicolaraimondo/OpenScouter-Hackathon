@@ -39,25 +39,20 @@ const server = new McpServer({
   version: "1.0.0",
 });
 
-// Tool 1: Query recent session events
+// Tool 1: Query session events
 server.tool(
   "query-session-events",
-  "Fetch recent interaction events (clicks, scrolls, rage_clicks, keyboard, navigation) for a session. Returns events from the last N seconds.",
+  "Fetch all interaction events (clicks, scrolls, rage_clicks, keyboard, navigation) for a session. Returns up to 200 most recent events.",
   {
     session_id: z.string().describe("The session UUID"),
-    last_seconds: z
-      .number()
-      .default(60)
-      .describe("How many seconds back to query (default: 60)"),
   },
-  async ({ session_id, last_seconds }) => {
-    const cutoff = Date.now() - last_seconds * 1000;
-
+  async ({ session_id }) => {
+    // Note: timestamp_ms is session-relative (0 to N ms), not epoch time.
+    // We query all events for the session with a row limit.
     const { data, error } = await supabase
       .from("session_events")
       .select("event_type, timestamp_ms, data, element_selector, page_url")
       .eq("session_id", session_id)
-      .gte("timestamp_ms", cutoff)
       .neq("event_type", "cursor_move") // Skip noisy cursor moves
       .order("timestamp_ms", { ascending: true })
       .limit(200);
@@ -80,27 +75,20 @@ server.tool(
   }
 );
 
-// Tool 2: Query recent facial snapshots
+// Tool 2: Query facial snapshots
 server.tool(
   "query-facial-snapshots",
-  "Fetch recent facial emotion snapshots for a session. Each snapshot has emotions (angry, disgust, fear, happy, sad, surprise, neutral), dominant_emotion, and element_selector.",
+  "Fetch all facial emotion snapshots for a session. Each snapshot has emotions (angry, disgust, fear, happy, sad, surprise, neutral), dominant_emotion, and element_selector.",
   {
     session_id: z.string().describe("The session UUID"),
-    last_seconds: z
-      .number()
-      .default(60)
-      .describe("How many seconds back to query (default: 60)"),
   },
-  async ({ session_id, last_seconds }) => {
-    const cutoff = Date.now() - last_seconds * 1000;
-
+  async ({ session_id }) => {
     const { data, error } = await supabase
       .from("facial_snapshots")
       .select(
         "timestamp_ms, emotions, dominant_emotion, element_selector"
       )
       .eq("session_id", session_id)
-      .gte("timestamp_ms", cutoff)
       .order("timestamp_ms", { ascending: true })
       .limit(100);
 
@@ -122,27 +110,20 @@ server.tool(
   }
 );
 
-// Tool 3: Query recent voice segments
+// Tool 3: Query voice segments
 server.tool(
   "query-voice-segments",
-  "Fetch recent voice transcript segments for a session. Each segment has transcript text, confidence, start/end timestamps, and element_selector at start/end.",
+  "Fetch all voice transcript segments for a session. Each segment has transcript text, confidence, start/end timestamps, and element_selector at start/end.",
   {
     session_id: z.string().describe("The session UUID"),
-    last_seconds: z
-      .number()
-      .default(60)
-      .describe("How many seconds back to query (default: 60)"),
   },
-  async ({ session_id, last_seconds }) => {
-    const cutoff = Date.now() - last_seconds * 1000;
-
+  async ({ session_id }) => {
     const { data, error } = await supabase
       .from("voice_segments")
       .select(
         "timestamp_start_ms, timestamp_end_ms, transcript, confidence, element_selector_start, element_selector_end, page_url"
       )
       .eq("session_id", session_id)
-      .gte("timestamp_start_ms", cutoff)
       .order("timestamp_start_ms", { ascending: true })
       .limit(50);
 
@@ -197,7 +178,36 @@ server.tool(
       .describe("Array of notes to insert"),
   },
   async ({ session_id, notes }) => {
-    const rows = notes.map((note) => ({
+    // Dedup: fetch existing AI notes to prevent duplicate insertions
+    const { data: existing } = await supabase
+      .from("session_notes")
+      .select("content")
+      .eq("session_id", session_id)
+      .eq("author_type", "ai");
+
+    const existingContents = new Set(
+      (existing || []).map((n: { content: string }) =>
+        n.content.toLowerCase().trim()
+      )
+    );
+
+    // Filter out notes whose content already exists
+    const newNotes = notes.filter(
+      (note) => !existingContents.has(note.content.toLowerCase().trim())
+    );
+
+    if (newNotes.length === 0) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: `No new unique notes to insert (${notes.length} duplicates skipped).`,
+          },
+        ],
+      };
+    }
+
+    const rows = newNotes.map((note) => ({
       session_id,
       author_type: "ai" as const,
       content: note.content,
@@ -218,11 +228,12 @@ server.tool(
       };
     }
 
+    const skipped = notes.length - newNotes.length;
     return {
       content: [
         {
           type: "text",
-          text: `Inserted ${data?.length ?? 0} notes: ${JSON.stringify(data)}`,
+          text: `Inserted ${data?.length ?? 0} notes${skipped > 0 ? ` (${skipped} duplicates skipped)` : ""}: ${JSON.stringify(data)}`,
         },
       ],
     };
