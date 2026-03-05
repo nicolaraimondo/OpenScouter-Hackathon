@@ -11,11 +11,12 @@ interface UseTelegramPollOptions {
 interface UseTelegramPollReturn {
   isConnected: boolean;
   isPolling: boolean;
+  hasTimedOut: boolean;
   startPolling: () => void;
 }
 
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_DURATION_MS = 60000;
+const MAX_POLL_DURATION_MS = 120000; // 2 minutes
 
 export function useTelegramPoll({
   userId,
@@ -23,6 +24,7 @@ export function useTelegramPoll({
 }: UseTelegramPollOptions): UseTelegramPollReturn {
   const [isConnected, setIsConnected] = useState(initialConnected);
   const [isPolling, setIsPolling] = useState(false);
+  const [hasTimedOut, setHasTimedOut] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -48,6 +50,8 @@ export function useTelegramPoll({
   const startPolling = useCallback(() => {
     if (!userId || isConnected) return;
 
+    // Reset timeout state on new attempt
+    setHasTimedOut(false);
     setIsPolling(true);
     const supabase = createClient();
 
@@ -68,8 +72,11 @@ export function useTelegramPoll({
     poll();
     intervalRef.current = setInterval(poll, POLL_INTERVAL_MS);
 
-    // Stop after 60s
-    timeoutRef.current = setTimeout(stopPolling, MAX_POLL_DURATION_MS);
+    // Stop after timeout and flag it
+    timeoutRef.current = setTimeout(() => {
+      stopPolling();
+      setHasTimedOut(true);
+    }, MAX_POLL_DURATION_MS);
   }, [userId, isConnected, stopPolling]);
 
   // Cleanup on unmount
@@ -80,5 +87,5 @@ export function useTelegramPoll({
     };
   }, []);
 
-  return { isConnected, isPolling, startPolling };
+  return { isConnected, isPolling, hasTimedOut, startPolling };
 }

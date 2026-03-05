@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { answerCallbackQuery, sendSessionLink, sendTextMessage } from "@/lib/telegram/bot";
 
 /**
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Update notification status
-      const supabase = createClient();
+      const supabase = createAdminClient();
       // Find the notification by matching the tester's telegram chat ID
       const { data: tester } = await supabase
         .from("tester_profiles")
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     } else if (data === "decline") {
       await answerCallbackQuery(callbackId, "No worries! We'll find you another one.");
 
-      const supabase = createClient();
+      const supabase = createAdminClient();
       const { data: tester } = await supabase
         .from("tester_profiles")
         .select("id")
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     if (text.startsWith("/start ")) {
       const userId = text.replace("/start ", "").trim();
       if (userId) {
-        const supabase = createClient();
+        const supabase = createAdminClient();
         // Use upsert to handle the case where the tester profile row
         // doesn't exist yet (user connected Telegram before completing onboarding)
         await supabase
