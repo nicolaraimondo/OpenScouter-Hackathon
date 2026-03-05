@@ -85,6 +85,8 @@ create table tester_profiles (
   total_sessions integer not null default 0,
   rating numeric(3,2),
   stripe_account_id text,
+  telegram_chat_id text,
+  notification_channel text default 'telegram',
   created_at timestamptz not null default now()
 );
 

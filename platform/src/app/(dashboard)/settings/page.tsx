@@ -64,6 +64,10 @@ export default function SettingsPage() {
   const [notifInApp, setNotifInApp] = useState(true);
   const [notifSms, setNotifSms] = useState(false);
 
+  // Telegram
+  const [telegramConnected, setTelegramConnected] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+
   // Danger zone
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
@@ -72,6 +76,7 @@ export default function SettingsPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      setUserId(user.id);
       const role = user.user_metadata?.role;
       setIsTester(role === "tester");
 
@@ -89,6 +94,7 @@ export default function SettingsPage() {
         setTesterProfile(tp as TesterProfile);
         setDevices(tp.device_preferences ?? []);
         setSelfDescription(tp.bio ?? "");
+        setTelegramConnected(!!tp.telegram_chat_id);
       }
     }
     loadProfile();
@@ -208,6 +214,44 @@ export default function SettingsPage() {
               <label className="text-xs uppercase tracking-wider text-muted-foreground">Hours per week: {availability}</label>
               <input type="range" min={1} max={20} value={availability} onChange={(e) => setAvailability(parseInt(e.target.value))} className="w-full accent-primary" />
             </div>
+
+            {/* Telegram connection */}
+            <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+                <p className="text-sm font-medium">Telegram</p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                We send job offers and test links to your Telegram. This is how you&apos;ll accept and start testing jobs.
+              </p>
+              {!telegramConnected ? (
+                <a
+                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setTelegramConnected(true)}
+                  className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
+                >
+                  Open Telegram to connect
+                </a>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 rounded-lg bg-green-500/10 border border-green-500/30 px-3 py-2">
+                    <span className="text-green-500 text-sm">✓</span>
+                    <p className="text-sm text-green-500">Telegram connected</p>
+                  </div>
+                  <a
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-muted-foreground hover:text-foreground underline"
+                  >
+                    Reconnect
+                  </a>
+                </div>
+              )}
+            </div>
+
             <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
           </CardContent>
         </Card>
