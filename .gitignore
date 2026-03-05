@@ -1,7 +1,10 @@
 .DS_Store
 *.png
+*.zip
 node_modules/
 platform/.next/
 platform/.env.local
+platform/test-results/
 extension/dist/
 extension/.env
+latch/.next/
