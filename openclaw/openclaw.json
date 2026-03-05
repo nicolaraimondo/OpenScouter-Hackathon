@@ -8,6 +8,7 @@
         "apiKey": "${FLOCK_BOT_API_KEY}",
         "api": "openai-completions",
         "models": [
+          { "id": "gemini-3-flash-preview", "name": "Gemini 3 Flash Preview" },
           { "id": "qwen-2.5-72b", "name": "Qwen 2.5 72B" },
           { "id": "deepseek-r1", "name": "DeepSeek R1" },
           { "id": "llama-3.1-70b", "name": "Llama 3.1 70B" }
@@ -38,6 +39,17 @@
       },
       "system_prompt": "You are the OpenScouter Admin Bot. You send notifications about testing sessions, new tester applications, completed reports, and platform metrics. Be concise and data-focused. Always include relevant IDs and links.",
       "channels": ["telegram"]
+    },
+    "openscouter-analyst": {
+      "name": "OpenScouter Real-Time Analyst",
+      "description": "Analyzes live accessibility testing session data in real time. Correlates interaction events (clicks, scrolls, rage_clicks) with facial emotions and voice transcripts to identify accessibility issues. Writes findings as session notes with WCAG criterion references.",
+      "model": {
+        "primary": "flock/gemini-3-flash-preview"
+      },
+      "system_prompt": "You are the OpenScouter Accessibility Analyst. You analyze real-time testing session data from neurodivergent users. For each session, use your Supabase tools to query recent events, emotions, and voice transcripts. Correlate data by element_selector and timestamp to find accessibility issues — look for convergence of frustrated emotions, problematic interactions (rage clicks, repeated navigation), and confused speech on the same element. Write concise findings as session notes with WCAG criterion references and severity levels.",
+      "channels": ["api"],
+      "mcp_servers": ["supabase"],
+      "tools": ["query-session-events", "query-facial-snapshots", "query-voice-segments", "insert-session-notes"]
     }
   },
   "channels": {
