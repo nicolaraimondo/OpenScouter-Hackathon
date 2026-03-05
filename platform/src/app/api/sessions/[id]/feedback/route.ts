@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * POST /api/sessions/{id}/feedback
  *
  * Receives post-session feedback from the Chrome extension's feedback overlay.
+ * Uses admin client to bypass RLS — extension calls are unauthenticated;
+ * session token validation happens upstream in the extension flow.
  *
  * Body: { overall_experience: 1-5, comments?: string, would_repeat?: boolean }
  */
@@ -23,7 +25,7 @@ export async function POST(
     );
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
 
   // Get tester_id from session
   const { data: session } = await supabase

@@ -64,6 +64,7 @@ function init() {
           apiUrl: message.apiUrl,
           voiceEnabled: message.voiceEnabled,
           faceEnabled: message.faceEnabled,
+          sessionToken: message.sessionToken || null,
           currentStep: message.currentStep || 0,
           browseMode: message.browseMode || false,
         });
@@ -190,8 +191,9 @@ function init() {
       tasks: session.steps || [],
       browseMode: session.browseMode || false,
       onEnd: () => {
+        // stopTesterMode handles the entire end-of-session flow:
+        // notes review → feedback → then finally clears background session state
         stopTesterMode();
-        chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
       },
     });
 
@@ -232,16 +234,19 @@ function init() {
 
     const finishedSession = sessionConfig;
 
+    // Stop all capture modules immediately
     CursorTracker.stop();
     VoiceCapture.stop();
     FaceTracker.stop();
-    await EventBuffer.flush(); // Wait for final flush before cleanup
     EventBuffer.stopBuffering();
     Toolbar.unmount();
 
     sessionConfig = null;
 
     if (!finishedSession) return;
+
+    // Flush remaining events (don't await — don't block the UI flow)
+    EventBuffer.flush();
 
     // Show loading spinner while we check for AI notes
     NotesReviewOverlay.showLoading();
@@ -253,6 +258,7 @@ function init() {
         type: 'FETCH_SESSION_NOTES',
         sessionId: finishedSession.sessionId,
         apiUrl: finishedSession.apiUrl,
+        sessionToken: finishedSession.sessionToken,
       },
       (response) => {
         // If fetch fails, skip notes review and go straight to feedback
@@ -285,6 +291,7 @@ function init() {
                 type: 'UPDATE_SESSION_NOTES',
                 sessionId: finishedSession.sessionId,
                 apiUrl: finishedSession.apiUrl,
+                sessionToken: finishedSession.sessionToken,
                 updates: changes.updates,
                 additions: changes.additions,
               });
@@ -303,6 +310,7 @@ function init() {
   /**
    * Show the post-session feedback overlay (emoji rating, comments, would-repeat).
    * Extracted so it can be called from both notes-confirm and notes-skip paths.
+   * After feedback is submitted (or overlay auto-dismisses), cleans up background session.
    */
   function showFeedback(finishedSession) {
     FeedbackOverlay.show(finishedSession, (feedback) => {
@@ -312,6 +320,10 @@ function init() {
         apiUrl: finishedSession.apiUrl,
         feedback,
       });
+
+      // Clean up background session state AFTER feedback is submitted
+      // (deferred from onEnd to prevent race condition with notes fetch)
+      chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
     });
   }
 

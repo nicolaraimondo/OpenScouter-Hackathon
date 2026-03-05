@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * GET /api/sessions/{id}/notes?token=xxx
@@ -19,7 +19,7 @@ export async function GET(
     return NextResponse.json({ error: "Token required" }, { status: 401 });
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
 
   // Validate session token (same pattern as /complete and /details)
   const { data: tokenRow, error: tokenError } = await supabase
@@ -77,7 +77,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Token required" }, { status: 401 });
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
 
   // Validate session token
   const { data: tokenRow, error: tokenError } = await supabase

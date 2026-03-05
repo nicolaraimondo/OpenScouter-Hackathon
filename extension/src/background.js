@@ -150,6 +150,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       targetUrl: session.targetUrl,
       voiceEnabled: session.voiceEnabled,
       faceEnabled: session.faceEnabled,
+      sessionToken: session.sessionToken,
       currentStep: session.currentStep || 0,
       browseMode: session.browseMode || false,
     }).catch(() => {});
@@ -204,6 +205,7 @@ async function handleMessage(message, sender, sendResponse) {
           targetUrl: session.targetUrl,
           voiceEnabled: session.voiceEnabled,
           faceEnabled: session.faceEnabled,
+          sessionToken: session.sessionToken,
         }).catch(() => {});
       }
 
@@ -623,6 +625,7 @@ async function handleMessage(message, sender, sendResponse) {
             targetUrl: session.targetUrl,
             voiceEnabled: session.voiceEnabled,
             faceEnabled: session.faceEnabled,
+            sessionToken: session.sessionToken,
           }).catch(() => {});
 
           sendResponse({ success: true });
@@ -703,6 +706,7 @@ async function handleMessage(message, sender, sendResponse) {
           targetUrl: null,
           voiceEnabled: false,
           faceEnabled: false,
+          sessionToken: browseSession.sessionToken,
           browseMode: true,
         }).catch(() => {});
       }
