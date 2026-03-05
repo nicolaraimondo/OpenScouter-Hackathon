@@ -498,7 +498,13 @@ async function handleMessage(message, sender, sendResponse) {
 
     case 'DETECT_SESSION_PARAMS': {
       const { sessionId: detectedSessionId, token: detectedToken, startSession: shouldStart } = message;
-      const detectedTabId = sender.tab?.id;
+      let detectedTabId = sender.tab?.id;
+
+      // If called from popup, sender.tab is undefined — get active tab
+      if (!detectedTabId) {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        detectedTabId = activeTab?.id;
+      }
 
       if (shouldStart) {
         // User clicked "Start" on the briefing — inject full content script and start session

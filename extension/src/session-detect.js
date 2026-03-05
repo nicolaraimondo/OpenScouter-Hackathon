@@ -19,9 +19,10 @@
   var sessionId = url.searchParams.get('_os_session');
   var token = url.searchParams.get('_os_token');
 
-  if (!sessionId || !token) return;
+  // DEBUG: always log to confirm content script is running
+  console.log('[Latch] session-detect.js loaded. _os_session=' + sessionId + ', _os_token=' + (token ? token.slice(0,8) + '...' : 'null'));
 
-  console.log('[Latch] Detected session:', sessionId);
+  if (!sessionId || !token) return;
 
   // Ask background to fetch session details
   chrome.runtime.sendMessage(
