@@ -54,9 +54,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  // Build session link (for hackathon, link to the job board)
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3002";
-  const sessionLink = `${appUrl}/jobs`;
   const tasks = job.tasks || [];
   const estimatedDuration = Math.ceil(tasks.length * 2.5) || 20;
   const ndCats = (testerProfile.nd_categories as string[]) || [];
@@ -69,7 +66,7 @@ export async function POST(request: NextRequest) {
       organizationName: job.organizations?.name || "a client",
       estimatedDuration,
       payAmount: job.pay_per_session / 100,
-      sessionLink,
+      sessionId: job.id,
       ndCategory: ndCats[0] || undefined,
     });
 

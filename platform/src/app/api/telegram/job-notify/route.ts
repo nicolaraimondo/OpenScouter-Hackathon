@@ -110,9 +110,6 @@ export async function POST(request: NextRequest) {
       expires_at: expiresAt,
     });
 
-    // Build session link
-    const sessionLink = `${appUrl}/go/${session.id}?token=${token}`;
-
     // Send Telegram message
     try {
       const ndCats = (tester.nd_categories as string[]) || [];
@@ -123,7 +120,7 @@ export async function POST(request: NextRequest) {
         organizationName: ((job.organizations as Record<string, unknown>)?.name as string) || "a client",
         estimatedDuration,
         payAmount: job.pay_per_session || 0,
-        sessionLink,
+        sessionId: session.id,
         ndCategory: ndCats[0] || undefined,
       });
 

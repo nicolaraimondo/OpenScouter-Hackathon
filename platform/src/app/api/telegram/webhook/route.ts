@@ -19,8 +19,8 @@ export async function POST(request: NextRequest) {
     const chatId = message?.chat?.id?.toString();
 
     if (data?.startsWith("accept:")) {
-      // Tester accepted — extract session link
-      const sessionLink = data.replace("accept:", "");
+      // Tester accepted — extract session ID from callback_data
+      const sessionId = data.replace("accept:", "");
 
       await answerCallbackQuery(callbackId, "You're in! Sending the test link...");
 
@@ -30,7 +30,18 @@ export async function POST(request: NextRequest) {
       const jobTitle = titleMatch?.[1] || "Accessibility Test";
 
       if (chatId) {
-        await sendSessionLink({ chatId, sessionLink, jobTitle });
+        // Look up the session token from DB
+        const supabaseAdmin = createAdminClient();
+        const { data: tokenRow } = await supabaseAdmin
+          .from("session_tokens")
+          .select("token")
+          .eq("session_id", sessionId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .single();
+
+        const token = tokenRow?.token || "";
+        await sendSessionLink({ chatId, sessionId, token, jobTitle });
       }
 
       // Update notification status
