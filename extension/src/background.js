@@ -80,15 +80,11 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 
         // Determine API URL from storage or use default
         const stored = await chrome.storage.local.get('latch_api_url');
-        const apiUrl = stored.latch_api_url || 'https://openscouter.com';
+        const apiUrl = stored.latch_api_url || 'https://www.openscouter.com';
 
-        // Request host permission for this origin
-        const origin = `${url.protocol}//${url.host}/*`;
-        try {
-          await chrome.permissions.request({ origins: [origin] });
-        } catch (e) {
-          console.warn('Latch: Host permission request failed:', e.message);
-        }
+        // Note: chrome.permissions.request() requires a user gesture and cannot
+        // be called from tabs.onUpdated. We rely on the scripting permission
+        // (declared in manifest) for content script injection instead.
 
         // Fetch session details and inject content script with briefing
         try {
@@ -100,15 +96,39 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
           const data = await res.json();
 
           await injectContentScript(tabId);
-          chrome.tabs.sendMessage(tabId, {
-            type: 'INIT_FROM_BACKGROUND',
-            sessionId,
-            token,
-            apiUrl,
-            sessionDetails: { ...data, apiUrl },
-          }).catch(() => {});
+
+          // Small delay to ensure content script is ready before sending message
+          await new Promise((r) => setTimeout(r, 200));
+
+          try {
+            await chrome.tabs.sendMessage(tabId, {
+              type: 'INIT_FROM_BACKGROUND',
+              sessionId,
+              token,
+              apiUrl,
+              sessionDetails: { ...data, apiUrl },
+            });
+          } catch {
+            // Retry once after another short delay
+            await new Promise((r) => setTimeout(r, 500));
+            chrome.tabs.sendMessage(tabId, {
+              type: 'INIT_FROM_BACKGROUND',
+              sessionId,
+              token,
+              apiUrl,
+              sessionDetails: { ...data, apiUrl },
+            }).catch((retryErr) => {
+              console.error('Latch: Failed to send session details to content script:', retryErr);
+              chrome.action.setBadgeText({ text: '!' });
+              chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+              chrome.action.setTitle({ title: 'Latch: Could not start session on this page' });
+            });
+          }
         } catch (err) {
           console.error('Latch: Session init from URL params failed:', err);
+          chrome.action.setBadgeText({ text: '!' });
+          chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+          chrome.action.setTitle({ title: `Latch: Session load failed (${err.message})` });
         }
         return; // Don't fall through to the active-session re-inject
       }
