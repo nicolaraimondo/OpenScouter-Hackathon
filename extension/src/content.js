@@ -23,6 +23,7 @@ import * as FaceTracker from './modules/face-tracker.js';
 import * as Toolbar from './modules/toolbar.js';
 import * as BriefingOverlay from './modules/briefing-overlay.js';
 import * as FeedbackOverlay from './modules/feedback-overlay.js';
+import * as NotesReviewOverlay from './modules/notes-review-overlay.js';
 
 // --- Error Boundary: wrap all runtime logic ---
 try {
@@ -240,16 +241,78 @@ function init() {
 
     sessionConfig = null;
 
-    if (finishedSession) {
-      FeedbackOverlay.show(finishedSession, (feedback) => {
-        chrome.runtime.sendMessage({
-          type: 'SUBMIT_FEEDBACK',
-          sessionId: finishedSession.sessionId,
-          apiUrl: finishedSession.apiUrl,
-          feedback,
-        });
+    if (!finishedSession) return;
+
+    // Show loading spinner while we check for AI notes
+    NotesReviewOverlay.showLoading();
+
+    // Fetch AI-generated notes for this session
+    console.log('Latch: Fetching AI notes for session', finishedSession.sessionId);
+    chrome.runtime.sendMessage(
+      {
+        type: 'FETCH_SESSION_NOTES',
+        sessionId: finishedSession.sessionId,
+        apiUrl: finishedSession.apiUrl,
+      },
+      (response) => {
+        // If fetch fails, skip notes review and go straight to feedback
+        if (chrome.runtime.lastError || !response?.success) {
+          console.warn('Latch: Could not fetch notes, skipping review.', chrome.runtime.lastError?.message, response?.error);
+          NotesReviewOverlay.unmount();
+          showFeedback(finishedSession);
+          return;
+        }
+
+        const allNotes = response.notes || [];
+        const aiNotes = allNotes.filter((n) => n.author_type === 'ai');
+        console.log(`Latch: Got ${allNotes.length} total notes, ${aiNotes.length} AI notes`);
+
+        // No AI notes? Skip straight to feedback — zero friction
+        if (aiNotes.length === 0) {
+          NotesReviewOverlay.unmount();
+          showFeedback(finishedSession);
+          return;
+        }
+
+        // Show notes review overlay (replaces loading spinner)
+        NotesReviewOverlay.show(
+          aiNotes,
+          // onConfirm: save any edits/additions, then show feedback
+          (changes) => {
+            if (changes.updates.length > 0 || changes.additions.length > 0) {
+              // Fire-and-forget: save in background, don't block feedback
+              chrome.runtime.sendMessage({
+                type: 'UPDATE_SESSION_NOTES',
+                sessionId: finishedSession.sessionId,
+                apiUrl: finishedSession.apiUrl,
+                updates: changes.updates,
+                additions: changes.additions,
+              });
+            }
+            showFeedback(finishedSession);
+          },
+          // onSkip: proceed to feedback without saving changes
+          () => {
+            showFeedback(finishedSession);
+          }
+        );
+      }
+    );
+  }
+
+  /**
+   * Show the post-session feedback overlay (emoji rating, comments, would-repeat).
+   * Extracted so it can be called from both notes-confirm and notes-skip paths.
+   */
+  function showFeedback(finishedSession) {
+    FeedbackOverlay.show(finishedSession, (feedback) => {
+      chrome.runtime.sendMessage({
+        type: 'SUBMIT_FEEDBACK',
+        sessionId: finishedSession.sessionId,
+        apiUrl: finishedSession.apiUrl,
+        feedback,
       });
-    }
+    });
   }
 
   // --- SPA Navigation Tracking ---

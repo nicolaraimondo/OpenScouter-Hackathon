@@ -415,6 +415,77 @@ async function handleMessage(message, sender, sendResponse) {
       break;
     }
 
+    // --- Session Notes (fetch + update for end-of-session review) ---
+
+    case 'FETCH_SESSION_NOTES': {
+      const session = await getSession();
+      const apiUrl = message.apiUrl || session?.apiUrl;
+      const sessionToken = message.sessionToken || session?.sessionToken;
+      const sessionId = message.sessionId || session?.sessionId;
+
+      if (!apiUrl || !sessionId) {
+        console.warn('Latch: FETCH_SESSION_NOTES — no apiUrl or sessionId');
+        sendResponse({ success: false, error: 'No active session', notes: [] });
+        break;
+      }
+
+      if (!sessionToken) {
+        console.warn('Latch: FETCH_SESSION_NOTES — no session token available');
+        sendResponse({ success: false, error: 'No session token', notes: [] });
+        break;
+      }
+
+      const notesUrl = `${apiUrl}/api/sessions/${sessionId}/notes?token=${encodeURIComponent(sessionToken)}`;
+      console.log('Latch: Fetching notes from', notesUrl.replace(/token=.*/, 'token=***'));
+
+      fetch(notesUrl, {
+        headers: { 'Content-Type': 'application/json' },
+      })
+        .then((res) => {
+          console.log('Latch: Notes API response status:', res.status);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        })
+        .then((data) => {
+          console.log('Latch: Got', (data.notes || []).length, 'notes from API');
+          sendResponse({ success: true, notes: data.notes || [] });
+        })
+        .catch((err) => {
+          console.error('Latch: fetch notes failed:', err);
+          sendResponse({ success: false, error: err.message, notes: [] });
+        });
+      break;
+    }
+
+    case 'UPDATE_SESSION_NOTES': {
+      const session = await getSession();
+      const apiUrl = message.apiUrl || session?.apiUrl;
+      const sessionToken = message.sessionToken || session?.sessionToken;
+      const sessionId = message.sessionId || session?.sessionId;
+
+      if (!apiUrl || !sessionId) {
+        sendResponse({ success: false, error: 'No active session' });
+        break;
+      }
+
+      fetch(`${apiUrl}/api/sessions/${sessionId}/notes`, {
+        method: 'PATCH',
+        headers: authHeaders(sessionToken),
+        body: JSON.stringify({
+          token: sessionToken,
+          updates: message.updates || [],
+          additions: message.additions || [],
+        }),
+      })
+        .then((res) => res.json())
+        .then((data) => sendResponse({ success: true, data }))
+        .catch((err) => {
+          console.error('Latch: update notes failed:', err);
+          sendResponse({ success: false, error: err.message });
+        });
+      break;
+    }
+
     // --- Feedback Submission ---
 
     case 'SUBMIT_FEEDBACK': {
