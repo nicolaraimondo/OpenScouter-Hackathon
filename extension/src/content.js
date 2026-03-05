@@ -36,8 +36,13 @@ function init() {
   if (window.__latchInjected) return;
   window.__latchInjected = true;
 
+  console.log('Latch: Content script loaded on', window.location.href);
+
   let isActive = false;
   let sessionConfig = null;
+
+  // --- Self-detect _os_session URL params (most reliable path) ---
+  detectSessionParams();
 
   // Check for existing active session (e.g., navigating between pages during a test)
   chrome.runtime.sendMessage({ type: 'GET_SESSION' }, (response) => {
@@ -72,12 +77,57 @@ function init() {
   });
 
   /**
-   * Initialize session when background.js sends session details directly.
-   * Replaces the old URL-param detection flow.
+   * Self-detect _os_session and _os_token URL params.
+   * This runs directly in the content script (most reliable — no service worker dependency).
    */
-  function initFromBackground(message) {
-    const { sessionId, token, apiUrl, sessionDetails } = message;
+  function detectSessionParams() {
+    try {
+      const url = new URL(window.location.href);
+      const sessionId = url.searchParams.get('_os_session');
+      const token = url.searchParams.get('_os_token');
 
+      if (!sessionId || !token) return;
+
+      console.log('Latch: Detected session params', { sessionId, token: token.slice(0, 8) + '...' });
+
+      // Determine API URL from storage or default
+      chrome.storage.local.get('latch_api_url', (result) => {
+        if (chrome.runtime.lastError) {
+          console.error('Latch: storage error', chrome.runtime.lastError);
+          return;
+        }
+        const apiUrl = result.latch_api_url || 'https://www.openscouter.com';
+
+        // Ask background to fetch session details (handles CORS properly from SW)
+        chrome.runtime.sendMessage(
+          { type: 'FETCH_SESSION_DETAILS', sessionId, token, apiUrl },
+          (response) => {
+            if (chrome.runtime.lastError) {
+              console.error('Latch: Failed to fetch session details', chrome.runtime.lastError);
+              BriefingOverlay.showError('Could not connect to Latch service. Please reload.');
+              return;
+            }
+
+            if (!response?.success) {
+              console.error('Latch: Session details error', response?.error);
+              BriefingOverlay.showError(response?.error || 'Could not load session details');
+              return;
+            }
+
+            console.log('Latch: Session details received, showing briefing');
+            showBriefing(sessionId, token, apiUrl, { ...response.data, apiUrl });
+          }
+        );
+      });
+    } catch (err) {
+      console.error('Latch: detectSessionParams error', err);
+    }
+  }
+
+  /**
+   * Show the briefing overlay and wire up start/decline actions.
+   */
+  function showBriefing(sessionId, token, apiUrl, sessionDetails) {
     BriefingOverlay.show(
       sessionDetails,
       // onStart
@@ -109,6 +159,15 @@ function init() {
         console.log('Latch: Tester declined the session');
       }
     );
+  }
+
+  /**
+   * Initialize session when background.js sends session details directly.
+   * Fallback path — primary detection is now in detectSessionParams().
+   */
+  function initFromBackground(message) {
+    const { sessionId, token, apiUrl, sessionDetails } = message;
+    showBriefing(sessionId, token, apiUrl, sessionDetails);
   }
 
   // --- Tester Mode Lifecycle ---
