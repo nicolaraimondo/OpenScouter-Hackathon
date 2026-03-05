@@ -11,15 +11,15 @@
   :root {
     /* B2B Colour Palette (original) */
     --background: 32 100% 97%;       /* Soft Cream #FFF8F0 */
-    --foreground: 216 50% 12%;       /* Deep Navy #0F1B2D */
+    --foreground: 213 70% 14%;       /* Deep Navy #0B1D3A */
 
     --card: 0 0% 100%;              /* White #FFFFFF */
-    --card-foreground: 216 50% 12%;
+    --card-foreground: 213 70% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 216 50% 12%;
+    --popover-foreground: 213 70% 14%;
 
-    --primary: 173 72% 36%;         /* Teal #1A9E8F */
+    --primary: 160 100% 42%;         /* Teal #1A9E8F */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 96%;
@@ -38,17 +38,17 @@
     --success-foreground: 0 0% 100%;
 
     --warning: 38 61% 57%;          /* Warning Amber #D4A44E */
-    --warning-foreground: 216 50% 12%;
+    --warning-foreground: 213 70% 14%;
 
     --border: 214 20% 88%;
     --input: 214 20% 88%;
-    --ring: 173 72% 36%;            /* Teal focus ring */
+    --ring: 160 100% 42%;            /* Teal focus ring */
 
     /* Sidebar — Deep Navy */
-    --sidebar: 216 50% 12%;
+    --sidebar: 213 70% 14%;
     --sidebar-foreground: 210 20% 75%;
     --sidebar-border: 216 38% 17%;
-    --sidebar-accent: 173 72% 36%;
+    --sidebar-accent: 160 100% 42%;
 
     --radius: 0.5rem;
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -185,13 +185,13 @@
 .rainbow-infinity {
   background: linear-gradient(
     90deg,
-    #E8735A,
+    #FF6B6B,
     #D4A44E,
     #FFD700,
-    #1A9E8F,
+    #00D4AA,
     #4FC3F7,
     #9B8EC4,
-    #E8735A
+    #FF6B6B
   );
   background-size: 300% 100%;
   -webkit-background-clip: text;
@@ -227,7 +227,7 @@
 }
 
 .sidebar-scroll::-webkit-scrollbar-track {
-  background: hsl(216 50% 12%);
+  background: hsl(213 70% 14%);
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {

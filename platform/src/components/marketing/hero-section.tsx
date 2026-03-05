@@ -1,0 +1,222 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Shield, Award, CheckCircle } from "lucide-react";
+
+function DashboardMockup() {
+  return (
+    <div className="relative w-full max-w-md mx-auto">
+      {/* Browser chrome */}
+      <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden shadow-2xl">
+        {/* Title bar */}
+        <div className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border-b border-white/10">
+          <div className="flex gap-1.5">
+            <div className="w-2.5 h-2.5 rounded-full bg-red-400/60" />
+            <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
+            <div className="w-2.5 h-2.5 rounded-full bg-green-400/60" />
+          </div>
+          <div className="flex-1 mx-8">
+            <div className="h-5 rounded bg-white/10 text-[10px] text-white/40 flex items-center justify-center">
+              openscouter.com/session/live
+            </div>
+          </div>
+        </div>
+
+        {/* Dashboard content */}
+        <div className="p-4 space-y-4">
+          {/* Emotion gauges */}
+          <div className="space-y-2">
+            <p className="text-[10px] font-medium text-white/50 uppercase tracking-wider">
+              Emotion Analysis
+            </p>
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { label: "Frustration", value: 72, color: "bg-coral" },
+                { label: "Confusion", value: 58, color: "bg-yellow-400" },
+                { label: "Neutral", value: 35, color: "bg-medium-grey" },
+                { label: "Joy", value: 12, color: "bg-teal" },
+              ].map((emotion) => (
+                <div key={emotion.label} className="text-center">
+                  <div className="relative w-10 h-10 mx-auto mb-1">
+                    <svg viewBox="0 0 36 36" className="w-10 h-10 -rotate-90">
+                      <circle
+                        cx="18"
+                        cy="18"
+                        r="15"
+                        fill="none"
+                        stroke="rgba(255,255,255,0.1)"
+                        strokeWidth="3"
+                      />
+                      <circle
+                        cx="18"
+                        cy="18"
+                        r="15"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeDasharray={`${emotion.value} ${100 - emotion.value}`}
+                        className={
+                          emotion.color === "bg-coral"
+                            ? "text-coral"
+                            : emotion.color === "bg-yellow-400"
+                            ? "text-yellow-400"
+                            : emotion.color === "bg-medium-grey"
+                            ? "text-medium-grey"
+                            : "text-teal"
+                        }
+                      />
+                    </svg>
+                    <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-white">
+                      {emotion.value}%
+                    </span>
+                  </div>
+                  <p className="text-[8px] text-white/40">{emotion.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Heatmap area */}
+          <div className="space-y-2">
+            <p className="text-[10px] font-medium text-white/50 uppercase tracking-wider">
+              Behaviour Heatmap
+            </p>
+            <div className="relative h-24 rounded bg-white/5 border border-white/10 overflow-hidden">
+              {/* Heatmap dots */}
+              {[
+                { x: 20, y: 30, size: 24, opacity: 0.6 },
+                { x: 45, y: 50, size: 32, opacity: 0.8 },
+                { x: 70, y: 25, size: 18, opacity: 0.4 },
+                { x: 55, y: 70, size: 28, opacity: 0.7 },
+                { x: 30, y: 60, size: 20, opacity: 0.5 },
+                { x: 80, y: 55, size: 22, opacity: 0.5 },
+              ].map((dot, i) => (
+                <div
+                  key={i}
+                  className="absolute rounded-full"
+                  style={{
+                    left: `${dot.x}%`,
+                    top: `${dot.y}%`,
+                    width: dot.size,
+                    height: dot.size,
+                    background: `radial-gradient(circle, rgba(255, 107, 107, ${dot.opacity}) 0%, transparent 70%)`,
+                    transform: "translate(-50%, -50%)",
+                  }}
+                />
+              ))}
+              {/* Grid lines */}
+              <div className="absolute inset-0 grid grid-cols-4 grid-rows-3">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <div key={i} className="border border-white/5" />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* WCAG tag */}
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full bg-coral/20 text-coral text-[9px] font-medium">
+              Critical
+            </span>
+            <span className="text-[9px] text-white/40">
+              WCAG 4.1.2 — Button missing accessible label
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function HeroSection() {
+  return (
+    <section id="main-content" className="relative min-h-screen flex items-center bg-deep-navy overflow-hidden">
+      {/* Gradient mesh background */}
+      <div
+        className="absolute top-0 right-0 w-[600px] h-[600px] animate-gradient-drift pointer-events-none"
+        aria-hidden="true"
+        data-decorative="true"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(0,212,170,0.15) 0%, transparent 60%), radial-gradient(ellipse at 60% 40%, rgba(255,107,107,0.1) 0%, transparent 50%)",
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-content mx-auto px-6 md:px-12 pt-32 pb-20 md:pt-40 md:pb-32">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16 items-center">
+          {/* Left side — 60% */}
+          <div className="lg:col-span-3">
+            {/* Badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full bg-teal/10 border border-teal/20 text-teal text-sm font-medium">
+              <span className="rainbow-infinity text-base" aria-hidden="true">
+                ∞
+              </span>
+              Powered by Neurodivergent Experts
+            </div>
+
+            {/* Headline */}
+            <h1 className="text-hero font-heading text-white max-w-2xl">
+              The UX Problems You Can&apos;t See Are Costing You Customers
+            </h1>
+
+            {/* Subheadline */}
+            <p className="mt-6 text-body-lg text-white/70 max-w-prose">
+              Neurodivergent testers find usability issues 3x faster than
+              automated tools alone. Our AI-powered platform captures facial
+              expressions, cursor behaviour, and voiced feedback to surface the
+              friction your analytics miss.
+            </p>
+
+            {/* CTAs */}
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <Link href="/demo">
+                <Button
+                  size="lg"
+                  className="bg-teal hover:bg-teal/90 text-white gap-2 text-base px-8 py-3"
+                >
+                  Book a Demo
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <a href="#how-it-works">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="border-white/30 text-white hover:bg-white/10 text-base px-8 py-3"
+                >
+                  See How It Works
+                </Button>
+              </a>
+            </div>
+
+            {/* Trust bar */}
+            <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 text-white/40 text-sm">
+              <span className="flex items-center gap-1.5">
+                <Award className="h-4 w-4" />
+                Built at Imperial College London
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Shield className="h-4 w-4" />
+                WCAG 2.2 Aligned
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle className="h-4 w-4" />
+                European Accessibility Act Ready
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle className="h-4 w-4" />
+                Trusted by 15+ companies in pilot testing
+              </span>
+            </div>
+          </div>
+
+          {/* Right side — 40% */}
+          <div className="lg:col-span-2 hidden lg:block">
+            <DashboardMockup />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

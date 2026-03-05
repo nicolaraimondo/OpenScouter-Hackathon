@@ -58,14 +58,14 @@ const config: Config = {
           accent: "hsl(var(--sidebar-accent))",
         },
         // Named brand colors for direct use
-        "deep-navy": "#0F1B2D",
-        teal: "#1A9E8F",
-        "teal-light": "#E6F5F3",
+        "deep-navy": "#0B1D3A",
+        teal: "#00D4AA",
+        "teal-light": "#E0FAF3",
         "warm-slate": "#3D4F5F",
         "soft-cream": "#FFF8F0",
         lavender: "#9B8EC4",
         "lavender-light": "#F0EDF8",
-        coral: "#E8735A",
+        coral: "#FF6B6B",
         "muted-gold": "#C4A35A",
         // Additional neutrals for marketing pages
         "off-white": "#F7F8FA",
