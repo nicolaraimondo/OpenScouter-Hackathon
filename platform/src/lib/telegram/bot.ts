@@ -161,6 +161,17 @@ export async function answerCallbackQuery(
 }
 
 /**
+ * Send a plain text message.
+ */
+export async function sendTextMessage(chatId: string, text: string): Promise<TelegramResponse> {
+  return callApi("sendMessage", {
+    chat_id: chatId,
+    text,
+    parse_mode: "Markdown",
+  });
+}
+
+/**
  * Set the webhook URL for receiving Telegram updates.
  */
 export async function setWebhook(): Promise<TelegramResponse> {

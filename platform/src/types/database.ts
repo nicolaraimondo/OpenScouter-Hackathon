@@ -42,6 +42,7 @@ export interface TesterProfile {
   total_sessions: number;
   rating: number | null;
   stripe_account_id: string | null;
+  telegram_chat_id: string | null;
   created_at: string;
 }
 

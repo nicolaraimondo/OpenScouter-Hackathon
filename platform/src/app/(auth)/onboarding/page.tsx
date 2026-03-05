@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MessageCircle, ExternalLink as ExternalLinkIcon } from "lucide-react";
 import type { NdCategory, UserJourney } from "@/types/database";
 
 // ── Tester constants ────────────────────────────────────────────────
@@ -84,6 +85,8 @@ export default function OnboardingPage() {
   const [notifEmail, setNotifEmail] = useState(true);
   const [notifInApp, setNotifInApp] = useState(true);
   const [notifSms, setNotifSms] = useState(false);
+  const [telegramConnected, setTelegramConnected] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   // Client state
   const [clientStep, setClientStep] = useState(1);
@@ -100,6 +103,7 @@ export default function OnboardingPage() {
       const role = user?.user_metadata?.role as "tester" | "client" | undefined;
       setUserRole(role ?? "tester");
       if (user?.user_metadata?.full_name) setDisplayName(user.user_metadata.full_name);
+      if (user?.id) setUserId(user.id);
     }
     fetchRole();
   }, [supabase.auth]);
@@ -443,6 +447,42 @@ export default function OnboardingPage() {
               </div>
               <p className="text-xs text-muted-foreground">Determines which tests you&apos;re eligible for.</p>
             </div>
+
+            {/* Telegram connection */}
+            <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-center gap-2">
+                <MessageCircle className="h-4 w-4 text-primary" />
+                <p className="text-sm font-medium">Connect Telegram</p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                We send job offers and test links to your Telegram. This is how you&apos;ll accept and start testing jobs.
+              </p>
+              {!telegramConnected ? (
+                <>
+                  <a
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setTelegramConnected(true)}
+                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
+                  >
+                    <ExternalLinkIcon className="h-4 w-4" />
+                    Open Telegram to connect
+                  </a>
+                  <p className="text-xs text-muted-foreground text-center">
+                    You can also do this later from Settings.
+                  </p>
+                </>
+              ) : (
+                <div className="flex items-center gap-2 rounded-lg bg-green-500/10 border border-green-500/30 px-3 py-2">
+                  <span className="text-green-500 text-sm">✓</span>
+                  <p className="text-sm text-green-500">
+                    Opened Telegram — tap &quot;Start&quot; in the bot to finish connecting.
+                  </p>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-2">
               <label htmlFor="availability" className="text-xs uppercase tracking-wider text-muted-foreground">
                 Hours per week: {availability}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { answerCallbackQuery, sendSessionLink } from "@/lib/telegram/bot";
+import { answerCallbackQuery, sendSessionLink, sendTextMessage } from "@/lib/telegram/bot";
 
 /**
  * POST /api/telegram/webhook
@@ -71,10 +71,30 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  // Handle text messages (basic responses for now)
+  // Handle text messages
   if (update.message?.text) {
-    // For the hackathon, acknowledge messages
-    // In production, this would route to FLock AI for conversational responses
+    const chatId = update.message.chat.id.toString();
+    const text = update.message.text;
+
+    // Handle /start <userId> — links Telegram to OpenScouter account
+    if (text.startsWith("/start ")) {
+      const userId = text.replace("/start ", "").trim();
+      if (userId) {
+        const supabase = createClient();
+        await supabase
+          .from("tester_profiles")
+          .update({ telegram_chat_id: chatId })
+          .eq("user_id", userId);
+
+        await sendTextMessage(
+          chatId,
+          "✅ *Connected!*\n\nYou'll receive job offers here. " +
+            "Browse jobs on OpenScouter, tap \"Send to my Telegram\", " +
+            "then accept and start testing right from this chat."
+        );
+      }
+    }
+
     return NextResponse.json({ ok: true });
   }
 
