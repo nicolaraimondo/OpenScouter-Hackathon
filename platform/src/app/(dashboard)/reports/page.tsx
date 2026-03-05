@@ -4,7 +4,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FileText } from "lucide-react";
 import { formatDate, getScoreColor } from "@/lib/utils";
-import { MOCK_REPORTS_B2B } from "@/lib/mock-data";
 import type { ReportWithRelations, ReportInsight } from "@/types/database";
 
 function countSeverity(insights: ReportInsight[] | undefined) {
@@ -35,7 +34,34 @@ export default async function ReportsPage() {
 
   if (isClient) {
     /* ───── Client Reports View ───── */
-    const reports = MOCK_REPORTS_B2B;
+    const { data: orgMembership } = await supabase
+      .from("org_members")
+      .select("organization_id")
+      .eq("user_id", user!.id)
+      .single();
+
+    const { data: rawReports } = (await supabase
+      .from("reports")
+      .select("*, jobs(title), organizations(name)")
+      .eq("organization_id", orgMembership?.organization_id ?? "")
+      .order("created_at", { ascending: false })) as {
+      data: ReportWithRelations[] | null;
+    };
+
+    // Fetch insights for each report to show severity counts
+    const reports = await Promise.all(
+      (rawReports || []).map(async (report) => {
+        const { data: insights } = await supabase
+          .from("report_insights")
+          .select("*")
+          .eq("report_id", report.id);
+        return {
+          ...report,
+          insights: (insights as ReportInsight[]) || [],
+          is_read: !!report.sent_at,
+        };
+      })
+    );
 
     return (
       <div className="space-y-6">

@@ -32,16 +32,28 @@ You receive:
 - Task completion data
 - AI-generated session notes
 
-Your output should include:
-1. An overall accessibility score (0-100)
-2. Categorized findings (Navigation, Visual, Interaction, Content, Forms)
-3. Each finding with:
-   - Severity (info/minor/major/critical)
-   - WCAG criterion reference
-   - Evidence from the session data
-   - Actionable recommendation
+Your output must be valid JSON with this exact structure:
+{
+  "accessibility_score": <number 0-100>,
+  "summary": "<2-3 sentence executive summary of the key findings>",
+  "findings": [
+    {
+      "category": "<Navigation|Visual|Interaction|Content|Forms>",
+      "title": "<short finding title>",
+      "description": "<description of the issue observed>",
+      "severity": "<info|minor|major|critical>",
+      "wcag_criterion": "<WCAG criterion like 1.4.3 or null if not applicable>",
+      "evidence": "<brief evidence from session data>",
+      "recommendation": "<actionable fix>"
+    }
+  ]
+}
 
-Focus on objective, evidence-based findings. Prioritize issues that affect the most users.`;
+Rules:
+- Return ONLY the JSON object, no markdown fences, no explanation before or after
+- Include 3-8 findings, prioritized by impact
+- Focus on objective, evidence-based findings
+- The accessibility_score should reflect the overall severity and quantity of issues found`;
 
 export const SESSION_NOTE_SYSTEM = `You are an accessibility note-taker. Analyze the following session event and create a concise note about any potential accessibility issue.
 

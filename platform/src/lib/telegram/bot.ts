@@ -91,10 +91,15 @@ export async function sendSessionLink(options: {
   sessionLink: string;
   jobTitle: string;
 }): Promise<TelegramResponse> {
+  const appUrl = getAppUrl();
+  const extensionUrl = `${appUrl}/latch-extension.zip`;
+
   const text =
     `Great! Here's your test link:\n\n` +
     `🔗 [Start testing: ${options.jobTitle}](${options.sessionLink})\n\n` +
-    `Make sure you have the Latch extension installed. ` +
+    `*Need the Latch extension?*\n` +
+    `📦 [Download Latch Extension](${extensionUrl})\n` +
+    `Unzip → chrome://extensions → Developer Mode ON → Load unpacked\n\n` +
     `When you click the link, you'll see a briefing card explaining each step.\n\n` +
     `Tips:\n` +
     `• Think aloud — say what you notice\n` +
@@ -105,7 +110,7 @@ export async function sendSessionLink(options: {
     chat_id: options.chatId,
     text,
     parse_mode: "Markdown",
-    disable_web_page_preview: false,
+    disable_web_page_preview: true,
   });
 }
 
@@ -157,6 +162,32 @@ export async function answerCallbackQuery(
   return callApi("answerCallbackQuery", {
     callback_query_id: callbackQueryId,
     text: text || "Got it!",
+  });
+}
+
+/**
+ * Send extension download instructions to a tester.
+ */
+export async function sendExtensionDownload(chatId: string): Promise<TelegramResponse> {
+  const appUrl = getAppUrl();
+  const extensionUrl = `${appUrl}/latch-extension.zip`;
+
+  const text =
+    `*Get the Latch Extension* 🧩\n\n` +
+    `📦 [Download Latch Extension](${extensionUrl})\n\n` +
+    `How to install:\n` +
+    `1. Download and unzip the file\n` +
+    `2. Open chrome://extensions in Chrome\n` +
+    `3. Enable "Developer mode" (top right)\n` +
+    `4. Click "Load unpacked"\n` +
+    `5. Select the unzipped folder\n\n` +
+    `You're all set!`;
+
+  return callApi("sendMessage", {
+    chat_id: chatId,
+    text,
+    parse_mode: "Markdown",
+    disable_web_page_preview: true,
   });
 }
 

@@ -28,7 +28,6 @@ export function startBuffering() {
 export function stopBuffering() {
   clearInterval(flushTimer);
   flushTimer = null;
-  flush(); // final flush
 }
 
 /** Push a session event (cursor, click, scroll, rage_click, hover, flag, etc.) */
@@ -63,32 +62,35 @@ function checkOverflow() {
   }
 }
 
-/** Flush all buffers to background service worker */
+/** Flush all buffers to background service worker. Returns a promise. */
 export function flush() {
-  const payload = {
-    session_events: buffers.session_events.splice(0),
-    face_signals: buffers.face_signals.splice(0),
-    voice_segments: buffers.voice_segments.splice(0),
-  };
+  return new Promise((resolve) => {
+    const payload = {
+      session_events: buffers.session_events.splice(0),
+      face_signals: buffers.face_signals.splice(0),
+      voice_segments: buffers.voice_segments.splice(0),
+    };
 
-  const total =
-    payload.session_events.length +
-    payload.face_signals.length +
-    payload.voice_segments.length;
+    const total =
+      payload.session_events.length +
+      payload.face_signals.length +
+      payload.voice_segments.length;
 
-  if (total === 0) return;
+    if (total === 0) { resolve(); return; }
 
-  chrome.runtime.sendMessage(
-    { type: 'FLUSH_BATCH', payload },
-    (response) => {
-      if (chrome.runtime.lastError || !response?.success) {
-        // Re-queue failed events for retry
-        buffers.session_events.unshift(...payload.session_events);
-        buffers.face_signals.unshift(...payload.face_signals);
-        buffers.voice_segments.unshift(...payload.voice_segments);
+    chrome.runtime.sendMessage(
+      { type: 'FLUSH_BATCH', payload },
+      (response) => {
+        if (chrome.runtime.lastError || !response?.success) {
+          // Re-queue failed events for retry
+          buffers.session_events.unshift(...payload.session_events);
+          buffers.face_signals.unshift(...payload.face_signals);
+          buffers.voice_segments.unshift(...payload.voice_segments);
+        }
+        resolve();
       }
-    }
-  );
+    );
+  });
 }
 
 /** Returns current buffer sizes for debugging */

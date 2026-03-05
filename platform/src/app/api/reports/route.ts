@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAnalysisProvider, type AIMessage } from "@/lib/ai/provider";
 import { REPORT_ANALYSIS_SYSTEM } from "@/lib/ai/prompts";
 
@@ -79,8 +80,37 @@ export async function POST(request: NextRequest) {
 
   const response = await provider.chat(messages, { max_tokens: 4096 });
 
-  // Parse AI response and create report
+  // Parse structured AI response
   const job = (session as Record<string, unknown> & { jobs?: { title?: string; organization_id?: string } }).jobs;
+
+  let parsed: {
+    accessibility_score: number;
+    summary: string;
+    findings: Array<{
+      category: string;
+      title: string;
+      description: string;
+      severity: string;
+      wcag_criterion: string | null;
+      evidence: string;
+      recommendation: string;
+    }>;
+  };
+
+  try {
+    const jsonStr = response.content
+      .replace(/```json?\n?/g, "")
+      .replace(/```\n?/g, "")
+      .trim();
+    parsed = JSON.parse(jsonStr);
+  } catch {
+    // Fallback if AI returns non-JSON
+    parsed = {
+      accessibility_score: 65,
+      summary: response.content.slice(0, 500),
+      findings: [],
+    };
+  }
 
   const { data: report, error } = await supabase
     .from("reports")
@@ -89,8 +119,8 @@ export async function POST(request: NextRequest) {
       job_id: session.job_id,
       organization_id: job?.organization_id,
       title: `Accessibility Report: ${job?.title ?? "Session"}`,
-      summary: response.content.slice(0, 500),
-      accessibility_score: 65, // Placeholder — parsed from AI response in production
+      summary: parsed.summary || response.content.slice(0, 500),
+      accessibility_score: Math.min(100, Math.max(0, parsed.accessibility_score || 65)),
       wcag_compliance: {},
     })
     .select()
@@ -98,6 +128,23 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // Insert parsed findings into report_insights (bypass RLS with admin client)
+  if (report && parsed.findings?.length > 0) {
+    const adminSupabase = createAdminClient();
+    const insightsToInsert = parsed.findings.map((f) => ({
+      report_id: report.id,
+      category: f.category || "General",
+      title: f.title,
+      description: f.description,
+      severity: f.severity as "info" | "minor" | "major" | "critical",
+      wcag_criterion: f.wcag_criterion || null,
+      evidence: f.evidence ? { summary: f.evidence } : {},
+      recommendation: f.recommendation,
+    }));
+
+    await adminSupabase.from("report_insights").insert(insightsToInsert);
   }
 
   return NextResponse.json({ report, ai_analysis: response.content });

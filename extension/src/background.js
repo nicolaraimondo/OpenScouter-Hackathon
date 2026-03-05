@@ -5,27 +5,147 @@
  * to the OpenScouter platform API, handles screenshot capture,
  * and manages the offscreen document for audio recording.
  *
- * Message types:
- * - START_SESSION / STOP_SESSION / GET_SESSION: session lifecycle
- * - FLUSH_BATCH: batched event upload (session_events + facial + voice)
- * - FETCH_SESSION_DETAILS: fetch session config from platform API (token auth)
- * - COMPLETE_SESSION: mark session as completed in API
- * - SUBMIT_FEEDBACK: post-session feedback from extension overlay
- * - LATCH_GUIDE_CHAT: AI chat from extension mini-chat
- * - CAPTURE_SCREENSHOT: tab screenshot for flag workflow
- * - START_AUDIO_RECORDING / STOP_AUDIO_RECORDING: offscreen doc relay
- * - AUDIO_CHUNK_READY: audio blob from offscreen doc (for future upload)
+ * Session state is persisted in chrome.storage.session to survive
+ * service worker restarts (MV3).
+ *
+ * Content script is injected programmatically (not declaratively)
+ * only when a testing session is active.
  */
 
-let activeSession = null;
 let offscreenCreated = false;
+let lastFlushTime = 0;
+const MIN_FLUSH_INTERVAL_MS = 5000;
+
+// --- Session Persistence Helpers ---
+
+async function getSession() {
+  const result = await chrome.storage.session.get('activeSession');
+  return result.activeSession || null;
+}
+
+async function setSession(session) {
+  await chrome.storage.session.set({ activeSession: session });
+}
+
+async function clearSession() {
+  await chrome.storage.session.remove('activeSession');
+}
+
+// --- Auth Header Helper ---
+
+function authHeaders(sessionToken) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (sessionToken) {
+    headers['Authorization'] = `Bearer ${sessionToken}`;
+  }
+  return headers;
+}
+
+// --- Content Script Injection ---
+
+async function injectContentScript(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['dist/content.bundle.js'],
+    });
+    await chrome.scripting.insertCSS({
+      target: { tabId },
+      files: ['src/content.css'],
+    });
+  } catch (err) {
+    console.warn('Latch: Content script injection failed:', err.message);
+    chrome.action.setBadgeText({ text: '!' });
+    chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+    chrome.action.setTitle({ title: `Latch: Cannot run on this page (${err.message})` });
+  }
+}
+
+// Re-inject content script on navigation during active session,
+// AND detect _os_session params for new session initiation.
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.status !== 'complete') return;
+
+  // --- Detect _os_session URL params (new session from /go/ redirect) ---
+  if (tab.url) {
+    try {
+      const url = new URL(tab.url);
+      const sessionId = url.searchParams.get('_os_session');
+      const token = url.searchParams.get('_os_token');
+
+      if (sessionId && token) {
+        // Don't double-trigger if we already have this session active
+        const existing = await getSession();
+        if (existing?.sessionId === sessionId) return;
+
+        // Determine API URL from storage or use default
+        const stored = await chrome.storage.local.get('latch_api_url');
+        const apiUrl = stored.latch_api_url || 'https://openscouter.com';
+
+        // Request host permission for this origin
+        const origin = `${url.protocol}//${url.host}/*`;
+        try {
+          await chrome.permissions.request({ origins: [origin] });
+        } catch (e) {
+          console.warn('Latch: Host permission request failed:', e.message);
+        }
+
+        // Fetch session details and inject content script with briefing
+        try {
+          const res = await fetch(
+            `${apiUrl}/api/sessions/${sessionId}/details?token=${encodeURIComponent(token)}`,
+            { headers: { 'Content-Type': 'application/json' } }
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          await injectContentScript(tabId);
+          chrome.tabs.sendMessage(tabId, {
+            type: 'INIT_FROM_BACKGROUND',
+            sessionId,
+            token,
+            apiUrl,
+            sessionDetails: { ...data, apiUrl },
+          }).catch(() => {});
+        } catch (err) {
+          console.error('Latch: Session init from URL params failed:', err);
+        }
+        return; // Don't fall through to the active-session re-inject
+      }
+    } catch {
+      // Not a valid URL, ignore
+    }
+  }
+
+  // --- Re-inject on navigation during active session ---
+  const session = await getSession();
+  if (!session) return;
+  if (session.activeTabId && tabId === session.activeTabId) {
+    await injectContentScript(tabId);
+    chrome.tabs.sendMessage(tabId, {
+      type: 'SESSION_STARTED',
+      sessionId: session.sessionId,
+      apiUrl: session.apiUrl,
+      steps: session.steps || [],
+      targetUrl: session.targetUrl,
+      voiceEnabled: session.voiceEnabled,
+      faceEnabled: session.faceEnabled,
+    }).catch(() => {});
+  }
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Wrap in async handler for session persistence
+  handleMessage(message, sender, sendResponse);
+  return true; // Keep sendResponse channel open
+});
+
+async function handleMessage(message, sender, sendResponse) {
   switch (message.type) {
     // --- Session Lifecycle ---
 
     case 'START_SESSION': {
-      activeSession = {
+      const session = {
         sessionId: message.sessionId,
         apiUrl: message.apiUrl,
         startedAt: Date.now(),
@@ -34,39 +154,61 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         jobTitle: message.jobTitle || null,
         payAmount: message.payAmount || null,
         sessionToken: message.sessionToken || null,
+        activeTabId: message.tabId || sender.tab?.id || null,
+        voiceEnabled: message.voiceEnabled !== false,
+        faceEnabled: message.faceEnabled !== false,
       };
-      // Notify all tabs
-      chrome.tabs.query({}, (tabs) => {
-        tabs.forEach((tab) => {
-          if (tab.id) {
-            chrome.tabs
-              .sendMessage(tab.id, {
-                type: 'SESSION_STARTED',
-                sessionId: message.sessionId,
-                apiUrl: message.apiUrl,
-                steps: message.steps || [],
-                targetUrl: message.targetUrl,
-              })
-              .catch(() => {});
-          }
-        });
-      });
+      await setSession(session);
+
+      // Request host permission for the target URL
+      if (session.targetUrl) {
+        try {
+          const url = new URL(session.targetUrl);
+          const origin = `${url.protocol}//${url.host}/*`;
+          await chrome.permissions.request({ origins: [origin] });
+        } catch (err) {
+          console.warn('Latch: Host permission request failed:', err.message);
+        }
+      }
+
+      // Inject content script into the active tab
+      if (session.activeTabId) {
+        await injectContentScript(session.activeTabId);
+        chrome.tabs.sendMessage(session.activeTabId, {
+          type: 'SESSION_STARTED',
+          sessionId: session.sessionId,
+          apiUrl: session.apiUrl,
+          steps: session.steps || [],
+          targetUrl: session.targetUrl,
+          voiceEnabled: session.voiceEnabled,
+          faceEnabled: session.faceEnabled,
+        }).catch(() => {});
+      }
+
       sendResponse({ success: true });
       break;
     }
 
     case 'STOP_SESSION': {
-      activeSession = null;
-      // Notify all tabs
-      chrome.tabs.query({}, (tabs) => {
-        tabs.forEach((tab) => {
-          if (tab.id) {
-            chrome.tabs
-              .sendMessage(tab.id, { type: 'SESSION_STOPPED' })
-              .catch(() => {});
-          }
-        });
-      });
+      const session = await getSession();
+      await clearSession();
+
+      // Release host permission
+      if (session?.targetUrl) {
+        try {
+          const url = new URL(session.targetUrl);
+          const origin = `${url.protocol}//${url.host}/*`;
+          await chrome.permissions.remove({ origins: [origin] });
+        } catch {
+          // Permission removal is best-effort
+        }
+      }
+
+      // Notify the active tab
+      if (session?.activeTabId) {
+        chrome.tabs.sendMessage(session.activeTabId, { type: 'SESSION_STOPPED' }).catch(() => {});
+      }
+
       // Close offscreen document if open
       if (offscreenCreated) {
         chrome.offscreen.closeDocument().catch(() => {});
@@ -77,63 +219,60 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     case 'GET_SESSION': {
-      sendResponse({ session: activeSession });
+      const session = await getSession();
+      sendResponse({ session });
       break;
     }
 
     // --- Batched Event Upload ---
 
     case 'FLUSH_BATCH': {
-      if (!activeSession) {
+      const session = await getSession();
+      if (!session) {
         sendResponse({ success: false });
         break;
       }
 
-      const { session_events, face_signals, voice_segments } =
-        message.payload;
-      const apiUrl = activeSession.apiUrl;
-      const sessionId = activeSession.sessionId;
+      // Rate limiting
+      const now = Date.now();
+      if (now - lastFlushTime < MIN_FLUSH_INTERVAL_MS) {
+        sendResponse({ success: false, error: 'Rate limited' });
+        break;
+      }
+      lastFlushTime = now;
 
+      const { session_events, face_signals, voice_segments } = message.payload;
+      const apiUrl = session.apiUrl;
+      const sessionId = session.sessionId;
+      const headers = authHeaders(session.sessionToken);
       const promises = [];
 
-      // Batch insert session events
       if (session_events?.length > 0) {
         promises.push(
           fetch(`${apiUrl}/api/sessions/events`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              session_id: sessionId,
-              events: session_events,
-            }),
+            headers,
+            body: JSON.stringify({ session_id: sessionId, events: session_events }),
           }).catch((err) => console.error('Latch: events upload failed:', err))
         );
       }
 
-      // Batch insert face signals (DeepFace emotions)
       if (face_signals?.length > 0) {
         promises.push(
           fetch(`${apiUrl}/api/sessions/facial`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              session_id: sessionId,
-              signals: face_signals,
-            }),
+            headers,
+            body: JSON.stringify({ session_id: sessionId, signals: face_signals }),
           }).catch((err) => console.error('Latch: facial upload failed:', err))
         );
       }
 
-      // Batch insert voice segments
       if (voice_segments?.length > 0) {
         promises.push(
           fetch(`${apiUrl}/api/sessions/voice`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              session_id: sessionId,
-              segments: voice_segments,
-            }),
+            headers,
+            body: JSON.stringify({ session_id: sessionId, segments: voice_segments }),
           }).catch((err) => console.error('Latch: voice upload failed:', err))
         );
       }
@@ -146,24 +285,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       Promise.all(promises)
         .then(() => sendResponse({ success: true }))
         .catch(() => sendResponse({ success: false }));
-
-      return true; // async sendResponse
+      break;
     }
 
     // --- Legacy single event (backward compat) ---
 
     case 'TRACK_EVENT': {
-      if (activeSession) {
-        fetch(`${activeSession.apiUrl}/api/sessions`, {
+      const session = await getSession();
+      if (session) {
+        fetch(`${session.apiUrl}/api/sessions`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            session_id: activeSession.sessionId,
-            ...message.event,
-          }),
+          headers: authHeaders(session.sessionToken),
+          body: JSON.stringify({ session_id: session.sessionId, ...message.event }),
         }).catch((err) => console.error('Latch: event send failed:', err));
       }
-      sendResponse({ success: !!activeSession });
+      sendResponse({ success: !!session });
       break;
     }
 
@@ -181,43 +317,37 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           console.warn('Latch: Screenshot failed:', err.message);
           sendResponse({ dataUrl: null });
         });
-      return true; // async sendResponse
+      break;
     }
 
     // --- Offscreen Document for Audio Recording ---
 
     case 'START_AUDIO_RECORDING': {
-      ensureOffscreenDocument()
-        .then(() => {
-          // Forward to offscreen document
-          chrome.runtime.sendMessage({ type: 'START_AUDIO_RECORDING' });
-          sendResponse({ success: true });
-        })
-        .catch((err) => {
-          console.warn('Latch: Offscreen creation failed:', err.message);
-          sendResponse({ success: false });
-        });
-      return true;
+      try {
+        await ensureOffscreenDocument();
+        chrome.runtime.sendMessage({ type: 'START_AUDIO_RECORDING' });
+        sendResponse({ success: true });
+      } catch (err) {
+        console.warn('Latch: Offscreen creation failed:', err.message);
+        sendResponse({ success: false });
+      }
+      break;
     }
 
     case 'STOP_AUDIO_RECORDING': {
-      // Forward to offscreen document
       chrome.runtime.sendMessage({ type: 'STOP_AUDIO_RECORDING' });
       sendResponse({ success: true });
       break;
     }
 
     case 'AUDIO_CHUNK_READY': {
-      // Audio chunk from offscreen doc — store for later upload
-      // For now, log it; full upload to Supabase Storage is Phase 6 work
-      if (activeSession) {
+      const session = await getSession();
+      if (session) {
         const blob = new Blob(
           [new Uint8Array(message.buffer)],
           { type: message.mimeType }
         );
-        console.log(
-          `Latch: Audio chunk received (${(blob.size / 1024).toFixed(1)}KB)`
-        );
+        console.log(`Latch: Audio chunk received (${(blob.size / 1024).toFixed(1)}KB)`);
         // TODO: Upload blob to Supabase Storage bucket
       }
       sendResponse({ success: true });
@@ -237,21 +367,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         })
         .then((data) => sendResponse({ success: true, data }))
         .catch((err) => sendResponse({ success: false, error: err.message }));
-      return true;
+      break;
     }
 
     // --- Session Completion ---
 
     case 'COMPLETE_SESSION': {
-      if (!activeSession) {
+      const session = await getSession();
+      if (!session) {
         sendResponse({ success: false, error: 'No active session' });
         break;
       }
-      const durationSeconds = message.durationSeconds || Math.round((Date.now() - activeSession.startedAt) / 1000);
-      fetch(`${activeSession.apiUrl}/api/sessions/${activeSession.sessionId}/complete`, {
+      const durationSeconds = message.durationSeconds || Math.round((Date.now() - session.startedAt) / 1000);
+      fetch(`${session.apiUrl}/api/sessions/${session.sessionId}/complete`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ duration_seconds: durationSeconds, token: activeSession.sessionToken }),
+        headers: authHeaders(session.sessionToken),
+        body: JSON.stringify({ duration_seconds: durationSeconds, token: session.sessionToken }),
       })
         .then((res) => res.json())
         .then((data) => sendResponse({ success: true, data }))
@@ -259,22 +390,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           console.error('Latch: session complete failed:', err);
           sendResponse({ success: false, error: err.message });
         });
-      return true;
+      break;
     }
 
     // --- Feedback Submission ---
 
     case 'SUBMIT_FEEDBACK': {
-      const { sessionId: fbSessionId, apiUrl: fbApiUrl, feedback } = message;
-      const fbUrl = fbApiUrl || activeSession?.apiUrl;
+      const session = await getSession();
+      const fbUrl = message.apiUrl || session?.apiUrl;
       if (!fbUrl) {
         sendResponse({ success: false, error: 'No API URL' });
         break;
       }
-      fetch(`${fbUrl}/api/sessions/${fbSessionId}/feedback`, {
+      const sessionToken = session?.sessionToken;
+      fetch(`${fbUrl}/api/sessions/${message.sessionId}/feedback`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(feedback),
+        headers: authHeaders(sessionToken),
+        body: JSON.stringify(message.feedback),
       })
         .then((res) => res.json())
         .then((data) => sendResponse({ success: true, data }))
@@ -282,38 +414,48 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           console.error('Latch: feedback submit failed:', err);
           sendResponse({ success: false, error: err.message });
         });
-      return true;
+      break;
     }
 
     // --- Latch Guide AI Chat (from extension mini-chat) ---
 
     case 'LATCH_GUIDE_CHAT': {
-      const chatApiUrl = message.apiUrl || activeSession?.apiUrl;
+      const session = await getSession();
+      const chatApiUrl = message.apiUrl || session?.apiUrl;
       if (!chatApiUrl) {
         sendResponse({ success: false, error: 'No API URL' });
         break;
       }
       fetch(`${chatApiUrl}/api/ai`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(session?.sessionToken),
         body: JSON.stringify({
           messages: message.messages,
-          sessionId: message.sessionId || activeSession?.sessionId,
+          sessionId: message.sessionId || session?.sessionId,
         }),
       })
         .then((res) => res.json())
         .then((data) => sendResponse({ success: true, data }))
         .catch((err) => sendResponse({ success: false, error: err.message }));
-      return true;
+      break;
     }
 
-    // --- DeepFace Proxy (bypasses CORS from content script) ---
+    // --- DeepFace Proxy (configurable, disabled by default) ---
 
     case 'DEEPFACE_ANALYZE': {
+      // Check if DeepFace endpoint is configured
+      const config = await chrome.storage.local.get('latch_deepface_url');
+      const deepfaceUrl = config.latch_deepface_url;
+
+      if (!deepfaceUrl) {
+        sendResponse({ success: false, error: 'DeepFace not configured' });
+        break;
+      }
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-      fetch('http://localhost:5005/analyze', {
+      fetch(deepfaceUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ img: message.img, actions: ['emotion'], enforce_detection: false }),
@@ -329,16 +471,52 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           clearTimeout(timeoutId);
           sendResponse({ success: false, error: err.message });
         });
+      break;
+    }
 
-      return true; // async sendResponse
+    // --- Popup: Initiate Session from Extension Icon ---
+
+    case 'INITIATE_SESSION': {
+      // Called from popup when user clicks a session link
+      // or from the platform redirect flow
+      const { sessionId, token, apiUrl, targetUrl, tabId } = message;
+
+      // First fetch session details
+      try {
+        const res = await fetch(
+          `${apiUrl}/api/sessions/${sessionId}/details?token=${encodeURIComponent(token)}`,
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // Request host permission for target URL
+        const url = new URL(targetUrl || data.target_url);
+        const origin = `${url.protocol}//${url.host}/*`;
+        await chrome.permissions.request({ origins: [origin] });
+
+        // Inject content script and send session details
+        await injectContentScript(tabId);
+        chrome.tabs.sendMessage(tabId, {
+          type: 'INIT_FROM_BACKGROUND',
+          sessionId,
+          token,
+          apiUrl,
+          sessionDetails: { ...data, apiUrl },
+        }).catch(() => {});
+
+        sendResponse({ success: true });
+      } catch (err) {
+        sendResponse({ success: false, error: err.message });
+      }
+      break;
     }
 
     default:
+      sendResponse({ success: false, error: 'Unknown message type' });
       break;
   }
-
-  return true; // Keep sendResponse channel open
-});
+}
 
 /**
  * Ensure the offscreen document exists for audio recording.
@@ -347,7 +525,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function ensureOffscreenDocument() {
   if (offscreenCreated) return;
 
-  // Check if already exists
   const existingContexts = await chrome.runtime.getContexts({
     contextTypes: ['OFFSCREEN_DOCUMENT'],
   });
