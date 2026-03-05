@@ -17,34 +17,16 @@ import {
   Check,
   Quote,
 } from "lucide-react";
+import { Navigation } from "@/components/marketing/navigation";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav */}
-      <nav className="flex items-center justify-between border-b border-border bg-deep-navy px-6 py-4 md:px-12">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal text-white font-semibold text-sm">
-            OS
-          </div>
-          <span className="text-sm font-semibold tracking-wide text-white">
-            OpenScouter
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/login">
-            <Button variant="ghost" size="sm" className="text-white/80 hover:text-white hover:bg-white/10">
-              Sign in
-            </Button>
-          </Link>
-          <Link href="/register">
-            <Button size="sm">Get started</Button>
-          </Link>
-        </div>
-      </nav>
+      <Navigation />
 
       {/* Hero */}
-      <section className="px-6 py-20 md:px-12 md:py-32 max-w-content mx-auto">
+      <section className="px-6 pt-32 pb-20 md:px-12 md:pt-40 md:pb-32 max-w-content mx-auto">
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-md border border-primary/20 bg-primary/5 text-primary text-xs font-medium">
             <Shield className="h-3 w-3" />

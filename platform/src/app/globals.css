@@ -9,7 +9,7 @@
      ============================================ */
 
   :root {
-    /* B2B Colour Palette */
+    /* B2B Colour Palette (original) */
     --background: 32 100% 97%;       /* Soft Cream #FFF8F0 */
     --foreground: 216 50% 12%;       /* Deep Navy #0F1B2D */
 
@@ -93,8 +93,18 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-size: 1.125rem; /* 18px minimum — ND-friendly */
+    line-height: 1.7;
+    letter-spacing: 0.02em;
   }
 
+  /* Headings use Outfit font */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-outfit), Outfit, system-ui, sans-serif;
+    letter-spacing: normal;
+  }
+
+  /* Respect prefers-reduced-motion */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -113,22 +123,25 @@
     }
   }
 
+  /* Focus states — 3px teal outline */
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ring;
+    @apply outline-none;
+    outline: 3px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 
   [data-portal="tester"] :focus-visible {
-    @apply outline-offset-4;
+    outline-offset: 4px;
   }
 
-  /* Tester portal typography — larger, more readable text */
+  /* Tester portal typography */
   [data-portal="tester"] body {
-    font-size: 1.125rem;  /* 18px tester-body */
+    font-size: 1.125rem;
     line-height: 1.7;
     letter-spacing: 0.02em;
   }
 
-  /* Font size preferences — set via data-font-size on <html> */
+  /* Font size preferences */
   [data-font-size="small"] [data-portal="tester"] body {
     font-size: 1rem;
   }
@@ -139,7 +152,7 @@
     font-size: 1.5rem;
   }
 
-  /* Calm Mode — uses Atkinson Hyperlegible font (loaded via next/font) */
+  /* Calm Mode — uses Atkinson Hyperlegible font */
   [data-calm="true"] body {
     font-family: var(--font-atkinson), Verdana, sans-serif;
   }
@@ -153,14 +166,44 @@
     display: none;
   }
 
-  /* Calm Mode: add borders to cards in place of shadows */
   [data-calm="true"] .shadow-card {
     border: 1px solid hsl(var(--border));
   }
 
-  /* Safe area for mobile bottom nav */
   .safe-area-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Rainbow infinity gradient for ND branding */
+@keyframes rainbow-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.rainbow-infinity {
+  background: linear-gradient(
+    90deg,
+    #E8735A,
+    #D4A44E,
+    #FFD700,
+    #1A9E8F,
+    #4FC3F7,
+    #9B8EC4,
+    #E8735A
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rainbow-shift 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rainbow-infinity {
+    animation: none;
+    background-position: 50% 50%;
   }
 }
 

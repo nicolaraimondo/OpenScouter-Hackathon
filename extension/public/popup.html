@@ -4,71 +4,88 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Latch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      width: 280px;
-      font-family: 'Geist Mono', 'SF Mono', 'Menlo', monospace;
-      background: #0A0E1A;
+      width: 300px;
+      font-family: 'Atkinson Hyperlegible', Verdana, sans-serif;
+      background: #0B1D3A;
       color: #E5E9F0;
-      padding: 16px;
+      padding: 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
     }
     .header {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
+      gap: 10px;
+      margin-bottom: 18px;
     }
-    .logo {
-      width: 28px;
-      height: 28px;
-      background: #3B82F6;
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      font-size: 14px;
+    .logo-text {
+      font-family: 'Outfit', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
     }
-    .title {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+    .infinity {
+      font-size: 18px;
+      background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFDA63, #00D4AA, #4FC3F7, #9B8EC4, #FF6B6B);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: rainbow 6s ease-in-out infinite;
+    }
+    @keyframes rainbow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .infinity { animation: none; background-position: 50% 50%; }
     }
     .status {
-      padding: 8px 12px;
-      font-size: 11px;
-      border: 1px solid #1E2440;
-      margin-bottom: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      border: 1px solid rgba(0, 212, 170, 0.15);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: rgba(0, 212, 170, 0.03);
     }
     .status.active {
-      border-color: rgba(59, 130, 246, 0.3);
-      background: rgba(59, 130, 246, 0.05);
+      border-color: rgba(0, 212, 170, 0.4);
+      background: rgba(0, 212, 170, 0.08);
     }
     .dot {
       display: inline-block;
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      margin-right: 6px;
+      margin-right: 8px;
     }
-    .dot.red { background: #EF4444; }
-    .dot.green { background: #22C55E; }
-    .dot.gray { background: #6B7280; }
+    .dot.red { background: #FF6B6B; }
+    .dot.green { background: #00D4AA; }
+    .dot.gray { background: #6B7B8D; }
     .info {
-      font-size: 10px;
-      color: #6B7280;
-      line-height: 1.5;
+      font-size: 12px;
+      color: #6B7B8D;
+      line-height: 1.7;
     }
-    a { color: #3B82F6; text-decoration: none; }
+    a { color: #00D4AA; text-decoration: none; }
     a:hover { text-decoration: underline; }
+    a:focus-visible {
+      outline: 3px solid #00D4AA;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="logo">L</div>
-    <span class="title">Latch</span>
+    <span class="logo-text">Latch</span>
+    <span class="infinity" aria-hidden="true">∞</span>
   </div>
 
   <div class="status" id="status">
@@ -77,9 +94,9 @@
   </div>
 
   <p class="info">
-    Latch captures your interactions during OpenScouter testing sessions to help identify accessibility issues.
+    Latch captures your interactions during testing sessions to help identify accessibility issues.
     <br><br>
-    <a href="https://openscouter.com" target="_blank">openscouter.com</a>
+    <a href="https://openscouter.com" target="_blank" rel="noopener noreferrer">openscouter.com</a>
   </p>
 
   <script>

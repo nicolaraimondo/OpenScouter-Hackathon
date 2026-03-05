@@ -67,6 +67,10 @@ const config: Config = {
         "lavender-light": "#F0EDF8",
         coral: "#E8735A",
         "muted-gold": "#C4A35A",
+        // Additional neutrals for marketing pages
+        "off-white": "#F7F8FA",
+        "light-grey": "#E8ECF0",
+        "medium-grey": "#6B7B8D",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -74,11 +78,20 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        heading: ["var(--font-outfit)", "Outfit", "system-ui", "sans-serif"],
+        sans: ["var(--font-atkinson)", "Atkinson Hyperlegible", "Verdana", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "JetBrains Mono", "Consolas", "monospace"],
       },
       fontSize: {
-        // B2B typography scale
+        // Marketing typography (ND-friendly — Outfit headings, Atkinson body)
+        "hero": ["3.5rem", { lineHeight: "1.15", fontWeight: "700", letterSpacing: "-0.01em" }],
+        "h1": ["2.5rem", { lineHeight: "1.2", fontWeight: "700" }],
+        "h2": ["2rem", { lineHeight: "1.3", fontWeight: "700" }],
+        "h3": ["1.5rem", { lineHeight: "1.4", fontWeight: "600" }],
+        "body-lg": ["1.25rem", { lineHeight: "1.7", fontWeight: "400", letterSpacing: "0.02em" }],
+        "body": ["1.125rem", { lineHeight: "1.7", fontWeight: "400", letterSpacing: "0.02em" }],
+        "body-sm": ["1rem", { lineHeight: "1.6", fontWeight: "400" }],
+        // B2B typography scale (dashboard)
         "b2b-h1": ["2rem", { lineHeight: "1.3", fontWeight: "700" }],
         "b2b-h2": ["1.5rem", { lineHeight: "1.35", fontWeight: "600" }],
         "b2b-h3": ["1.25rem", { lineHeight: "1.4", fontWeight: "600" }],
@@ -93,10 +106,9 @@ const config: Config = {
         "tester-small": ["1rem", { lineHeight: "1.6", fontWeight: "400" }],
       },
       spacing: {
-        // Design system spacing
-        "section": "5rem",       // 80px section padding
-        "card-gap": "1.5rem",    // 24px card gap
-        "paragraph": "1.5rem",   // 24px paragraph margin
+        section: "5rem",       // 80px section padding
+        "card-gap": "1.5rem",  // 24px card gap
+        paragraph: "1.5rem",   // 24px paragraph margin
       },
       boxShadow: {
         card: "var(--shadow-card)",
@@ -106,22 +118,39 @@ const config: Config = {
           from: { opacity: "0", transform: "translateY(4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        "fade-in-up": {
+          from: { opacity: "0", transform: "translateY(16px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
         "slide-in-right": {
           from: { transform: "translateX(100%)" },
           to: { transform: "translateX(0)" },
+        },
+        "slide-down": {
+          from: { opacity: "0", transform: "translateY(-8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
         },
         "pulse-ring": {
           "0%": { transform: "scale(1)", opacity: "1" },
           "100%": { transform: "scale(1.5)", opacity: "0" },
         },
+        "gradient-drift": {
+          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
+          "33%": { transform: "translate(30px, -20px) scale(1.1)" },
+          "66%": { transform: "translate(-20px, 15px) scale(0.95)" },
+        },
       },
       animation: {
         "fade-in": "fade-in var(--animation-duration, 200ms) ease-out",
+        "fade-in-up": "fade-in-up 600ms ease-out",
         "slide-in-right": "slide-in-right 300ms ease-out",
+        "slide-down": "slide-down 200ms ease-out",
         "pulse-ring": "pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "gradient-drift": "gradient-drift 20s ease-in-out infinite",
       },
       maxWidth: {
-        "content": "1200px", // Max width per B2B landing spec
+        content: "1200px",
+        prose: "720px", // ND-friendly narrow reading column
       },
     },
   },
