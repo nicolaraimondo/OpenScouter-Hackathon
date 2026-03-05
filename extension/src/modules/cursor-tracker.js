@@ -13,7 +13,7 @@
  * exactly which page element the user was interacting with.
  */
 
-import { updateCursor, getSelector } from './element-context.js';
+import { updateCursor, getSelector, safeElementText } from './element-context.js';
 import { pushEvent } from './event-buffer.js';
 import { sessionTime, isPaused } from './session-clock.js';
 
@@ -112,7 +112,7 @@ function emitHoverIfNeeded() {
       pushEvent('hover', {
         element_selector: getSelector(hoverElement),
         element_tag: hoverElement.tagName?.toLowerCase(),
-        element_text: hoverElement.textContent?.slice(0, 100),
+        element_text: safeElementText(hoverElement),
         duration_ms: duration,
         x: lastSampledX,
         y: lastSampledY,
@@ -139,7 +139,7 @@ function onClick(e) {
       pushEvent('rage_click', {
         element_selector: selector,
         element_tag: e.target.tagName?.toLowerCase(),
-        element_text: e.target.textContent?.slice(0, 100),
+        element_text: safeElementText(e.target),
         click_count: recent.length,
         radius_px: Math.round(radius),
         x: e.clientX,
@@ -157,7 +157,7 @@ function onClick(e) {
   pushEvent('click', {
     element_selector: selector,
     element_tag: e.target.tagName?.toLowerCase(),
-    element_text: e.target.textContent?.slice(0, 100),
+    element_text: safeElementText(e.target),
     x: e.clientX,
     y: e.clientY,
     has_aria_label: !!e.target.getAttribute?.('aria-label'),

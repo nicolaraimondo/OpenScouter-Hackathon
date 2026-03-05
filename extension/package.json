@@ -1,15 +1,13 @@
 {
   "name": "@openscouter/extension",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Latch Chrome Extension — Support Mode & Tester Mode",
+  "description": "Latch Chrome Extension — Accessibility Testing Companion",
   "scripts": {
     "dev": "npm run build -- --watch",
     "build": "node build.mjs",
-    "prebuild": "mkdir -p dist"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.98.0"
+    "prebuild": "mkdir -p dist",
+    "zip": "npm run build && cd .. && zip -r latch-extension.zip extension/manifest.json extension/dist/ extension/src/offscreen/ extension/src/content.css extension/public/ -x '*.DS_Store'"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

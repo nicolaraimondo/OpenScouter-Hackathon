@@ -88,24 +88,31 @@ export function show(sessionDetails, onStart, onDecline) {
           <span>Mouse movements and clicks — so we can see where you look</span>
         </div>
         <div class="latch-briefing-recording-item">
-          <span class="latch-briefing-recording-dot"></span>
-          <span>Your voice — talk through what you notice (think aloud)</span>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" class="latch-briefing-toggle" data-stream="voice" checked style="accent-color:#00D4AA;width:16px;height:16px;">
+            <span class="latch-briefing-recording-dot"></span>
+            <span>Your voice — talk through what you notice (think aloud)</span>
+          </label>
         </div>
         <div class="latch-briefing-recording-item">
-          <span class="latch-briefing-recording-dot"></span>
-          <span>Facial expressions — helps us understand your reactions</span>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" class="latch-briefing-toggle" data-stream="face" checked style="accent-color:#00D4AA;width:16px;height:16px;">
+            <span class="latch-briefing-recording-dot"></span>
+            <span>Facial expressions — helps us understand your reactions</span>
+          </label>
         </div>
       </div>
     </div>
 
     <div class="latch-briefing-actions">
-      <button class="latch-briefing-btn-start">I understand, let's start</button>
+      <button class="latch-briefing-btn-start">I consent to the data collection described above. Let's start</button>
       <button class="latch-briefing-btn-decline">No thanks</button>
     </div>
 
     <p class="latch-briefing-note">
       You can take breaks at any time and flag anything that feels off.<br>
-      Your data is only used for accessibility improvement.
+      Your data is only used for accessibility improvement.<br>
+      <a href="https://openscouter.com/privacy" target="_blank" rel="noopener noreferrer" style="color:#00D4AA;">Read our Privacy Policy</a>
     </p>
   `;
 
@@ -118,18 +125,22 @@ export function show(sessionDetails, onStart, onDecline) {
 
   // Event bindings
   card.querySelector('.latch-briefing-btn-start').addEventListener('click', async () => {
-    // Request microphone permission before starting
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Stop the stream immediately — we just needed the permission
-      stream.getTracks().forEach((t) => t.stop());
-    } catch {
-      // Mic denied — session continues without voice (graceful degradation)
-      console.warn('Latch: Microphone permission denied — continuing without voice');
+    // Read opt-out toggles
+    const voiceEnabled = card.querySelector('[data-stream="voice"]')?.checked ?? true;
+    const faceEnabled = card.querySelector('[data-stream="face"]')?.checked ?? true;
+
+    // Request microphone permission before starting (if voice enabled)
+    if (voiceEnabled) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+      } catch {
+        console.warn('Latch: Microphone permission denied — continuing without voice');
+      }
     }
 
     unmount();
-    onStart(sessionDetails);
+    onStart({ ...sessionDetails, _voiceEnabled: voiceEnabled, _faceEnabled: faceEnabled });
   });
 
   card.querySelector('.latch-briefing-btn-decline').addEventListener('click', () => {

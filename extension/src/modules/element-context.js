@@ -95,6 +95,22 @@ export function getElementSelector() {
   return context.gazeSelector || context.cursorSelector;
 }
 
+/**
+ * Safely extract visible text from an element, filtering out sensitive content.
+ * Returns null for form inputs, password fields, and sensitive elements.
+ */
+export function safeElementText(el) {
+  if (!el) return null;
+  const tag = el.tagName?.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return null;
+  const type = (el.type || '').toLowerCase();
+  if (type === 'password' || type === 'email' || type === 'tel' || type === 'number') return null;
+  if (el.getAttribute?.('data-sensitive') !== null && el.hasAttribute?.('data-sensitive')) return null;
+  if (el.getAttribute?.('aria-hidden') === 'true') return null;
+  const text = el.textContent?.trim().slice(0, 80);
+  return text || null;
+}
+
 /** Returns the best available position (gaze preferred, cursor fallback) */
 export function getPosition() {
   if (context.gazeX !== null) {

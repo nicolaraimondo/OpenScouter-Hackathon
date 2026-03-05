@@ -14,6 +14,7 @@ const commonOptions = {
   sourcemap: isWatch ? 'inline' : false,
   target: ['chrome120'],
   logLevel: 'info',
+  drop: isWatch ? [] : ['console'],
 };
 
 async function build() {
