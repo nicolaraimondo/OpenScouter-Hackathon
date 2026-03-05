@@ -1,5 +1,16 @@
 {
   "$schema": "https://openclaw.dev/schema.json",
+  "models": {
+    "providers": {
+      "flock": {
+        "models": [
+          { "id": "kimi-k2-thinking", "name": "Kimi K2 Thinking" },
+          { "id": "qwen-2.5-72b", "name": "Qwen 2.5 72B" },
+          { "id": "deepseek-v3.2", "name": "DeepSeek V3.2" }
+        ]
+      }
+    }
+  },
   "agents": {
     "defaults": {
       "model": {
