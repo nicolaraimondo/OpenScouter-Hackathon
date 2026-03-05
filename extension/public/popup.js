@@ -1,23 +1,24 @@
 var API_URL = 'https://www.openscouter.com';
 
-// Demo session credentials (pre-configured)
-var DEMO_SESSION_ID = 'b94ce9f4-dfbf-4426-acd7-6bc717da4970';
-var DEMO_TOKEN = 'test-token-12345';
-
 var statusEl = document.getElementById('status');
-var startControls = document.getElementById('start-controls');
-var activeControls = document.getElementById('active-controls');
+var idleView = document.getElementById('idle-view');
+var activeView = document.getElementById('active-view');
+var browseView = document.getElementById('browse-view');
 var errorEl = document.getElementById('error');
 
-// Check current session state
+// Check current session state on popup open
 chrome.runtime.sendMessage({ type: 'GET_SESSION' }, function (response) {
   if (chrome.runtime.lastError) return;
   if (response && response.session) {
-    showActiveSession(response.session);
+    if (response.session.browseMode) {
+      showBrowseMode();
+    } else {
+      showActiveSession(response.session);
+    }
   }
 });
 
-// Start Test Session button
+// Start Session button
 document.getElementById('btn-start').addEventListener('click', function () {
   var sid = document.getElementById('session-id').value.trim();
   var tok = document.getElementById('session-token').value.trim();
@@ -28,26 +29,55 @@ document.getElementById('btn-start').addEventListener('click', function () {
   startSession(sid, tok);
 });
 
-// Quick Demo button
-document.getElementById('btn-demo').addEventListener('click', function () {
-  startSession(DEMO_SESSION_ID, DEMO_TOKEN);
+// Start Browsing Mode button
+document.getElementById('btn-browse').addEventListener('click', function () {
+  chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+    if (!tabs || !tabs[0]) {
+      showError('No active tab found');
+      return;
+    }
+    var tabId = tabs[0].id;
+
+    chrome.runtime.sendMessage(
+      {
+        type: 'START_BROWSE_MODE',
+        tabId: tabId,
+      },
+      function (response) {
+        if (chrome.runtime.lastError) {
+          showError('Error: ' + chrome.runtime.lastError.message);
+          return;
+        }
+        if (!response || !response.success) {
+          showError((response && response.error) || 'Could not start browsing mode');
+          return;
+        }
+        showBrowseMode();
+        window.close();
+      }
+    );
+  });
 });
 
 // Stop Session button
 document.getElementById('btn-stop').addEventListener('click', function () {
   chrome.runtime.sendMessage({ type: 'STOP_SESSION' }, function () {
-    statusEl.className = 'status';
-    statusEl.innerHTML = '<span class="dot gray"></span>Session stopped';
-    activeControls.style.display = 'none';
-    startControls.style.display = 'block';
+    resetToIdle('Session stopped');
+  });
+});
+
+// Stop Browsing button
+document.getElementById('btn-stop-browse').addEventListener('click', function () {
+  chrome.runtime.sendMessage({ type: 'STOP_SESSION' }, function () {
+    resetToIdle('Browsing stopped');
   });
 });
 
 function startSession(sessionId, token) {
   errorEl.style.display = 'none';
-  statusEl.innerHTML = '<span class="dot green"></span>Loading session...';
+  document.getElementById('btn-start').disabled = true;
+  statusEl.innerHTML = '<span class="dot green"></span>Loading session\u2026';
 
-  // Fetch session details from API
   chrome.runtime.sendMessage(
     {
       type: 'FETCH_SESSION_DETAILS',
@@ -58,24 +88,25 @@ function startSession(sessionId, token) {
     function (response) {
       if (chrome.runtime.lastError) {
         showError('Extension error: ' + chrome.runtime.lastError.message);
+        document.getElementById('btn-start').disabled = false;
         return;
       }
       if (!response || !response.success) {
-        showError('API error: ' + ((response && response.error) || 'Unknown'));
+        showError((response && response.error) || 'Could not load session');
+        document.getElementById('btn-start').disabled = false;
         return;
       }
 
       var data = response.data;
 
-      // Get current active tab and inject + start
       chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
         if (!tabs || !tabs[0]) {
           showError('No active tab found');
+          document.getElementById('btn-start').disabled = false;
           return;
         }
         var tabId = tabs[0].id;
 
-        // Tell background to start the full session
         chrome.runtime.sendMessage(
           {
             type: 'DETECT_SESSION_PARAMS',
@@ -88,14 +119,15 @@ function startSession(sessionId, token) {
           function (startResponse) {
             if (chrome.runtime.lastError) {
               showError('Start error: ' + chrome.runtime.lastError.message);
+              document.getElementById('btn-start').disabled = false;
               return;
             }
             if (!startResponse || !startResponse.success) {
-              showError('Start failed: ' + ((startResponse && startResponse.error) || 'Unknown'));
+              showError((startResponse && startResponse.error) || 'Failed to start session');
+              document.getElementById('btn-start').disabled = false;
               return;
             }
 
-            // Show briefing overlay on the page
             chrome.scripting.executeScript(
               {
                 target: { tabId: tabId },
@@ -104,7 +136,8 @@ function startSession(sessionId, token) {
               },
               function () {
                 if (chrome.runtime.lastError) {
-                  showError('Inject error: ' + chrome.runtime.lastError.message);
+                  showError('Could not inject on this page: ' + chrome.runtime.lastError.message);
+                  document.getElementById('btn-start').disabled = false;
                   return;
                 }
                 showActiveSession({ jobTitle: data.job_title, steps: data.tasks });
@@ -121,21 +154,41 @@ function startSession(sessionId, token) {
 function showActiveSession(session) {
   statusEl.className = 'status active';
   statusEl.innerHTML =
-    '<span class="dot red"></span>Recording session' +
-    (session.jobTitle ? ': ' + session.jobTitle : '...');
-  startControls.style.display = 'none';
-  activeControls.style.display = 'block';
+    '<span class="dot red"></span>Recording' +
+    (session.jobTitle ? ': ' + session.jobTitle : '');
+  idleView.style.display = 'none';
+  browseView.style.display = 'none';
+  activeView.style.display = 'block';
+  document.getElementById('job-info').innerHTML =
+    '<strong>' + (session.jobTitle || 'Session active') + '</strong><br>' +
+    (session.steps ? session.steps.length + ' steps' : '');
+}
+
+function showBrowseMode() {
+  statusEl.className = 'status';
+  statusEl.innerHTML = '<span class="dot green"></span>Browsing mode active';
+  idleView.style.display = 'none';
+  activeView.style.display = 'none';
+  browseView.style.display = 'block';
+}
+
+function resetToIdle(msg) {
+  statusEl.className = 'status';
+  statusEl.innerHTML = '<span class="dot gray"></span>' + (msg || 'Ready');
+  activeView.style.display = 'none';
+  browseView.style.display = 'none';
+  idleView.style.display = 'block';
+  document.getElementById('btn-start').disabled = false;
 }
 
 function showError(msg) {
   errorEl.textContent = msg;
   errorEl.style.display = 'block';
-  statusEl.innerHTML = '<span class="dot gray"></span>No active session';
+  statusEl.innerHTML = '<span class="dot gray"></span>Ready to test';
 }
 
-// This function is injected into the page to show briefing overlay
+// Injected into the page to show briefing overlay
 function showBriefingOnPage(data, sessionId, token, apiUrl) {
-  // Check if briefing already showing
   if (document.getElementById('latch-briefing-root')) return;
 
   var tasks = data.tasks || [];

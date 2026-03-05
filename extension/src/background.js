@@ -150,6 +150,8 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       targetUrl: session.targetUrl,
       voiceEnabled: session.voiceEnabled,
       faceEnabled: session.faceEnabled,
+      currentStep: session.currentStep || 0,
+      browseMode: session.browseMode || false,
     }).catch(() => {});
   }
 });
@@ -600,6 +602,51 @@ async function handleMessage(message, sender, sendResponse) {
       } catch (err) {
         sendResponse({ success: false, error: err.message });
       }
+      break;
+    }
+
+    case 'START_BROWSE_MODE': {
+      const browseSession = {
+        sessionId: 'browse-' + Date.now(),
+        apiUrl: 'https://www.openscouter.com',
+        startedAt: Date.now(),
+        steps: [],
+        targetUrl: null,
+        jobTitle: null,
+        sessionToken: null,
+        activeTabId: message.tabId || sender.tab?.id || null,
+        voiceEnabled: false,
+        faceEnabled: false,
+        browseMode: true,
+      };
+      await setSession(browseSession);
+
+      // Inject content script for passive tracking (cursor, clicks, scrolls, navigation)
+      if (browseSession.activeTabId) {
+        await injectContentScript(browseSession.activeTabId);
+        chrome.tabs.sendMessage(browseSession.activeTabId, {
+          type: 'SESSION_STARTED',
+          sessionId: browseSession.sessionId,
+          apiUrl: browseSession.apiUrl,
+          steps: [],
+          targetUrl: null,
+          voiceEnabled: false,
+          faceEnabled: false,
+          browseMode: true,
+        }).catch(() => {});
+      }
+
+      sendResponse({ success: true });
+      break;
+    }
+
+    case 'UPDATE_CURRENT_STEP': {
+      const session = await getSession();
+      if (session) {
+        session.currentStep = message.stepIndex;
+        await setSession(session);
+      }
+      sendResponse({ success: true });
       break;
     }
 

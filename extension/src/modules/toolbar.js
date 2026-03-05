@@ -22,6 +22,7 @@ let onEndCallback = null;
 let totalSteps = 0;
 let currentStep = 0;
 let tasks = [];
+let isBrowseMode = false;
 
 // WCAG code suggestions based on element context
 const WCAG_SUGGESTIONS = {
@@ -43,6 +44,7 @@ export function mount(options = {}) {
   totalSteps = options.totalSteps || 0;
   currentStep = options.currentStep || 0;
   tasks = options.tasks || [];
+  isBrowseMode = options.browseMode || false;
 
   host = document.createElement('div');
   host.id = 'latch-toolbar-host';
@@ -58,26 +60,40 @@ export function mount(options = {}) {
   const bar = document.createElement('div');
   bar.className = 'latch-toolbar';
   bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Latch testing controls');
-  bar.innerHTML = `
-    <div class="latch-drag-handle" title="Drag to reposition">LATCH</div>
-    <span class="latch-step" aria-live="polite">Step ${currentStep + 1} / ${totalSteps || '?'}</span>
-    <span class="latch-timer" aria-live="off">00:00</span>
-    <button class="latch-btn latch-flag" title="Flag an accessibility issue" aria-label="Flag issue">Flag</button>
-    <button class="latch-btn latch-done" title="Mark current step as done" aria-label="Step done">Done</button>
-    <button class="latch-btn latch-break" title="Take a break — pauses all recording" aria-label="Take a break">Break</button>
-    <button class="latch-btn latch-end" title="End this testing session" aria-label="End session">End</button>
-    <div class="latch-recording-dot" aria-hidden="true"></div>
-  `;
+  bar.setAttribute('aria-label', isBrowseMode ? 'Latch browsing controls' : 'Latch testing controls');
+
+  if (isBrowseMode) {
+    bar.innerHTML = `
+      <div class="latch-drag-handle" title="Drag to reposition">LATCH</div>
+      <span class="latch-step" aria-live="polite">Browsing</span>
+      <span class="latch-timer" aria-live="off">00:00</span>
+      <button class="latch-btn latch-flag" title="Flag an accessibility issue" aria-label="Flag issue">Flag</button>
+      <button class="latch-btn latch-end" title="Stop browsing" aria-label="Stop browsing">Stop</button>
+      <div class="latch-recording-dot" aria-hidden="true"></div>
+    `;
+  } else {
+    bar.innerHTML = `
+      <div class="latch-drag-handle" title="Drag to reposition">LATCH</div>
+      <span class="latch-step" aria-live="polite">Step ${currentStep + 1} / ${totalSteps || '?'}</span>
+      <span class="latch-timer" aria-live="off">00:00</span>
+      <button class="latch-btn latch-flag" title="Flag an accessibility issue" aria-label="Flag issue">Flag</button>
+      <button class="latch-btn latch-done" title="Mark current step as done" aria-label="Step done">Done</button>
+      <button class="latch-btn latch-break" title="Take a break — pauses all recording" aria-label="Take a break">Break</button>
+      <button class="latch-btn latch-end" title="End this testing session" aria-label="End session">End</button>
+      <div class="latch-recording-dot" aria-hidden="true"></div>
+    `;
+  }
   shadow.appendChild(bar);
 
-  // Task description bar (below main toolbar)
+  // Task description bar (below main toolbar) — only for testing mode
   const taskBar = document.createElement('div');
   taskBar.className = 'latch-task-bar';
   taskBar.setAttribute('aria-live', 'polite');
-  taskBar.innerHTML = currentTaskText
-    ? `<span class="latch-task-text">${escapeHtml(currentTaskText)}</span>`
-    : '';
+  if (!isBrowseMode) {
+    taskBar.innerHTML = currentTaskText
+      ? `<span class="latch-task-text">${escapeHtml(currentTaskText)}</span>`
+      : '';
+  }
   shadow.appendChild(taskBar);
 
   // Think-aloud prompt element
@@ -97,8 +113,10 @@ export function mount(options = {}) {
 
   // Event bindings
   bar.querySelector('.latch-flag').addEventListener('click', handleFlag);
-  bar.querySelector('.latch-done').addEventListener('click', handleStepDone);
-  bar.querySelector('.latch-break').addEventListener('click', handleBreak);
+  if (!isBrowseMode) {
+    bar.querySelector('.latch-done').addEventListener('click', handleStepDone);
+    bar.querySelector('.latch-break').addEventListener('click', handleBreak);
+  }
   bar.querySelector('.latch-end').addEventListener('click', handleEnd);
 
   // Timer update
@@ -276,8 +294,10 @@ function handleEnd() {
 function handleStepDone() {
   if (currentStep < totalSteps - 1) {
     updateStep(currentStep + 1, totalSteps);
+  } else {
+    // Last step — end the session
+    handleEnd();
   }
-  // If on the last step, just mark it — tester will hit End when ready
 }
 
 function getTaskText(stepIndex) {
@@ -309,6 +329,9 @@ export function updateStep(index, total) {
 
   // Update mini-chat context
   MiniChat.updateContext({ stepIndex: index, currentTask: taskText });
+
+  // Persist current step to session state so it survives navigation
+  chrome.runtime.sendMessage({ type: 'UPDATE_CURRENT_STEP', stepIndex: index });
 
   // Flush buffer on step transition
   flush();

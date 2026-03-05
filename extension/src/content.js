@@ -48,7 +48,7 @@ function init() {
   chrome.runtime.sendMessage({ type: 'GET_SESSION' }, (response) => {
     if (chrome.runtime.lastError) return;
     if (response?.session) {
-      startTesterMode(response.session);
+      startTesterMode({ ...response.session, currentStep: response.session.currentStep || 0 });
     }
   });
 
@@ -63,6 +63,8 @@ function init() {
           apiUrl: message.apiUrl,
           voiceEnabled: message.voiceEnabled,
           faceEnabled: message.faceEnabled,
+          currentStep: message.currentStep || 0,
+          browseMode: message.browseMode || false,
         });
       } else if (message.type === 'SESSION_STOPPED') {
         stopTesterMode();
@@ -183,8 +185,9 @@ function init() {
 
     Toolbar.mount({
       totalSteps: session.steps?.length || 0,
-      currentStep: 0,
+      currentStep: session.currentStep || 0,
       tasks: session.steps || [],
+      browseMode: session.browseMode || false,
       onEnd: () => {
         stopTesterMode();
         chrome.runtime.sendMessage({ type: 'STOP_SESSION' });

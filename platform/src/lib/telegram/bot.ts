@@ -94,13 +94,33 @@ export async function sendSessionLink(options: {
   const appUrl = getAppUrl();
   const extensionUrl = `${appUrl}/latch-extension.zip`;
 
+  // Extract session ID and token from the link for easy copy-paste into extension
+  let sessionId = "";
+  let token = "";
+  try {
+    const url = new URL(options.sessionLink);
+    // Link format: /go/{sessionId}?token={token}
+    const parts = url.pathname.split("/");
+    sessionId = parts[parts.length - 1] || "";
+    token = url.searchParams.get("token") || "";
+  } catch {
+    // Fallback: won't show credentials box
+  }
+
+  const credentialsBlock = sessionId && token
+    ? `\n*Extension credentials (copy-paste):*\n` +
+      `\`Session ID:\` \`${sessionId}\`\n` +
+      `\`Token:\` \`${token}\`\n`
+    : "";
+
   const text =
     `Great! Here's your test link:\n\n` +
     `🔗 [Start testing: ${options.jobTitle}](${options.sessionLink})\n\n` +
     `*Need the Latch extension?*\n` +
     `📦 [Download Latch Extension](${extensionUrl})\n` +
-    `Unzip → chrome://extensions → Developer Mode ON → Load unpacked\n\n` +
-    `When you click the link, you'll see a briefing card explaining each step.\n\n` +
+    `Unzip → chrome://extensions → Developer Mode ON → Load unpacked\n` +
+    credentialsBlock +
+    `\nWhen you click the link, you'll see a briefing card explaining each step.\n\n` +
     `Tips:\n` +
     `• Think aloud — say what you notice\n` +
     `• Tap "Flag" if something feels off\n` +

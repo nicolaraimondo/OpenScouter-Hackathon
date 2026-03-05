@@ -19,13 +19,9 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
-    .logo-text {
-      font-size: 16px;
-      font-weight: 700;
-      color: #FFFFFF;
-    }
+    .logo-text { font-size: 16px; font-weight: 700; color: #fff; }
     .infinity {
       font-size: 18px;
       background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFDA63, #00D4AA, #4FC3F7, #9B8EC4, #FF6B6B);
@@ -48,7 +44,7 @@
       font-size: 13px;
       border: 1px solid rgba(0, 212, 170, 0.15);
       border-radius: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       background: rgba(0, 212, 170, 0.03);
     }
     .status.active {
@@ -57,8 +53,7 @@
     }
     .dot {
       display: inline-block;
-      width: 7px;
-      height: 7px;
+      width: 7px; height: 7px;
       border-radius: 50%;
       margin-right: 8px;
     }
@@ -66,65 +61,54 @@
     .dot.green { background: #00D4AA; }
     .dot.gray { background: #6B7B8D; }
 
-    .btn {
-      width: 100%;
-      padding: 11px;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+    .section-title {
+      font-size: 11px; font-weight: 600; color: #6B7B8D;
+      text-transform: uppercase; letter-spacing: 0.05em;
       margin-bottom: 8px;
+    }
+    input[type="text"] {
+      width: 100%; padding: 9px 12px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px; color: #E5E9F0;
+      font-size: 13px; font-family: inherit;
+      margin-bottom: 8px;
+    }
+    input::placeholder { color: #4A5568; }
+    input:focus { outline: none; border-color: #00D4AA; }
+
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
       transition: opacity 0.2s;
     }
     .btn:hover { opacity: 0.85; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-primary {
-      background: #00D4AA;
-      color: #0B1D3A;
-    }
-    .btn-stop {
-      background: #FF6B6B;
-      color: #fff;
-    }
-    .btn-secondary {
-      background: rgba(255,255,255,0.08);
-      color: #E5E9F0;
-      border: 1px solid rgba(255,255,255,0.1);
-    }
+    .btn-primary { background: #00D4AA; color: #0B1D3A; }
+    .btn-browse { background: rgba(79,195,247,0.15); color: #4FC3F7; border: 1px solid rgba(79,195,247,0.3); margin-top: 8px; }
+    .btn-stop { background: #FF6B6B; color: #fff; margin-top: 4px; }
+    .btn-stop-browse { background: rgba(79,195,247,0.15); color: #4FC3F7; border: 1px solid rgba(79,195,247,0.3); margin-top: 4px; }
+    .divider { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 14px 0; }
+    .browse-label { font-size: 11px; color: #6B7B8D; margin-bottom: 6px; }
 
-    .section { margin-bottom: 14px; }
-    .section-title {
-      font-size: 11px;
-      font-weight: 600;
-      color: #6B7B8D;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 6px;
+    .job-info {
+      font-size: 13px; color: #8899AA; margin-bottom: 12px; line-height: 1.7;
     }
-    input[type="text"] {
-      width: 100%;
-      padding: 8px 10px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 6px;
-      color: #E5E9F0;
-      font-size: 12px;
-      font-family: monospace;
-      margin-bottom: 6px;
-    }
-    input[type="text"]::placeholder { color: #4A5568; }
-    input[type="text"]:focus { outline: 1px solid #00D4AA; border-color: #00D4AA; }
+    .job-info strong { color: #E5E9F0; }
 
-    .info {
-      font-size: 11px;
-      color: #6B7B8D;
-      line-height: 1.6;
-      margin-top: 10px;
+    .error {
+      color: #FF6B6B; font-size: 12px; margin-top: 8px;
+      padding: 8px 10px; border-radius: 6px;
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.2);
+      display: none;
     }
-    a { color: #00D4AA; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .error { color: #FF6B6B; font-size: 12px; margin-top: 6px; display: none; }
+    .footer {
+      font-size: 11px; color: #4A5568; margin-top: 16px;
+      text-align: center; line-height: 1.6;
+    }
+    .footer a { color: #00D4AA; text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -135,31 +119,36 @@
 
   <div class="status" id="status">
     <span class="dot gray"></span>
-    No active session
+    Ready to test
   </div>
 
-  <!-- Session controls (shown when no session active) -->
-  <div id="start-controls">
-    <div class="section">
-      <div class="section-title">Start a test session</div>
-      <input type="text" id="session-id" placeholder="Session ID" />
-      <input type="text" id="session-token" placeholder="Session token" />
-    </div>
-    <button class="btn btn-primary" id="btn-start">Start Test Session</button>
-    <button class="btn btn-secondary" id="btn-demo">Quick Demo (Wikipedia)</button>
+  <!-- Idle: enter credentials -->
+  <div id="idle-view">
+    <div class="section-title">Testing session</div>
+    <input type="text" id="session-id" placeholder="Session ID" autocomplete="off" spellcheck="false" />
+    <input type="text" id="session-token" placeholder="Session token" autocomplete="off" spellcheck="false" />
+    <button class="btn btn-primary" id="btn-start">Start Session</button>
     <div class="error" id="error"></div>
+    <hr class="divider">
+    <div class="browse-label">Or browse freely and help improve accessibility</div>
+    <button class="btn btn-browse" id="btn-browse">Start Browsing Mode</button>
   </div>
 
-  <!-- Active session controls (shown during session) -->
-  <div id="active-controls" style="display:none;">
-    <button class="btn btn-stop" id="btn-stop">Stop Session</button>
+  <!-- Active: testing session running -->
+  <div id="active-view" style="display:none;">
+    <div class="job-info" id="job-info"></div>
+    <button class="btn btn-stop" id="btn-stop">End Session</button>
   </div>
 
-  <p class="info">
-    Latch captures your interactions during testing sessions to help identify accessibility issues.
-    <br><br>
+  <!-- Active: browsing mode running -->
+  <div id="browse-view" style="display:none;">
+    <div class="job-info"><strong>Browsing Mode</strong><br>Passively collecting interaction data to improve accessibility.</div>
+    <button class="btn btn-stop-browse" id="btn-stop-browse">Stop Browsing</button>
+  </div>
+
+  <div class="footer">
     <a href="https://openscouter.com" target="_blank" rel="noopener noreferrer">openscouter.com</a>
-  </p>
+  </div>
 
   <script src="popup.js"></script>
 </body>
