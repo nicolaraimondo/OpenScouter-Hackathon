@@ -497,57 +497,65 @@ async function handleMessage(message, sender, sendResponse) {
     // --- Lightweight detector found URL params ---
 
     case 'DETECT_SESSION_PARAMS': {
-      const { sessionId: detectedSessionId, token: detectedToken } = message;
+      const { sessionId: detectedSessionId, token: detectedToken, startSession: shouldStart } = message;
       const detectedTabId = sender.tab?.id;
-      if (!detectedTabId) {
-        sendResponse({ success: false, error: 'No tab ID' });
+
+      if (shouldStart) {
+        // User clicked "Start" on the briefing — inject full content script and start session
+        console.log('Latch BG: Starting session after briefing consent');
+        const storedUrl = await chrome.storage.local.get('latch_api_url');
+        const apiUrl = storedUrl.latch_api_url || 'https://www.openscouter.com';
+
+        try {
+          // Fetch session details again for the full start
+          const res = await fetch(
+            `${apiUrl}/api/sessions/${detectedSessionId}/details?token=${encodeURIComponent(detectedToken)}`,
+            { headers: { 'Content-Type': 'application/json' } }
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          // Save session state
+          const session = {
+            sessionId: detectedSessionId,
+            apiUrl,
+            startedAt: Date.now(),
+            steps: data.tasks || [],
+            targetUrl: data.target_url || '',
+            jobTitle: data.job_title || '',
+            payAmount: data.pay_amount || null,
+            sessionToken: detectedToken,
+            activeTabId: detectedTabId,
+            voiceEnabled: message.voiceEnabled !== false,
+            faceEnabled: message.faceEnabled !== false,
+          };
+          await setSession(session);
+
+          // Inject full content script bundle
+          await injectContentScript(detectedTabId);
+          await new Promise((r) => setTimeout(r, 300));
+
+          // Tell content script to start tester mode
+          chrome.tabs.sendMessage(detectedTabId, {
+            type: 'SESSION_STARTED',
+            sessionId: session.sessionId,
+            apiUrl: session.apiUrl,
+            steps: session.steps,
+            targetUrl: session.targetUrl,
+            voiceEnabled: session.voiceEnabled,
+            faceEnabled: session.faceEnabled,
+          }).catch(() => {});
+
+          sendResponse({ success: true });
+        } catch (err) {
+          console.error('Latch BG: Session start failed:', err);
+          sendResponse({ success: false, error: err.message });
+        }
         break;
       }
 
-      // Don't double-trigger if we already have this session active
-      const existingSession = await getSession();
-      if (existingSession?.sessionId === detectedSessionId) {
-        sendResponse({ success: true, message: 'Session already active' });
-        break;
-      }
-
-      const storedApi = await chrome.storage.local.get('latch_api_url');
-      const detectedApiUrl = storedApi.latch_api_url || 'https://www.openscouter.com';
-
-      try {
-        console.log('Latch BG: Fetching session details for', detectedSessionId);
-        const detRes = await fetch(
-          `${detectedApiUrl}/api/sessions/${detectedSessionId}/details?token=${encodeURIComponent(detectedToken)}`,
-          { headers: { 'Content-Type': 'application/json' } }
-        );
-        if (!detRes.ok) throw new Error(`HTTP ${detRes.status}`);
-        const detData = await detRes.json();
-
-        console.log('Latch BG: Got session details, injecting content script');
-
-        // Inject the full content script bundle
-        await injectContentScript(detectedTabId);
-
-        // Wait for content script to initialize
-        await new Promise((r) => setTimeout(r, 300));
-
-        // Send session details to content script
-        await chrome.tabs.sendMessage(detectedTabId, {
-          type: 'INIT_FROM_BACKGROUND',
-          sessionId: detectedSessionId,
-          token: detectedToken,
-          apiUrl: detectedApiUrl,
-          sessionDetails: { ...detData, apiUrl: detectedApiUrl },
-        });
-
-        console.log('Latch BG: INIT_FROM_BACKGROUND sent successfully');
-        sendResponse({ success: true });
-      } catch (err) {
-        console.error('Latch BG: DETECT_SESSION_PARAMS failed:', err);
-        chrome.action.setBadgeText({ text: '!' });
-        chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
-        sendResponse({ success: false, error: err.message });
-      }
+      // Legacy path: just acknowledge (briefing is now rendered by session-detect.js directly)
+      sendResponse({ success: true });
       break;
     }
 
