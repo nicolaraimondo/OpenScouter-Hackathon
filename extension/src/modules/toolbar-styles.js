@@ -274,25 +274,119 @@ export const TOOLBAR_CSS = `
     bottom: 60px;
     right: 20px;
     z-index: 2147483646;
-    max-width: 360px;
-    padding: 6px 12px;
+    max-width: 420px;
+    padding: 10px 16px;
     background: #1a1f2e;
     border: 1px solid #2d3548;
+    border-left: 3px solid #64b5f6;
     border-radius: 8px;
-    color: #94a3b8;
-    font-size: 12px;
-    line-height: 1.4;
-    opacity: 0.85;
-    transition: opacity 0.2s ease;
-  }
-  .latch-task-bar:hover {
-    opacity: 1;
+    color: #e2e8f0;
+    font-size: 14px;
+    line-height: 1.5;
   }
   .latch-task-bar:empty {
     display: none;
   }
+  .latch-task-label {
+    color: #64b5f6;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-right: 6px;
+  }
   .latch-task-text {
     color: #e2e8f0;
+  }
+
+  /* Session start summary overlay */
+  .latch-summary-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(10, 14, 26, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2147483647;
+    color: #e2e8f0;
+  }
+  .latch-summary-overlay.fade-out {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .latch-summary-card {
+    background: #1a1f2e;
+    border: 1px solid #2d3548;
+    border-radius: 16px;
+    padding: 32px 36px;
+    max-width: 480px;
+    width: 90vw;
+    text-align: center;
+  }
+  .latch-summary-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 20px;
+    color: #e2e8f0;
+  }
+  .latch-summary-tasks {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px;
+    text-align: left;
+  }
+  .latch-summary-tasks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #2d3548;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .latch-summary-tasks li:last-child {
+    border-bottom: none;
+  }
+  .latch-summary-num {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #2d3548;
+    color: #64b5f6;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .latch-summary-reassure {
+    font-size: 13px;
+    color: #94a3b8;
+    margin: 0 0 24px;
+    line-height: 1.5;
+  }
+  .latch-summary-btn {
+    background: #059669;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 32px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .latch-summary-btn:hover {
+    background: #047857;
+  }
+  .latch-summary-btn:focus-visible {
+    outline: 2px solid #64b5f6;
+    outline-offset: 2px;
   }
 
   /* Chat toggle button */

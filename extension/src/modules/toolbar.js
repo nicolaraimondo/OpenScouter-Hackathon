@@ -91,7 +91,7 @@ export function mount(options = {}) {
   taskBar.setAttribute('aria-live', 'polite');
   if (!isBrowseMode) {
     taskBar.innerHTML = currentTaskText
-      ? `<span class="latch-task-text">${escapeHtml(currentTaskText)}</span>`
+      ? `<span class="latch-task-label">Step ${currentStep + 1}:</span><span class="latch-task-text">${escapeHtml(currentTaskText)}</span>`
       : '';
   }
   shadow.appendChild(taskBar);
@@ -105,6 +105,40 @@ export function mount(options = {}) {
   // Mini-chat: create and add toggle button to toolbar
   const chatToggle = MiniChat.create(shadow);
   bar.insertBefore(chatToggle, bar.querySelector('.latch-recording-dot'));
+
+  // Session start summary overlay — show all steps before tester begins
+  if (!isBrowseMode && tasks.length > 0 && currentStep === 0) {
+    const summaryOverlay = document.createElement('div');
+    summaryOverlay.className = 'latch-summary-overlay';
+
+    const taskItems = tasks
+      .map((task, i) => {
+        const text = typeof task === 'string' ? task : task?.title || task?.description || '';
+        return `<li><span class="latch-summary-num">${i + 1}</span><span>${escapeHtml(text)}</span></li>`;
+      })
+      .join('');
+
+    summaryOverlay.innerHTML = `
+      <div class="latch-summary-card" role="dialog" aria-label="Session overview">
+        <h2>Here's what you'll do</h2>
+        <ol class="latch-summary-tasks">${taskItems}</ol>
+        <p class="latch-summary-reassure">
+          Each step will appear again one at a time as you go.<br>Take your time!
+        </p>
+        <button class="latch-summary-btn">Got it, let's go!</button>
+      </div>
+    `;
+
+    shadow.appendChild(summaryOverlay);
+
+    summaryOverlay.querySelector('.latch-summary-btn').addEventListener('click', () => {
+      summaryOverlay.classList.add('fade-out');
+      setTimeout(() => summaryOverlay.remove(), 300);
+    });
+
+    // Focus the button for keyboard accessibility
+    setTimeout(() => summaryOverlay.querySelector('.latch-summary-btn')?.focus(), 100);
+  }
 
   document.body.appendChild(host);
 
@@ -323,7 +357,7 @@ export function updateStep(index, total) {
   const taskText = getTaskText(index);
   if (taskBar) {
     taskBar.innerHTML = taskText
-      ? `<span class="latch-task-text">${escapeHtml(taskText)}</span>`
+      ? `<span class="latch-task-label">Step ${index + 1}:</span><span class="latch-task-text">${escapeHtml(taskText)}</span>`
       : '';
   }
 
