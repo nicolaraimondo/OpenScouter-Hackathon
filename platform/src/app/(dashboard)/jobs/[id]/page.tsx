@@ -2,8 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle } from "lucide-react";
+import { ExternalLink, MessageCircle } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import type { JobWithOrg } from "@/types/database";
 
@@ -14,23 +13,13 @@ export default async function JobDetailPage({
 }) {
   const supabase = createClient();
 
-  const [{ data: job }, { data: { user } }] = await Promise.all([
-    supabase
-      .from("jobs")
-      .select("*, organizations(name, website)")
-      .eq("id", params.id)
-      .single() as unknown as Promise<{ data: JobWithOrg | null }>,
-    supabase.auth.getUser(),
-  ]);
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("*, organizations(name, website)")
+    .eq("id", params.id)
+    .single() as unknown as { data: JobWithOrg | null };
 
   if (!job) notFound();
-
-  const { data: existingApplication } = await supabase
-    .from("job_applications")
-    .select("status")
-    .eq("job_id", params.id)
-    .eq("tester_id", user!.id)
-    .single();
 
   const tasks = job.tasks ?? [];
 
@@ -129,33 +118,12 @@ export default async function JobDetailPage({
         </Card>
       )}
 
-      {/* Apply */}
-      <div className="flex gap-3">
-        {existingApplication ? (
-          <Button disabled variant="outline" className="flex-1">
-            <CheckCircle className="h-4 w-4 mr-2" />
-            Applied — {existingApplication.status}
-          </Button>
-        ) : (
-          <form
-            action={async () => {
-              "use server";
-              const supabase = createClient();
-              const {
-                data: { user },
-              } = await supabase.auth.getUser();
-              if (!user) return;
-              await supabase.from("job_applications").insert({
-                job_id: params.id,
-                tester_id: user.id,
-              });
-            }}
-          >
-            <Button type="submit" className="flex-1">
-              Apply for this job
-            </Button>
-          </form>
-        )}
+      {/* Accept via Telegram */}
+      <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3">
+        <MessageCircle className="h-5 w-5 text-primary shrink-0" />
+        <p className="text-sm text-muted-foreground">
+          Jobs are accepted via Telegram. Open the Latch bot to apply, then use the Chrome extension to carry out the test.
+        </p>
       </div>
     </div>
   );

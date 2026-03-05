@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Briefcase, Clock, Users } from "lucide-react";
+import { Briefcase, Clock, Users, MessageCircle } from "lucide-react";
 import { formatDate, humanize } from "@/lib/utils";
 import { MOCK_TESTS } from "@/lib/mock-data";
 import type { TestCommission } from "@/types/database";
@@ -41,13 +41,17 @@ export default function JobsPage() {
           <p className="text-sm text-muted-foreground mt-1">
             Available accessibility testing opportunities
           </p>
+          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+            <MessageCircle className="h-3.5 w-3.5 text-primary" />
+            <span>Accept jobs via Telegram, test via Chrome extension</span>
+          </div>
         </div>
       </div>
 
       <div className="space-y-3">
         {jobs.length > 0 ? (
           jobs.map((job) => (
-            <Link key={job.id} href={`/session/${job.id}/brief`}>
+            <Link key={job.id} href={`/jobs/${job.id}`}>
               <Card className="hover:border-primary/50 transition-colors cursor-pointer">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between">

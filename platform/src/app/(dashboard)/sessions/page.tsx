@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Video, Clock, ExternalLink } from "lucide-react";
+import { Clock, ExternalLink } from "lucide-react";
 import { formatDate, formatDuration, humanize, SESSION_STATUS_VARIANT } from "@/lib/utils";
 import type { SessionWithJob } from "@/types/database";
 
@@ -58,23 +58,10 @@ export default async function SessionsPage() {
                   </div>
 
                   <div className="flex gap-2">
-                    {session.status === "scheduled" && (
-                      <Link
-                        href={`/session/${session.id}/live`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                      >
-                        <Video className="h-3 w-3" />
-                        Start
-                      </Link>
-                    )}
-                    {session.status === "in_progress" && (
-                      <Link
-                        href={`/session/${session.id}/live`}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-warning text-warning-foreground hover:bg-warning/90 transition-colors"
-                      >
-                        <Video className="h-3 w-3" />
-                        Resume
-                      </Link>
+                    {(session.status === "scheduled" || session.status === "in_progress") && (
+                      <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground">
+                        Use Chrome extension to test
+                      </span>
                     )}
                     <Link
                       href={`/sessions/${session.id}`}
@@ -91,9 +78,9 @@ export default async function SessionsPage() {
         ) : (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
-              <Video className="h-10 w-10 text-muted-foreground mb-3" />
+              <Clock className="h-10 w-10 text-muted-foreground mb-3" />
               <p className="text-sm text-muted-foreground">
-                No sessions yet. Apply for a job to get started!
+                No sessions yet. Accept a job via Telegram to get started!
               </p>
             </CardContent>
           </Card>
