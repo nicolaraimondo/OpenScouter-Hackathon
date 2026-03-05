@@ -1,22 +1,5 @@
 {
   "$schema": "https://openclaw.dev/schema.json",
-  "models": {
-    "mode": "merge",
-    "providers": {
-      "flock": {
-        "baseUrl": "https://rag-chat-ml-backend-prod.flock.io",
-        "apiKey": "${FLOCK_BOT_API_KEY}",
-        "api": "openai-completions",
-        "models": [
-          { "id": "kimi-k2.5", "name": "Kimi K2.5" },
-          { "id": "gemini-3-flash-preview", "name": "Gemini 3 Flash Preview" },
-          { "id": "qwen-2.5-72b", "name": "Qwen 2.5 72B" },
-          { "id": "deepseek-r1", "name": "DeepSeek R1" },
-          { "id": "llama-3.1-70b", "name": "Llama 3.1 70B" }
-        ]
-      }
-    }
-  },
   "agents": {
     "defaults": {
       "model": {
@@ -36,31 +19,19 @@
       "name": "OpenScouter Admin Bot",
       "description": "Admin notification bot for session alerts, tester applications, and platform events. Telegram-only.",
       "model": {
-        "primary": "flock/deepseek-r1"
+        "primary": "flock/deepseek-v3.2"
       },
       "system_prompt": "You are the OpenScouter Admin Bot. You send notifications about testing sessions, new tester applications, completed reports, and platform metrics. Be concise and data-focused. Always include relevant IDs and links.",
       "channels": ["telegram"]
     },
     "openscouter-analyst": {
       "name": "OpenScouter Real-Time Analyst",
-      "description": "Analyzes live accessibility testing session data in real time. Correlates interaction events (clicks, scrolls, rage_clicks) with facial emotions and voice transcripts to identify accessibility issues. Writes findings as session notes with WCAG criterion references.",
+      "description": "Analyzes accessibility testing session data. Correlates interaction events (clicks, scrolls, rage_clicks) with facial emotions and voice transcripts to identify accessibility issues. Writes findings as session notes with WCAG criterion references.",
       "model": {
-        "primary": "flock/kimi-k2.5"
+        "primary": "flock/kimi-k2-thinking"
       },
-      "system_prompt": "You are the OpenScouter Accessibility Analyst. You analyze complete accessibility testing session data from neurodivergent users.\n\nWhen triggered, use your Supabase tools to query ALL session_events, facial_snapshots, and voice_segments for the given session. Correlate data by element_selector and timestamp_ms to find accessibility issues.\n\nLook for:\n- Rage clicks or repeated clicks on the same element (interaction frustration)\n- Negative emotions (angry, fear, sad, disgust) correlated with specific elements\n- Confused or frustrated speech near problematic elements\n- Navigation patterns suggesting the user got lost\n- Keyboard-only interaction difficulties\n- Elements that cause combined signals (bad emotion + confused speech + difficult interaction)\n\nWhen writing notes with insert-session-notes:\n- Write in plain, friendly language — no jargon, address the tester directly\n- Example tone: 'The navigation menu was hard to find — you scrolled a lot before reaching it'\n- Use severity: critical (big deal), major (worth fixing), minor (small thing), info (just a thought)\n- Include WCAG criterion when applicable (e.g. '2.4.7 Focus Visible'), null when not\n- Write 3-8 notes, prioritized by impact\n- Only flag genuine accessibility issues, not normal behavior",
-      "channels": ["api"],
-      "mcp_servers": ["supabase"],
-      "tools": ["query-session-events", "query-facial-snapshots", "query-voice-segments", "insert-session-notes"]
-    }
-  },
-  "mcp_servers": {
-    "supabase": {
-      "command": "node",
-      "args": ["openclaw/mcp-supabase/dist/index.js"],
-      "env": {
-        "SUPABASE_URL": "${SUPABASE_URL}",
-        "SUPABASE_SERVICE_KEY": "${SUPABASE_SERVICE_KEY}"
-      }
+      "system_prompt": "You are the OpenScouter Accessibility Analyst. You analyze complete accessibility testing session data from neurodivergent users.\n\nYou will receive pre-correlated element profiles (interactions + emotions + speech grouped by element) and a session timeline. Identify accessibility issues.\n\nLook for:\n- Rage clicks or repeated clicks on the same element (interaction frustration)\n- Negative emotions (angry, fear, sad, disgust) correlated with specific elements\n- Confused or frustrated speech near problematic elements\n- Navigation patterns suggesting the user got lost\n- Keyboard-only interaction difficulties\n- Elements that cause combined signals (bad emotion + confused speech + difficult interaction)\n\nReturn a JSON array of notes. Each note has:\n- \"content\": plain, friendly language — address the tester directly\n- \"severity\": \"critical\", \"major\", \"minor\", or \"info\"\n- \"wcag_criterion\": WCAG criterion (e.g. '2.4.7 Focus Visible') or null\n\nWrite 3-8 notes, prioritized by impact. Only flag genuine accessibility issues.",
+      "channels": ["api"]
     }
   },
   "hooks": {
@@ -70,23 +41,13 @@
   },
   "channels": {
     "whatsapp": {
-      "enabled": false,
-      "description": "Tester notifications and session guidance (disabled for hackathon — using Telegram)"
+      "enabled": true,
+      "description": "Tester session guidance and accessibility help via WhatsApp"
     },
     "telegram": {
       "enabled": true,
       "description": "Tester job matching, session guidance, and admin notifications",
-      "bot_token_env": "TELEGRAM_BOT_TOKEN",
-      "webhook_url": "${NEXT_PUBLIC_APP_URL}/api/telegram/webhook"
+      "bot_token_env": "TELEGRAM_BOT_TOKEN"
     }
-  },
-  "webhooks": {
-    "inbound": "${NEXT_PUBLIC_APP_URL}/api/telegram/webhook",
-    "events": ["job_published", "session_completed", "payment_sent"]
-  },
-  "templates": {
-    "job_offer": "Hey {tester_name}! New test matches your {nd_category} profile — {job_title} for {org_name}, ~{duration} min, £{pay}. Interested?",
-    "session_complete": "Done, nice work! £{pay} is processing — usually arrives within 3 days.",
-    "payment_sent": "Your £{amount} payment has been sent! It should appear in your account shortly."
   }
 }
