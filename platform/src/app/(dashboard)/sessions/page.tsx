@@ -65,7 +65,7 @@ export default async function SessionsPage() {
                     )}
                     <Link
                       href={`/sessions/${session.id}`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
+                      className="inline-flex items-center gap-1 px-3 py-2.5 min-h-[44px] text-xs font-medium rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <ExternalLink className="h-3 w-3" />
                       View

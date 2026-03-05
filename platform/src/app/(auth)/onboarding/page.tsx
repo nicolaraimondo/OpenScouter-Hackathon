@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageCircle, ExternalLink as ExternalLinkIcon } from "lucide-react";
+import { MessageCircle, ExternalLink as ExternalLinkIcon, Loader2 } from "lucide-react";
+import { useTelegramPoll } from "@/hooks/use-telegram-poll";
 import type { NdCategory, UserJourney } from "@/types/database";
 
 // ── Tester constants ────────────────────────────────────────────────
@@ -85,8 +86,8 @@ export default function OnboardingPage() {
   const [notifEmail, setNotifEmail] = useState(true);
   const [notifInApp, setNotifInApp] = useState(true);
   const [notifSms, setNotifSms] = useState(false);
-  const [telegramConnected, setTelegramConnected] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const { isConnected: telegramConnected, isPolling: telegramPolling, startPolling: startTelegramPoll } = useTelegramPoll({ userId });
 
   // Client state
   const [clientStep, setClientStep] = useState(1);
@@ -136,16 +137,37 @@ export default function OnboardingPage() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        const { error } = await supabase.from("tester_profiles").insert({
-          user_id: user.id,
-          nd_categories: ndCategories,
-          bio: selfDescription || null,
-          age_range: null,
-          assistive_tech: [],
-          device_preferences: devices,
-          onboarding_completed: true,
-        });
-        if (error) console.warn("Tester profile save skipped:", error.message);
+        // Check if webhook already wrote a telegram_chat_id before the profile row exists
+        const { data: existing } = await supabase
+          .from("tester_profiles")
+          .select("telegram_chat_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (existing) {
+          // Row already exists (webhook created it via upsert) — update it
+          const { error } = await supabase.from("tester_profiles").update({
+            nd_categories: ndCategories,
+            bio: selfDescription || null,
+            age_range: null,
+            assistive_tech: [],
+            device_preferences: devices,
+            onboarding_completed: true,
+          }).eq("user_id", user.id);
+          if (error) console.warn("Tester profile update skipped:", error.message);
+        } else {
+          // No row yet — insert fresh
+          const { error } = await supabase.from("tester_profiles").insert({
+            user_id: user.id,
+            nd_categories: ndCategories,
+            bio: selfDescription || null,
+            age_range: null,
+            assistive_tech: [],
+            device_preferences: devices,
+            onboarding_completed: true,
+          });
+          if (error) console.warn("Tester profile save skipped:", error.message);
+        }
       }
     } catch (err) {
       console.warn("Onboarding DB error (continuing to dashboard):", err);
@@ -392,19 +414,19 @@ export default function OnboardingPage() {
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">Profile {completionPct}% complete</span>
           </div>
-          <div className="h-1.5 w-full bg-border rounded-full overflow-hidden">
+          <div className="h-3 w-full bg-border rounded-full overflow-hidden">
             <div className="h-full bg-primary transition-all duration-300 rounded-full" style={{ width: `${completionPct}%` }} />
           </div>
         </div>
 
         {/* Tab navigation */}
-        <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
+        <div className="flex gap-1 bg-muted/50 p-1 rounded-lg overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`shrink-0 flex-1 min-w-[5rem] py-2 text-sm font-medium rounded-md transition-colors ${
                 activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -457,13 +479,36 @@ export default function OnboardingPage() {
               <p className="text-sm text-muted-foreground">
                 We send job offers and test links to your Telegram. This is how you&apos;ll accept and start testing jobs.
               </p>
-              {!telegramConnected ? (
+              {telegramConnected ? (
+                <div className="flex items-center gap-2 rounded-lg bg-green-500/10 border border-green-500/30 px-3 py-2">
+                  <span className="text-green-500 text-sm">✓</span>
+                  <p className="text-sm text-green-500">Telegram connected</p>
+                </div>
+              ) : telegramPolling ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
+                    <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
+                    <p className="text-sm text-amber-600">
+                      Waiting for connection — tap Start in the bot
+                    </p>
+                  </div>
+                  <a
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-[#2AABEE] text-[#2AABEE] text-sm font-medium hover:bg-[#2AABEE]/10 transition-colors"
+                  >
+                    <ExternalLinkIcon className="h-4 w-4" />
+                    Re-open Telegram
+                  </a>
+                </div>
+              ) : (
                 <>
                   <a
                     href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => setTelegramConnected(true)}
+                    onClick={startTelegramPoll}
                     className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
                   >
                     <ExternalLinkIcon className="h-4 w-4" />
@@ -473,13 +518,6 @@ export default function OnboardingPage() {
                     You can also do this later from Settings.
                   </p>
                 </>
-              ) : (
-                <div className="flex items-center gap-2 rounded-lg bg-green-500/10 border border-green-500/30 px-3 py-2">
-                  <span className="text-green-500 text-sm">✓</span>
-                  <p className="text-sm text-green-500">
-                    Opened Telegram — tap &quot;Start&quot; in the bot to finish connecting.
-                  </p>
-                </div>
               )}
             </div>
 
@@ -549,13 +587,13 @@ export default function OnboardingPage() {
           <div className="space-y-5">
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FONT_SIZE_OPTIONS.map((size) => (
                   <button
                     key={size}
                     type="button"
                     onClick={() => setFontSizePref(size)}
-                    className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${
+                    className={`py-2 text-sm rounded-lg border transition-colors ${
                       fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
                     }`}
                   >
@@ -590,15 +628,15 @@ export default function OnboardingPage() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Notifications</p>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">Email me when new tests match my profile</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifInApp} onChange={(e) => setNotifInApp(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifInApp} onChange={(e) => setNotifInApp(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">In-app notifications only</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">SMS (UK only)</span>
                 </label>
               </div>

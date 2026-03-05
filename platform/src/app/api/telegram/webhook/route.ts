@@ -81,10 +81,14 @@ export async function POST(request: NextRequest) {
       const userId = text.replace("/start ", "").trim();
       if (userId) {
         const supabase = createClient();
+        // Use upsert to handle the case where the tester profile row
+        // doesn't exist yet (user connected Telegram before completing onboarding)
         await supabase
           .from("tester_profiles")
-          .update({ telegram_chat_id: chatId })
-          .eq("user_id", userId);
+          .upsert(
+            { user_id: userId, telegram_chat_id: chatId },
+            { onConflict: "user_id", ignoreDuplicates: false }
+          );
 
         await sendTextMessage(
           chatId,

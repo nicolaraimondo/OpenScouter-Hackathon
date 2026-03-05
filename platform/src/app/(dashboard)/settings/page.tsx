@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Loader2, ExternalLink as ExternalLinkIcon } from "lucide-react";
+import { useTelegramPoll } from "@/hooks/use-telegram-poll";
 import { humanize } from "@/lib/utils";
 import type { Profile, TesterProfile } from "@/types/database";
 
@@ -65,8 +67,9 @@ export default function SettingsPage() {
   const [notifSms, setNotifSms] = useState(false);
 
   // Telegram
-  const [telegramConnected, setTelegramConnected] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [telegramInitial, setTelegramInitial] = useState(false);
+  const { isConnected: telegramConnected, isPolling: telegramPolling, startPolling: startTelegramPoll } = useTelegramPoll({ userId, initialConnected: telegramInitial });
 
   // Danger zone
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -94,7 +97,7 @@ export default function SettingsPage() {
         setTesterProfile(tp as TesterProfile);
         setDevices(tp.device_preferences ?? []);
         setSelfDescription(tp.bio ?? "");
-        setTelegramConnected(!!tp.telegram_chat_id);
+        setTelegramInitial(!!tp.telegram_chat_id);
       }
     }
     loadProfile();
@@ -166,13 +169,13 @@ export default function SettingsPage() {
       <h2 className="text-lg font-semibold">Settings</h2>
 
       {/* Tab navigation */}
-      <div className="flex gap-1 bg-muted/50 p-1 rounded-lg">
+      <div className="flex gap-1 bg-muted/50 p-1 rounded-lg overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+            className={`shrink-0 flex-1 min-w-[5rem] py-2 text-sm font-medium rounded-md transition-colors ${
               activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -224,17 +227,7 @@ export default function SettingsPage() {
               <p className="text-sm text-muted-foreground">
                 We send job offers and test links to your Telegram. This is how you&apos;ll accept and start testing jobs.
               </p>
-              {!telegramConnected ? (
-                <a
-                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setTelegramConnected(true)}
-                  className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
-                >
-                  Open Telegram to connect
-                </a>
-              ) : (
+              {telegramConnected ? (
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 rounded-lg bg-green-500/10 border border-green-500/30 px-3 py-2">
                     <span className="text-green-500 text-sm">✓</span>
@@ -249,6 +242,35 @@ export default function SettingsPage() {
                     Reconnect
                   </a>
                 </div>
+              ) : telegramPolling ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
+                    <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
+                    <p className="text-sm text-amber-600">
+                      Waiting for connection — tap Start in the bot
+                    </p>
+                  </div>
+                  <a
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-[#2AABEE] text-[#2AABEE] text-sm font-medium hover:bg-[#2AABEE]/10 transition-colors"
+                  >
+                    <ExternalLinkIcon className="h-4 w-4" />
+                    Re-open Telegram
+                  </a>
+                </div>
+              ) : (
+                <a
+                  href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "OpenScouterBot"}?start=${userId || ""}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={startTelegramPoll}
+                  className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
+                >
+                  <ExternalLinkIcon className="h-4 w-4" />
+                  Open Telegram to connect
+                </a>
               )}
             </div>
 
@@ -307,9 +329,9 @@ export default function SettingsPage() {
           <CardContent className="space-y-5 pt-6">
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FONT_SIZE_OPTIONS.map((size) => (
-                  <button key={size} type="button" onClick={() => setFontSizePref(size)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                  <button key={size} type="button" onClick={() => setFontSizePref(size)} className={`py-2 text-sm rounded-lg border transition-colors ${fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
                     {size}
                   </button>
                 ))}
@@ -341,15 +363,15 @@ export default function SettingsPage() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Notifications</p>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">Email when new tests match</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifInApp} onChange={(e) => setNotifInApp(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifInApp} onChange={(e) => setNotifInApp(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">In-app notifications</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="h-4 w-4 rounded border-input accent-primary" />
+                  <input type="checkbox" checked={notifSms} onChange={(e) => setNotifSms(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
                   <span className="text-sm text-muted-foreground">SMS (UK only)</span>
                 </label>
               </div>

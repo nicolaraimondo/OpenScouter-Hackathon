@@ -66,7 +66,7 @@ export default function EarningsPage() {
       {/* Summary card */}
       <Card className="border-l-4 border-l-primary">
         <CardContent className="pt-6">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Total Earned</p>
               <p className="text-2xl font-semibold">{formatAmount(summary.totalEarned)}</p>

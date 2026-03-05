@@ -121,8 +121,27 @@
     @apply outline-offset-4;
   }
 
+  /* Tester portal typography — larger, more readable text */
+  [data-portal="tester"] body {
+    font-size: 1.125rem;  /* 18px tester-body */
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+  }
+
+  /* Font size preferences — set via data-font-size on <html> */
+  [data-font-size="small"] [data-portal="tester"] body {
+    font-size: 1rem;
+  }
+  [data-font-size="large"] [data-portal="tester"] body {
+    font-size: 1.25rem;
+  }
+  [data-font-size="extra-large"] [data-portal="tester"] body {
+    font-size: 1.5rem;
+  }
+
+  /* Calm Mode — uses Atkinson Hyperlegible font (loaded via next/font) */
   [data-calm="true"] body {
-    font-family: 'Atkinson Hyperlegible', Verdana, sans-serif;
+    font-family: var(--font-atkinson), Verdana, sans-serif;
   }
 
   [data-calm="true"] {
@@ -137,6 +156,11 @@
   /* Calm Mode: add borders to cards in place of shadows */
   [data-calm="true"] .shadow-card {
     border: 1px solid hsl(var(--border));
+  }
+
+  /* Safe area for mobile bottom nav */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
 

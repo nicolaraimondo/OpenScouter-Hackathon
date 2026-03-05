@@ -28,7 +28,7 @@ export default function TestsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-b2b-h2">Your Tests</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -36,7 +36,7 @@ export default function TestsPage() {
           </p>
         </div>
         <Link href="/tests/new?step=1">
-          <Button>
+          <Button className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             Commission New Test
           </Button>
@@ -61,7 +61,7 @@ export default function TestsPage() {
                       <p className="text-sm text-muted-foreground line-clamp-2">
                         {test.description}
                       </p>
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Clock className="h-3 w-3" />
                           {formatDate(test.created_at)}
@@ -78,7 +78,7 @@ export default function TestsPage() {
                       {test.required_nd_categories && test.required_nd_categories.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {test.required_nd_categories.map((cat: string) => (
-                            <Badge key={cat} variant="outline" className="text-[10px]">
+                            <Badge key={cat} variant="outline" className="text-xs">
                               {humanize(cat)}
                             </Badge>
                           ))}
@@ -89,7 +89,7 @@ export default function TestsPage() {
                       <p className="text-lg font-bold text-primary">
                         {test.testers_completed}/{test.max_testers}
                       </p>
-                      <p className="text-[10px] text-muted-foreground uppercase">
+                      <p className="text-xs text-muted-foreground uppercase">
                         completed
                       </p>
                     </div>

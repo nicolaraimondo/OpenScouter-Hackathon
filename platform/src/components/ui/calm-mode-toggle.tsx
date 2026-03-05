@@ -43,7 +43,7 @@ export function CalmModeToggle() {
     <button
       onClick={toggle}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-lg transition-colors",
+        "flex h-11 w-11 items-center justify-center rounded-lg transition-colors",
         calmMode
           ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:text-foreground hover:bg-secondary"

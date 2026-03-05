@@ -5,58 +5,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import {
-  LayoutDashboard,
-  Briefcase,
-  Video,
-  FileText,
-  Settings,
-  Shield,
-  Users,
-  CreditCard,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  FlaskConical,
-  Wallet,
-} from "lucide-react";
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles?: string[];
-}
-
-const testerNavItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Jobs", href: "/jobs", icon: Briefcase },
-  { label: "Sessions", href: "/sessions", icon: Video },
-  { label: "Reports", href: "/reports", icon: FileText },
-  { label: "Earnings", href: "/earnings", icon: Wallet },
-  { label: "Settings", href: "/settings", icon: Settings },
-];
-
-const clientNavItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Tests", href: "/tests", icon: FlaskConical },
-  { label: "Reports", href: "/reports", icon: FileText },
-  { label: "Team", href: "/settings/team", icon: Users },
-  { label: "Billing", href: "/settings/billing", icon: CreditCard },
-  { label: "Settings", href: "/settings", icon: Settings },
-];
-
-const adminItems: NavItem[] = [
-  { label: "Users", href: "/admin/users", icon: Users, roles: ["admin"] },
-  { label: "Manage Jobs", href: "/admin/jobs", icon: Shield, roles: ["admin"] },
-  { label: "Payouts", href: "/admin/payouts", icon: CreditCard, roles: ["admin"] },
-];
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { testerNavItems, clientNavItems, adminItems } from "@/lib/nav-items";
 
 interface SidebarProps {
   userRole?: string;
+  className?: string;
 }
 
-export function Sidebar({ userRole = "tester" }: SidebarProps) {
+export function Sidebar({ userRole = "tester", className }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -74,7 +31,8 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
     <aside
       className={cn(
         "flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all duration-200 sidebar-scroll",
-        collapsed ? "w-16" : "w-60"
+        collapsed ? "w-16" : "w-60",
+        className
       )}
     >
       {/* Logo */}
@@ -98,12 +56,13 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors",
+              "flex items-center gap-3 px-3 py-3 min-h-[44px] text-sm font-medium rounded-md transition-colors",
               isActive(item.href)
                 ? "bg-sidebar-accent/15 text-white"
                 : "text-sidebar-foreground hover:bg-white/8 hover:text-white"
             )}
             aria-current={isActive(item.href) ? "page" : undefined}
+            aria-label={collapsed ? item.label : undefined}
           >
             <item.icon className="h-4 w-4 shrink-0" />
             {!collapsed && <span>{item.label}</span>}
@@ -115,7 +74,7 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
           <>
             <div className="my-3 border-t border-sidebar-border" />
             {!collapsed && (
-              <p className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-sidebar-foreground/60">
+              <p className="px-3 py-1 text-xs font-medium uppercase tracking-widest text-sidebar-foreground/60">
                 Admin
               </p>
             )}
@@ -124,12 +83,13 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors",
+                  "flex items-center gap-3 px-3 py-3 min-h-[44px] text-sm font-medium rounded-md transition-colors",
                   isActive(item.href)
                     ? "bg-sidebar-accent/15 text-white"
                     : "text-sidebar-foreground hover:bg-white/8 hover:text-white"
                 )}
                 aria-current={isActive(item.href) ? "page" : undefined}
+                aria-label={collapsed ? item.label : undefined}
               >
                 <item.icon className="h-4 w-4 shrink-0" />
                 {!collapsed && <span>{item.label}</span>}
@@ -142,7 +102,7 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
       {/* Logout */}
       <button
         onClick={handleLogout}
-        className="flex items-center gap-3 mx-2 mb-1 px-3 py-2.5 text-sm font-medium rounded-md text-sidebar-foreground hover:bg-white/8 hover:text-white transition-colors"
+        className="flex items-center gap-3 mx-2 mb-1 px-3 py-3 min-h-[44px] text-sm font-medium rounded-md text-sidebar-foreground hover:bg-white/8 hover:text-white transition-colors"
         aria-label="Sign out"
       >
         <LogOut className="h-4 w-4 shrink-0" />
@@ -152,7 +112,7 @@ export function Sidebar({ userRole = "tester" }: SidebarProps) {
       {/* Collapse toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="flex h-10 items-center justify-center border-t border-sidebar-border text-sidebar-foreground/60 hover:text-white transition-colors"
+        className="flex h-11 items-center justify-center border-t border-sidebar-border text-sidebar-foreground/60 hover:text-white transition-colors"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         {collapsed ? (
