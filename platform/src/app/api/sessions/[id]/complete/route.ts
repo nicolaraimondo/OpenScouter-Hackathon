@@ -19,8 +19,29 @@ export async function POST(
   const sessionId = params.id;
   const body = await request.json();
   const durationSeconds = body.duration_seconds || 0;
+  const token = body.token;
+
+  if (!token) {
+    return NextResponse.json({ error: "Token required" }, { status: 401 });
+  }
 
   const supabase = createClient();
+
+  // Validate session token
+  const { data: tokenRow, error: tokenError } = await supabase
+    .from("session_tokens")
+    .select("id, session_id, expires_at")
+    .eq("token", token)
+    .eq("session_id", sessionId)
+    .single();
+
+  if (tokenError || !tokenRow) {
+    return NextResponse.json({ error: "Invalid token" }, { status: 401 });
+  }
+
+  if (new Date(tokenRow.expires_at) < new Date()) {
+    return NextResponse.json({ error: "Token expired" }, { status: 401 });
+  }
 
   // Update session status
   const { data: session, error: updateError } = await supabase

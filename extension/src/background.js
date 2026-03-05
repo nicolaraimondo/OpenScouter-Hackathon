@@ -33,6 +33,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         targetUrl: message.targetUrl || null,
         jobTitle: message.jobTitle || null,
         payAmount: message.payAmount || null,
+        sessionToken: message.sessionToken || null,
       };
       // Notify all tabs
       chrome.tabs.query({}, (tabs) => {
@@ -250,7 +251,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       fetch(`${activeSession.apiUrl}/api/sessions/${activeSession.sessionId}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ duration_seconds: durationSeconds }),
+        body: JSON.stringify({ duration_seconds: durationSeconds, token: activeSession.sessionToken }),
       })
         .then((res) => res.json())
         .then((data) => sendResponse({ success: true, data }))

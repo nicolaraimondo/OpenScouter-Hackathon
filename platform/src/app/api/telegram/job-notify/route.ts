@@ -12,14 +12,20 @@ import { randomBytes } from "crypto";
  * Body: { job_id: string }
  */
 export async function POST(request: NextRequest) {
+  const supabase = createClient();
+
+  // Auth check — only authenticated users can trigger job notifications
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const body = await request.json();
   const { job_id } = body;
 
   if (!job_id) {
     return NextResponse.json({ error: "job_id required" }, { status: 400 });
   }
-
-  const supabase = createClient();
 
   // Fetch job details
   const { data: job, error: jobError } = await supabase

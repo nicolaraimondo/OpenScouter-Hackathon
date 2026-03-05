@@ -94,6 +94,7 @@ async function initFromSessionLink(sessionId, token) {
           targetUrl: config.targetUrl,
           jobTitle: config.jobTitle,
           payAmount: config.payAmount,
+          sessionToken: token,
         });
       },
       // onDecline

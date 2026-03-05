@@ -88,7 +88,7 @@ export const MOCK_TESTS: TestCommission[] = [
     target_url: "https://demo.fintech.co/settings",
     description: "Test the account settings page and password reset flow.",
     success_criteria: "User successfully changes password and updates notification preferences.",
-    credentials: { username: "test@demo.com", password: "demo123" },
+    credentials: null,
     tasks: [
       { id: "t10", title: "Navigate to settings", description: "Find the account settings from the dashboard", order: 1 },
       { id: "t11", title: "Change password", description: "Use the change password form", order: 2 },

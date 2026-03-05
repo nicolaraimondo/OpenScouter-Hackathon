@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Public paths that don't require auth
-  const publicPaths = ["/", "/login", "/register", "/api/webhooks", "/api/telegram", "/api/sessions", "/go"];
+  const publicPaths = ["/", "/login", "/register", "/api/webhooks", "/api/telegram/webhook", "/api/sessions", "/go"];
   const isPublicPath = publicPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );
