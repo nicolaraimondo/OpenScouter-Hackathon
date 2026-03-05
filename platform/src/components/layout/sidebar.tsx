@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { OpenScouterIcon } from "@/components/marketing/logo";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { testerNavItems, clientNavItems, adminItems } from "@/lib/nav-items";
 
@@ -38,9 +39,7 @@ export function Sidebar({ userRole = "tester", className }: SidebarProps) {
       {/* Logo */}
       <div className="flex h-14 items-center border-b border-sidebar-border px-4">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-semibold text-xs">
-            OS
-          </div>
+          <OpenScouterIcon className="h-8 w-8" />
           {!collapsed && (
             <span className="text-sm font-semibold tracking-wide text-white">
               OpenScouter

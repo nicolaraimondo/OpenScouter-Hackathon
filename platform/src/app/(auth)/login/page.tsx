@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { OpenScouterIcon } from "@/components/marketing/logo";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,16 +41,16 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="w-full max-w-sm space-y-6 p-6">
         {/* Logo */}
-        <div className="flex flex-col items-center space-y-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground font-semibold text-xl">
-            OS
+        <div className="flex flex-col items-center space-y-3">
+          <OpenScouterIcon className="h-12 w-12" />
+          <div className="text-center">
+            <h1 className="text-xl font-semibold tracking-tight">
+              Sign in to OpenScouter
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Accessibility testing for everyone
+            </p>
           </div>
-          <h1 className="text-lg font-semibold">
-            Sign in to OpenScouter
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Accessibility testing for everyone
-          </p>
         </div>
 
         {/* Form */}
@@ -100,7 +101,7 @@ export default function LoginPage() {
           </label>
 
           {error && (
-            <div className="bg-destructive/10 border border-destructive/25 px-3 py-2 text-sm text-destructive" role="alert">
+            <div className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
               {error}
             </div>
           )}
