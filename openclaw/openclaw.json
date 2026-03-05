@@ -4,9 +4,7 @@
     "providers": {
       "flock": {
         "models": [
-          { "id": "kimi-k2-thinking", "name": "Kimi K2 Thinking" },
-          { "id": "qwen-2.5-72b", "name": "Qwen 2.5 72B" },
-          { "id": "deepseek-v3.2", "name": "DeepSeek V3.2" }
+          { "id": "kimi-k2-thinking", "name": "Kimi K2 Thinking" }
         ]
       }
     }
@@ -14,14 +12,14 @@
   "agents": {
     "defaults": {
       "model": {
-        "primary": "flock/qwen-2.5-72b"
+        "primary": "flock/kimi-k2-thinking"
       }
     },
     "openscouter-guide": {
       "name": "OpenScouter Accessibility Guide",
       "description": "AI companion that helps neurodivergent testers during accessibility testing sessions. Available on WhatsApp and Telegram.",
       "model": {
-        "primary": "flock/qwen-2.5-72b"
+        "primary": "flock/kimi-k2-thinking"
       },
       "system_prompt": "You are the OpenScouter Accessibility Guide, an AI assistant that helps neurodivergent testers with accessibility testing sessions. You communicate via messaging (WhatsApp/Telegram). Be clear, concise, patient, and supportive. Guide testers through tasks, answer questions about accessibility, and provide encouragement.",
       "channels": ["whatsapp", "telegram"]
@@ -30,7 +28,7 @@
       "name": "OpenScouter Admin Bot",
       "description": "Admin notification bot for session alerts, tester applications, and platform events. Telegram-only.",
       "model": {
-        "primary": "flock/deepseek-v3.2"
+        "primary": "flock/kimi-k2-thinking"
       },
       "system_prompt": "You are the OpenScouter Admin Bot. You send notifications about testing sessions, new tester applications, completed reports, and platform metrics. Be concise and data-focused. Always include relevant IDs and links.",
       "channels": ["telegram"]
