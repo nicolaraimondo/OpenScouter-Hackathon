@@ -81,14 +81,34 @@ export async function POST(request: NextRequest) {
       const userId = text.replace("/start ", "").trim();
       if (userId) {
         const supabase = createAdminClient();
-        // Use upsert to handle the case where the tester profile row
-        // doesn't exist yet (user connected Telegram before completing onboarding)
-        await supabase
+
+        // Try upsert first (works if tester_profiles row already exists)
+        const { error: upsertError } = await supabase
           .from("tester_profiles")
           .upsert(
             { user_id: userId, telegram_chat_id: chatId },
             { onConflict: "user_id", ignoreDuplicates: false }
           );
+
+        if (upsertError) {
+          console.error("[Telegram webhook] upsert failed:", upsertError.message);
+
+          // Fallback: try a direct update (row might exist but upsert had issues)
+          const { error: updateError } = await supabase
+            .from("tester_profiles")
+            .update({ telegram_chat_id: chatId })
+            .eq("user_id", userId);
+
+          if (updateError) {
+            console.error("[Telegram webhook] update fallback also failed:", updateError.message);
+            await sendTextMessage(
+              chatId,
+              "Something went wrong linking your account. " +
+                "Please go back to OpenScouter and try the connection again."
+            );
+            return NextResponse.json({ ok: true });
+          }
+        }
 
         await sendTextMessage(
           chatId,
