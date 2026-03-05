@@ -170,20 +170,29 @@ export function HeroSection() {
 
             {/* CTAs */}
             <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link href="/demo">
+              <Link href="/register">
                 <Button
                   size="lg"
                   className="bg-teal hover:bg-teal/90 text-white gap-2 text-base px-8 py-3"
                 >
-                  Book a Demo
+                  Get Started
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <a href="#how-it-works">
+              <Link href="/demo">
                 <Button
                   variant="outline"
                   size="lg"
                   className="border-white/30 text-white hover:bg-white/10 text-base px-8 py-3"
+                >
+                  Book a Demo
+                </Button>
+              </Link>
+              <a href="#how-it-works" className="hidden sm:inline-flex">
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  className="text-white/60 hover:text-white hover:bg-white/5 text-base px-6 py-3"
                 >
                   See How It Works
                 </Button>

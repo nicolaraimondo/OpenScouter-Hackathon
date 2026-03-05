@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenScouterIcon } from "./logo";
 
 const platformLinks = [
   { label: "User Testing Tool", href: "/platform/user-testing" },
@@ -77,12 +78,7 @@ export function Footer() {
           {/* Column 1: Brand */}
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <span
-                className="rainbow-infinity text-2xl"
-                aria-hidden="true"
-              >
-                ∞
-              </span>
+              <OpenScouterIcon className="h-7 w-7" color="#ffffff" />
               <span className="text-lg font-heading font-semibold text-white">
                 OpenScouter
               </span>

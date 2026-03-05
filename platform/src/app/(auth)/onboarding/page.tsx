@@ -177,10 +177,6 @@ export default function OnboardingPage() {
     router.refresh();
   }
 
-  function handleSkip() {
-    router.push("/dashboard?incomplete=true");
-    router.refresh();
-  }
 
   // ── Client helpers ────────────────────────────────────────────────
 
@@ -515,7 +511,7 @@ export default function OnboardingPage() {
                     Open Telegram to connect
                   </a>
                   <p className="text-xs text-muted-foreground text-center">
-                    You can also do this later from Settings.
+                    Telegram is required to receive job offers.
                   </p>
                 </>
               )}
@@ -646,7 +642,7 @@ export default function OnboardingPage() {
 
         {/* Actions */}
         <div className="space-y-3">
-          <Button className="w-full" onClick={handleTesterSubmit} disabled={loading || !hasMinimumProfile}>
+          <Button className="w-full" onClick={handleTesterSubmit} disabled={loading || !hasMinimumProfile || !telegramConnected}>
             {loading ? "Setting up..." : "Save and go to dashboard"}
           </Button>
           {!hasMinimumProfile && (
@@ -654,9 +650,11 @@ export default function OnboardingPage() {
               Select at least one neurodivergent identity in the &quot;Your Brain&quot; tab to continue.
             </p>
           )}
-          <button type="button" onClick={handleSkip} className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors">
-            Skip for now — I&apos;ll do this later
-          </button>
+          {hasMinimumProfile && !telegramConnected && (
+            <p className="text-xs text-center text-muted-foreground">
+              Connect Telegram in the &quot;About You&quot; tab to continue — this is how you&apos;ll receive job offers.
+            </p>
+          )}
         </div>
       </div>
     </div>
