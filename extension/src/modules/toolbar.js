@@ -310,19 +310,47 @@ function handleBreak() {
 }
 
 function handleEnd() {
-  if (confirm('End this testing session? All recorded data will be saved.')) {
+  // Show a gentle in-extension confirmation instead of the jarring native confirm()
+  const existing = shadow?.querySelector('.latch-end-confirm');
+  if (existing) { existing.remove(); return; }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'latch-end-confirm';
+  overlay.innerHTML = `
+    <div class="latch-end-confirm-card" role="alertdialog" aria-label="End session confirmation">
+      <p style="font-size:15px;font-weight:600;margin:0 0 6px;">All done?</p>
+      <p style="font-size:13px;opacity:0.8;margin:0 0 14px;">Your data is saved. You'll review AI notes next.</p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="latch-end-no" style="padding:8px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#fff;cursor:pointer;font-size:13px;">Keep going</button>
+        <button class="latch-end-yes" style="padding:8px 18px;border-radius:8px;border:none;background:#00D4AA;color:#0A0E1A;cursor:pointer;font-weight:600;font-size:13px;">Yes, finish up</button>
+      </div>
+    </div>
+  `;
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);';
+  overlay.querySelector('.latch-end-confirm-card').style.cssText = 'background:#1a1f2e;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px 24px;text-align:center;color:#fff;font-family:system-ui,sans-serif;max-width:300px;';
+
+  shadow.appendChild(overlay);
+  setTimeout(() => overlay.querySelector('.latch-end-yes')?.focus(), 50);
+
+  overlay.querySelector('.latch-end-no').addEventListener('click', () => overlay.remove());
+  overlay.querySelector('.latch-end-yes').addEventListener('click', () => {
+    overlay.remove();
     const durationMs = sessionTime();
     pushEvent('session_end', { timestamp_ms: durationMs });
     flush();
 
-    // Mark session as completed in the API
     chrome.runtime.sendMessage({
       type: 'COMPLETE_SESSION',
       durationSeconds: Math.round(durationMs / 1000),
     });
 
     onEndCallback?.();
-  }
+  });
+
+  // Close on Escape
+  overlay.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') overlay.remove();
+  });
 }
 
 function handleStepDone() {

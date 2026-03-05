@@ -44,9 +44,9 @@ export function start() {
 }
 
 export function stop() {
-  document.removeEventListener('mousemove', onMouseMove);
+  document.removeEventListener('mousemove', onMouseMove, { passive: true });
   document.removeEventListener('click', onClick, true);
-  document.removeEventListener('scroll', onScroll);
+  document.removeEventListener('scroll', onScroll, { passive: true });
   document.removeEventListener('keydown', onKeyDown, true);
   document.removeEventListener('focusin', onFocusIn, true);
   if (rafId) cancelAnimationFrame(rafId);

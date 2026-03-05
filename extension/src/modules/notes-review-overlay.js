@@ -15,6 +15,7 @@ import { NOTES_REVIEW_CSS } from './notes-review-styles.js';
 
 let host = null;
 let shadow = null;
+let loadingTimer = null;
 
 /**
  * Map technical severity to friendly labels testers understand.
@@ -390,7 +391,7 @@ function createNewNoteForm(newNotes) {
 }
 
 /**
- * Show a loading spinner while fetching notes from the API.
+ * Show a loading spinner with live elapsed timer while AI analyses the session.
  */
 export function showLoading() {
   if (host) unmount();
@@ -410,18 +411,50 @@ export function showLoading() {
   loading.className = 'latch-notes-loading';
   loading.innerHTML = `
     <div class="latch-notes-spinner"></div>
-    <p>Checking what the AI found...</p>
+    <p>Analysing your session...</p>
+    <p class="latch-notes-timer" style="font-size:13px;opacity:0.7;margin-top:4px;">0s</p>
   `;
   overlay.appendChild(loading);
 
   shadow.appendChild(overlay);
   document.body.appendChild(host);
+
+  // Start live timer
+  const startTime = Date.now();
+  const timerEl = shadow.querySelector('.latch-notes-timer');
+  loadingTimer = setInterval(() => {
+    if (timerEl) {
+      const s = Math.round((Date.now() - startTime) / 1000);
+      timerEl.textContent = `${s}s`;
+    }
+  }, 1000);
+}
+
+/**
+ * Briefly show a "done" message before transitioning to notes review.
+ */
+export function showDone(elapsedSeconds) {
+  if (loadingTimer) {
+    clearInterval(loadingTimer);
+    loadingTimer = null;
+  }
+  const loadingEl = shadow?.querySelector('.latch-notes-loading');
+  if (loadingEl) {
+    loadingEl.innerHTML = `
+      <div style="font-size:32px;margin-bottom:8px;">\u2705</div>
+      <p>Notes ready in ${elapsedSeconds}s</p>
+    `;
+  }
 }
 
 /**
  * Remove the overlay from the page.
  */
 export function unmount() {
+  if (loadingTimer) {
+    clearInterval(loadingTimer);
+    loadingTimer = null;
+  }
   host?.remove();
   host = null;
   shadow = null;

@@ -263,27 +263,45 @@ function init() {
       }
     });
 
-    // 4. Trigger AI analysis via OpenClaw
-    console.log('Latch: Triggering AI analysis for session', finishedSession.sessionId);
-    chrome.runtime.sendMessage({
-      type: 'ANALYZE_SESSION',
-      sessionId: finishedSession.sessionId,
-      apiUrl: finishedSession.apiUrl,
-      sessionToken: finishedSession.sessionToken,
-    }, (analyzeResponse) => {
-      if (chrome.runtime.lastError) {
-        console.warn('Latch: ANALYZE_SESSION error:', chrome.runtime.lastError.message);
-      } else {
-        console.log('Latch: Analysis trigger response:', analyzeResponse?.data?.status);
-      }
-    });
-
-    // 5. Show loading spinner while waiting for AI notes
+    // 4. Show loading spinner with live timer while waiting for AI notes
     NotesReviewOverlay.showLoading();
 
-    // 6. Poll for AI notes every 3s, up to 30s (10 attempts)
-    const MAX_ATTEMPTS = 10;
-    const POLL_INTERVAL = 3000;
+    // 5. Await AI analysis directly (returns notes in ~6s)
+    console.log('Latch: Triggering AI analysis for session', finishedSession.sessionId);
+    const analyzeStart = Date.now();
+
+    const analyzePromise = new Promise((resolve) => {
+      chrome.runtime.sendMessage({
+        type: 'ANALYZE_SESSION',
+        sessionId: finishedSession.sessionId,
+        apiUrl: finishedSession.apiUrl,
+        sessionToken: finishedSession.sessionToken,
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.warn('Latch: ANALYZE_SESSION error:', chrome.runtime.lastError.message);
+          resolve(null);
+        } else {
+          resolve(response);
+        }
+      });
+    });
+
+    const analyzeResponse = await analyzePromise;
+    const elapsed = ((Date.now() - analyzeStart) / 1000).toFixed(1);
+
+    // Check if analyze returned notes directly
+    const directNotes = (analyzeResponse?.data?.notes || []).filter((n) => n.author_type === 'ai');
+    if (directNotes.length > 0) {
+      console.log(`Latch: Got ${directNotes.length} AI notes directly in ${elapsed}s`);
+      NotesReviewOverlay.showDone(elapsed);
+      setTimeout(() => showNotesReview(directNotes, finishedSession), 800);
+      return;
+    }
+
+    // 6. Fallback: poll for notes (in case analyze didn't return them inline)
+    console.log(`Latch: No inline notes after ${elapsed}s, falling back to polling`);
+    const MAX_ATTEMPTS = 8;
+    const POLL_INTERVAL = 2000;
     let attempts = 0;
 
     function pollForNotes() {
@@ -304,14 +322,13 @@ function init() {
           console.log(`Latch: Poll ${attempts + 1}/${MAX_ATTEMPTS} — ${aiNotes.length} AI notes found`);
 
           if (aiNotes.length > 0) {
-            // AI notes are ready — show the review overlay
-            showNotesReview(aiNotes, finishedSession);
+            const totalElapsed = ((Date.now() - analyzeStart) / 1000).toFixed(1);
+            NotesReviewOverlay.showDone(totalElapsed);
+            setTimeout(() => showNotesReview(aiNotes, finishedSession), 800);
           } else if (++attempts < MAX_ATTEMPTS) {
-            // Keep polling
             setTimeout(pollForNotes, POLL_INTERVAL);
           } else {
-            // Timeout — no AI notes after 30s, skip to feedback gracefully
-            console.log('Latch: AI notes timeout after 30s, skipping to feedback');
+            console.log('Latch: AI notes timeout, skipping to feedback');
             NotesReviewOverlay.unmount();
             showFeedback(finishedSession);
           }
@@ -319,8 +336,8 @@ function init() {
       );
     }
 
-    // Start polling after a brief initial delay (give OpenClaw a head start)
-    setTimeout(pollForNotes, POLL_INTERVAL);
+    // Start first poll immediately (analyze already waited)
+    pollForNotes();
   }
 
   /**
