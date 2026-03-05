@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendJobOffer } from "@/lib/telegram/bot";
 import { MOCK_TESTS } from "@/lib/mock-data";
+import { randomBytes } from "crypto";
 
 /**
  * POST /api/telegram/send-job
@@ -59,6 +60,36 @@ export async function POST(request: NextRequest) {
   const ndCats = (testerProfile.nd_categories as string[]) || [];
 
   try {
+    // Create a real session in the database
+    const { data: session, error: sessionError } = await supabase
+      .from("sessions")
+      .insert({
+        job_id: job_id,
+        tester_id: user.id,
+        status: "scheduled",
+        target_url: job.target_url,
+      })
+      .select("id")
+      .single();
+
+    if (sessionError || !session) {
+      console.error("Latch: session creation failed:", sessionError);
+      return NextResponse.json(
+        { error: "Could not create session. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    // Generate session token (24h expiry)
+    const token = randomBytes(24).toString("hex");
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    await supabase.from("session_tokens").insert({
+      session_id: session.id,
+      token,
+      expires_at: expiresAt,
+    });
+
     await sendJobOffer({
       chatId: testerProfile.telegram_chat_id,
       testerName: user.user_metadata?.full_name || "there",
@@ -66,11 +97,11 @@ export async function POST(request: NextRequest) {
       organizationName: job.organizations?.name || "a client",
       estimatedDuration,
       payAmount: job.pay_per_session / 100,
-      sessionId: job.id,
+      sessionId: session.id,
       ndCategory: ndCats[0] || undefined,
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, sessionId: session.id });
   } catch {
     return NextResponse.json(
       { error: "Failed to send Telegram message. Please try again." },
