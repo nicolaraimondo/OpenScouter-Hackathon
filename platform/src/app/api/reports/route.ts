@@ -4,12 +4,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { runAgent, AGENTS } from "@/lib/ai/agent-runner";
 import type { AIMessage } from "@/lib/ai/provider";
 import { REPORT_ANALYSIS_SYSTEM } from "@/lib/ai/prompts";
+import { validateOpenClawToken } from "@/lib/auth/openclaw";
 
 /**
  * POST /api/reports — Generate an accessibility report from session data
  *
  * Token-efficient: sends Agent 2's notes + event summary stats to Agent 3,
  * not raw events. Agent 2 already analyzed the data.
+ *
+ * Auth: Supabase cookies (dashboard) OR Bearer token (OpenClaw agent)
  */
 export async function POST(request: NextRequest) {
   const supabase = createClient();
@@ -17,9 +20,15 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  // Fallback: OpenClaw agent Bearer token auth
+  const isAgentAuth = !user && validateOpenClawToken(request);
+
+  if (!user && !isAgentAuth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  // Use admin client for agent auth (no user session / RLS context)
+  const db = isAgentAuth ? createAdminClient() : supabase;
 
   const { sessionId } = await request.json();
 
@@ -34,10 +43,10 @@ export async function POST(request: NextRequest) {
     { data: notes },
     { data: tasks },
   ] = await Promise.all([
-    supabase.from("sessions").select("*, jobs(title, organization_id)").eq("id", sessionId).single(),
-    supabase.from("session_events").select("event_type").eq("session_id", sessionId),
-    supabase.from("session_notes").select("author_type, content, severity, wcag_criterion").eq("session_id", sessionId).order("created_at"),
-    supabase.from("session_tasks").select("title, status").eq("session_id", sessionId).order("task_order"),
+    db.from("sessions").select("*, jobs(title, organization_id)").eq("id", sessionId).single(),
+    db.from("session_events").select("event_type").eq("session_id", sessionId),
+    db.from("session_notes").select("author_type, content, severity, wcag_criterion").eq("session_id", sessionId).order("created_at"),
+    db.from("session_tasks").select("title, status").eq("session_id", sessionId).order("task_order"),
   ]);
 
   if (!session) {
@@ -113,7 +122,7 @@ export async function POST(request: NextRequest) {
     };
   }
 
-  const { data: report, error } = await supabase
+  const { data: report, error } = await db
     .from("reports")
     .insert({
       session_id: sessionId,

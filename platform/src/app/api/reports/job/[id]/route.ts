@@ -4,12 +4,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { runAgent, AGENTS } from "@/lib/ai/agent-runner";
 import type { AIMessage } from "@/lib/ai/provider";
 import { JOB_REPORT_SYSTEM } from "@/lib/ai/prompts";
+import { validateOpenClawToken } from "@/lib/auth/openclaw";
 
 /**
  * POST /api/reports/job/{id} — Generate an aggregated accessibility report for a job.
  *
  * Fetches all completed sessions and their individual reports for this job,
  * then synthesizes findings across all testers into a single job-level report.
+ *
+ * Auth: Supabase cookies (dashboard) OR Bearer token (OpenClaw agent)
  */
 export async function POST(
   request: NextRequest,
@@ -23,12 +26,18 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  // Fallback: OpenClaw agent Bearer token auth
+  const isAgentAuth = !user && validateOpenClawToken(request);
+
+  if (!user && !isAgentAuth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Use admin client for agent auth (no user session / RLS context)
+  const db = isAgentAuth ? createAdminClient() : supabase;
+
   // Fetch job details
-  const { data: job } = await supabase
+  const { data: job } = await db
     .from("jobs")
     .select("id, title, organization_id, target_url, max_testers")
     .eq("id", jobId)
@@ -38,30 +47,32 @@ export async function POST(
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  // Verify user is admin or org member
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-
-  const isAdmin = profile?.role === "admin";
-
-  if (!isAdmin) {
-    const { data: membership } = await supabase
-      .from("org_members")
-      .select("id")
-      .eq("organization_id", job.organization_id)
-      .eq("user_id", user.id)
+  // Verify user is admin or org member (skip for agent auth — agent has scoped admin access)
+  if (!isAgentAuth) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user!.id)
       .single();
 
-    if (!membership) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const isAdmin = profile?.role === "admin";
+
+    if (!isAdmin) {
+      const { data: membership } = await supabase
+        .from("org_members")
+        .select("id")
+        .eq("organization_id", job.organization_id)
+        .eq("user_id", user!.id)
+        .single();
+
+      if (!membership) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
   }
 
   // Fetch all completed sessions for this job
-  const { data: sessions } = await supabase
+  const { data: sessions } = await db
     .from("sessions")
     .select("id, tester_id, duration_seconds, status")
     .eq("job_id", jobId)

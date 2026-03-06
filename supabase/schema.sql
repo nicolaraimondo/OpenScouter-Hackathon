@@ -86,6 +86,7 @@ create table tester_profiles (
   rating numeric(3,2),
   stripe_account_id text,
   telegram_chat_id text,
+  whatsapp_number text,
   notification_channel text default 'telegram',
   created_at timestamptz not null default now()
 );
@@ -597,6 +598,35 @@ create policy "Job report viewers can see findings"
 create index idx_job_reports_job on job_reports(job_id);
 create index idx_job_reports_org on job_reports(organization_id);
 create index idx_job_report_findings_report on job_report_findings(job_report_id);
+
+-- =============================================================================
+-- 19. WHATSAPP JOB QUEUE (OpenClaw + Composio integration)
+-- =============================================================================
+
+create table whatsapp_job_queue (
+  id uuid default uuid_generate_v4() primary key,
+  session_id uuid references sessions(id) on delete cascade not null,
+  tester_id uuid references tester_profiles(id) on delete cascade not null,
+  whatsapp_number text not null,
+  job_title text not null,
+  pay_amount numeric(8,2),
+  estimated_duration integer,
+  status text not null default 'pending'
+    check (status in ('pending', 'sent', 'accepted', 'declined', 'expired')),
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  responded_at timestamptz
+);
+
+alter table whatsapp_job_queue enable row level security;
+
+create policy "Service role manages whatsapp queue"
+  on whatsapp_job_queue for all
+  using (true)
+  with check (true);
+
+create index idx_whatsapp_queue_pending on whatsapp_job_queue(status, created_at)
+  where status = 'pending';
 
 -- =============================================================================
 -- REALTIME — enable for live session data
