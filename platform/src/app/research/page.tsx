@@ -94,10 +94,10 @@ const businessStats = [
 const platformConnections = [
   {
     icon: ScanFace,
-    title: "Facial Expression Analysis",
+    title: "Emotion Detection",
     research: "Cognitive load research",
     description:
-      "Our AI tracks micro-expressions in real time — frustration, confusion, delight — giving you emotion data that maps directly to the cognitive load findings.",
+      "Smart analysis tracks micro-expressions in real time \u2014 frustration, confusion, delight \u2014 giving you emotion data that maps directly to the cognitive load findings.",
   },
   {
     icon: MousePointerClick,
@@ -108,7 +108,7 @@ const platformConnections = [
   },
   {
     icon: FileBarChart,
-    title: "AI Reports",
+    title: "Smart Reports",
     research: "Curb-cut effect + WCAG",
     description:
       "Every issue is mapped to WCAG 2.2 criteria and prioritised by severity. Fix what ND testers flag and you improve the experience for all users.",
@@ -199,16 +199,16 @@ export default function ResearchPage() {
       <section className="bg-deep-navy px-6 pt-32 pb-20 md:px-12 md:pt-40 md:pb-28">
         <div className="max-w-content mx-auto max-w-3xl">
           <p className="text-teal text-sm font-medium mb-3 uppercase tracking-wider">
-            Research
+            Research & Evidence
           </p>
           <h1 className="text-h1 md:text-hero font-heading text-white">
-            The Science Behind Neurodivergent Testing
+            Building the case for accessibility budget? Here&apos;s the evidence your VP needs.
           </h1>
           <p className="mt-4 text-body-lg text-white/70 max-w-prose">
-            OpenScouter is built on a simple, research-backed premise:
-            neurodivergent users experience usability friction earlier and more
+            Neurodivergent users experience usability friction earlier and more
             intensely than neurotypical users. That makes them the most effective
-            early-warning system for bad UX.
+            early-warning system for bad UX. Every stat below is screenshottable
+            and ready to drop into your next budget proposal.
           </p>
           <div className="mt-8">
             <a href="#evidence">
@@ -302,11 +302,11 @@ export default function ResearchPage() {
         <div className="max-w-content mx-auto">
           <div className="text-center max-w-prose mx-auto mb-12">
             <h2 className="text-h2 font-heading text-white mb-4">
-              The Business Case for Accessibility
+              The slide that gets your accessibility budget renewed
             </h2>
             <p className="text-white/60">
-              Accessibility isn&apos;t just the right thing to do. The numbers make
-              it a straightforward business decision.
+              Accessibility isn&apos;t just the right thing to do. These are the
+              numbers that convince finance teams.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -413,11 +413,12 @@ export default function ResearchPage() {
         <div className="max-w-content mx-auto">
           <div className="text-center max-w-prose mx-auto mb-12">
             <h2 className="text-h2 font-heading text-foreground mb-4">
-              How OpenScouter Applies This Research
+              How this research becomes your competitive advantage
             </h2>
             <p className="text-medium-grey">
-              Every feature on our platform is designed to capture and quantify
-              the signals that neurodivergent testers naturally produce.
+              Every feature is designed to capture and quantify the signals that
+              neurodivergent testers naturally produce &mdash; so you see
+              what&apos;s broken before your users leave.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -449,8 +450,9 @@ export default function ResearchPage() {
             See the research in action
           </h2>
           <p className="text-white/60 mb-8 max-w-xl mx-auto">
-            Book a demo to see how neurodivergent testers and AI analysis
-            surface the usability issues your tools miss.
+            See how neurodivergent testers and smart analysis surface the
+            usability issues your current tools miss. Your first report in 48
+            hours.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/demo">

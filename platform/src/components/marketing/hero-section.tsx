@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, Shield, Award, CheckCircle } from "lucide-react";
 
@@ -132,7 +133,30 @@ function DashboardMockup() {
   );
 }
 
+const rotatingPhrases = [
+  "your product through neurodivergent eyes?",
+  "where your users actually get stuck?",
+  "the frustration your analytics miss?",
+  "the moment a user gives up?",
+  "what 20% of your users really experience?",
+  "the emotion behind every click?",
+];
+
 export function HeroSection() {
+  const [currentPhrase, setCurrentPhrase] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setIsVisible(false);
+      setTimeout(() => {
+        setCurrentPhrase((prev) => (prev + 1) % rotatingPhrases.length);
+        setIsVisible(true);
+      }, 400);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section className="relative min-h-screen flex items-center bg-deep-navy overflow-hidden">
       {/* Gradient mesh background */}
@@ -155,20 +179,27 @@ export function HeroSection() {
               <span className="rainbow-infinity text-base" aria-hidden="true">
                 ∞
               </span>
-              Powered by Neurodivergent Experts
+              Accessibility testing with real neurodivergent users
             </div>
 
-            {/* Headline */}
+            {/* Headline with rotating text */}
             <h1 className="text-hero font-heading text-white max-w-2xl">
-              The UX Problems You Can&apos;t See Are Costing You Customers
+              What if you could see{" "}
+              <span
+                className={`text-teal transition-opacity duration-400 ${
+                  isVisible ? "opacity-100" : "opacity-0"
+                }`}
+                aria-live="polite"
+              >
+                {rotatingPhrases[currentPhrase]}
+              </span>
             </h1>
 
             {/* Subheadline */}
             <p className="mt-6 text-body-lg text-white/70 max-w-prose">
-              Neurodivergent testers find usability issues 3x faster than
-              automated tools alone. Our AI-powered platform captures facial
-              expressions, cursor behaviour, and voiced feedback to surface the
-              friction your analytics miss.
+              Neurodivergent testers surface the UX friction that drives users
+              away and kills conversions. Smart analysis maps it to WCAG, ranks
+              it by impact, and tells your team what to fix first.
             </p>
 
             {/* CTAs */}
@@ -177,7 +208,7 @@ export function HeroSection() {
                 href="/register"
                 className="inline-flex items-center justify-center gap-2 h-12 bg-teal hover:bg-teal/90 text-white font-semibold text-base px-8 py-3 rounded-lg transition-colors"
               >
-                Get Started
+                See your first report
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
@@ -185,6 +216,12 @@ export function HeroSection() {
                 className="inline-flex items-center justify-center h-12 border-2 border-white/30 text-white hover:bg-white/10 font-semibold text-base px-8 py-3 rounded-lg transition-colors"
               >
                 See how it works
+              </Link>
+              <Link
+                href="/compare"
+                className="inline-flex items-center justify-center h-12 text-white/60 hover:text-white font-medium text-base px-4 py-3 transition-colors"
+              >
+                Compare alternatives
               </Link>
             </div>
 
@@ -201,10 +238,6 @@ export function HeroSection() {
               <span className="flex items-center gap-1.5">
                 <CheckCircle className="h-4 w-4" />
                 European Accessibility Act Ready
-              </span>
-              <span className="flex items-center gap-1.5">
-                <CheckCircle className="h-4 w-4" />
-                Trusted by 15+ companies in pilot testing
               </span>
             </div>
           </div>

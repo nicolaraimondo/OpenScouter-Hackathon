@@ -25,28 +25,28 @@ export default function AboutPage() {
               Our Mission
             </h2>
             <p>
-              OpenScouter connects businesses with neurodivergent testers to
-              find the real accessibility issues that automated scanners miss.
-              We believe the people best placed to test digital accessibility
-              are those who experience barriers every day.
+              The web wasn&apos;t built for neurodivergent people. We&apos;re
+              changing that &mdash; by connecting companies with the people best
+              placed to test accessibility: those who experience barriers every
+              day.
             </p>
 
             <h2 className="text-h3 font-heading text-foreground mt-10">
               Why Neurodivergent Testing
             </h2>
             <p>
-              Around 15&ndash;20% of people are neurodivergent&mdash;including
-              those with ADHD, autism, dyslexia, dyspraxia, and other
-              cognitive differences. They navigate the web differently: scanning
-              patterns, attention triggers, sensory overload thresholds and
-              motor interactions all vary in ways no automated rule can capture.
+              Accessibility isn&apos;t just about screen readers. Cognitive
+              accessibility &mdash; how people with ADHD, autism, dyslexia, and
+              other neurodivergent conditions actually use the web &mdash; is
+              the most overlooked area in digital testing. Around 15&ndash;20%
+              of people are neurodivergent. That&apos;s 1 in 5 of your users.
             </p>
             <p>
-              Their lived experience surfaces issues that WCAG checklists alone
-              cannot: confusing navigation flows, overwhelming layouts,
-              unclear language, and interaction patterns that break under
-              real-world use. OpenScouter turns that expertise into structured,
-              actionable reports.
+              Automated tools catch 30&ndash;50% of WCAG issues. Real
+              neurodivergent users catch the rest: confusing navigation,
+              overwhelming layouts, unclear language, and interaction patterns
+              that break under real-world use. Their feedback becomes
+              structured, actionable reports your team can act on.
             </p>
 
             <h2 className="text-h3 font-heading text-foreground mt-10">
@@ -68,8 +68,8 @@ export default function AboutPage() {
                 navigation, errors, and optional facial expression data.
               </li>
               <li>
-                <strong>AI generates reports</strong> &mdash; combining
-                behavioural data with tester feedback into clear,
+                <strong>Smart analysis generates reports</strong> &mdash;
+                combining behavioural data with tester feedback into clear,
                 prioritised accessibility recommendations.
               </li>
             </ul>
@@ -78,9 +78,10 @@ export default function AboutPage() {
               Where We Started
             </h2>
             <p>
-              OpenScouter was built at Imperial College London during the UK AI
-              Agent Hackathon in March 2026. The project is aligned with the
-              UN Sustainable Development Goals:
+              We started building OpenScouter at Imperial College London
+              because the gap between &ldquo;WCAG compliant&rdquo; and
+              &ldquo;actually usable&rdquo; was too wide to ignore. The project
+              is aligned with the UN Sustainable Development Goals:
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>

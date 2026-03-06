@@ -45,10 +45,10 @@ const navGroups: NavGroup[] = [
     label: "Platform",
     items: [
       { label: "User Testing Tool", href: "/platform/user-testing", icon: MonitorSmartphone, description: "Real neurodivergent testers evaluate your site" },
-      { label: "Facial Expression Analysis", href: "/platform/facial-analysis", icon: ScanFace, description: "AI-powered emotion detection during sessions" },
+      { label: "Emotion Detection", href: "/platform/facial-analysis", icon: ScanFace, description: "See frustration, confusion, and delight in real time" },
       { label: "Cursor & Behaviour Tracking", href: "/platform/behaviour-tracking", icon: MousePointerClick, description: "Mouse movements, scroll patterns, rage clicks" },
-      { label: "AI Accessibility Reports", href: "/platform/ai-reports", icon: FileBarChart, description: "WCAG-mapped reports with fix recommendations" },
-      { label: "Neuro Assist Chrome Extension", href: "/platform/neuro-assist", icon: Chrome, description: "Browser extension for live session capture" },
+      { label: "Smart Accessibility Reports", href: "/platform/ai-reports", icon: FileBarChart, description: "WCAG-mapped reports with fix recommendations" },
+      { label: "Latch Chrome Extension", href: "/platform/neuro-assist", icon: Chrome, description: "Free browser extension for live session capture" },
     ],
   },
   {

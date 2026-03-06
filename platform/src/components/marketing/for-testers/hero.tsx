@@ -27,17 +27,19 @@ export function TesterHero() {
           <span className="rainbow-infinity text-base" aria-hidden="true">
             ∞
           </span>
-          Built by and for neurodivergent people
+          Made by a Neurodivergent team
         </div>
 
         <h1 className="text-h1 md:text-hero font-heading text-white">
-          Get Paid to Test Websites — Your Brain Is the Superpower
+          You already know what&apos;s broken on most websites.
+          <br />
+          Now you can get paid to say it.
         </h1>
 
         <p className="mt-4 text-body-lg text-white/70 max-w-prose">
-          You already navigate the web differently. That skill is exactly what
-          companies need — and they&apos;ll pay you for it. Earn money on your
-          own schedule while making the web more accessible for everyone.
+          The web wasn&apos;t designed for how your brain works. But your
+          feedback can change that. Pick up paid tests when it suits you — no
+          schedules, no screening, no minimum hours.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-4">
@@ -64,7 +66,7 @@ export function TesterHero() {
           </span>
           <span className="flex items-center gap-1.5">
             <Clock className="h-4 w-4" />
-            5-minute signup
+            No screening. No qualifications. Start when you&apos;re ready.
           </span>
         </div>
       </div>

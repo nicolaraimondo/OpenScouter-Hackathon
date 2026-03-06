@@ -3,10 +3,10 @@ import { OpenScouterIcon } from "./logo";
 
 const platformLinks = [
   { label: "User Testing Tool", href: "/platform/user-testing" },
-  { label: "Facial Expression Analysis", href: "/platform/facial-analysis" },
+  { label: "Emotion Detection", href: "/platform/facial-analysis" },
   { label: "Behaviour Tracking", href: "/platform/behaviour-tracking" },
-  { label: "AI Reports", href: "/platform/ai-reports" },
-  { label: "Neuro Assist Extension", href: "/platform/neuro-assist" },
+  { label: "Smart Reports", href: "/platform/ai-reports" },
+  { label: "Latch Extension", href: "/platform/neuro-assist" },
 ];
 
 const resourceLinks = [
@@ -84,7 +84,7 @@ export function Footer() {
               </span>
             </div>
             <p className="text-sm text-white/70 leading-relaxed mb-3">
-              Accessibility testing powered by neurodivergent experts
+              Accessibility testing by the people who experience it
             </p>
             <p className="text-xs text-white/60">
               Built at Imperial College London

@@ -5,30 +5,30 @@ import { useInView } from "@/hooks/use-in-view";
 const steps = [
   {
     number: "1",
-    title: "Sign Up & Connect Telegram",
+    title: "Create your profile",
     description:
-      "Create your account, tell us about your neurodivergent profile, and connect Telegram to receive job offers.",
+      "Tell us about your browsing setup and what conditions you identify with. Takes about 2 minutes.",
     illustration: SignUpIllustration,
   },
   {
     number: "2",
-    title: "Accept a Job",
+    title: "Get matched with tests",
     description:
-      "We'll send matching jobs to your Telegram. Accept the ones that interest you — there's no obligation.",
+      "We\u2019ll send matching jobs to your Telegram. Accept the ones that interest you. No obligation.",
     illustration: NotificationIllustration,
   },
   {
     number: "3",
-    title: "Test with Our Extension",
+    title: "Test with the Latch extension",
     description:
-      "Install the Neuro Assist Chrome extension. It watches how you interact — where you click, how you scroll, and optionally your facial reactions. You can pause anytime. Your face is never shown to clients — AI processes it into anonymous patterns.",
+      "It tracks where you click and scroll \u2014 nothing hidden, nothing surprising. Facial tracking is optional and your face is never shown to anyone. Pause anytime.",
     illustration: BrowserIllustration,
   },
   {
     number: "4",
-    title: "Get Paid",
+    title: "Get paid",
     description:
-      "Complete the session, leave feedback, and get paid directly to your bank account via Stripe.",
+      "Done? Money hits your bank via Stripe. Most testers see payment within a few days.",
     illustration: PaymentIllustration,
   },
 ];

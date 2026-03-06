@@ -6,16 +6,19 @@ const stats = [
   {
     value: "15–20%",
     description: "of the global population is neurodivergent",
+    bridge: "If your product doesn\u2019t work for them, it doesn\u2019t work for 1 in 5 customers.",
     source: "Nancy Doyle, British Medical Bulletin, 2020",
   },
   {
     value: "71%",
     description: "of users with access needs leave sites they find hard to use",
+    bridge: "That\u2019s your customers leaving.",
     source: "ClickAway Pound Survey",
   },
   {
     value: "97%",
     description: "of the top 1M websites have accessibility errors",
+    bridge: "Yours is probably one of them.",
     source: "WebAIM Million 2024",
   },
 ];
@@ -43,6 +46,7 @@ export function StatsRow() {
               {stat.value}
             </p>
             <p className="mt-3 text-base text-white/80">{stat.description}</p>
+            <p className="mt-2 text-sm text-teal/80 font-medium">{stat.bridge}</p>
             <p className="mt-1 text-xs text-white/30 italic">{stat.source}</p>
           </div>
         ))}

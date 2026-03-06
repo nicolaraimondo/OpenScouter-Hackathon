@@ -101,7 +101,9 @@ export default function RegisterPage() {
               Join OpenScouter
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Create your account
+              {role === "tester"
+                ? "You already notice what\u2019s broken on the web. Now you can get paid for it."
+                : "Your first neurodivergent test report in 48 hours. No procurement cycle, no contracts."}
             </p>
           </div>
         </div>

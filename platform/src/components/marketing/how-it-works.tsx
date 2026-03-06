@@ -6,28 +6,28 @@ import { Upload, Users, Brain, FileCheck } from "lucide-react";
 const steps = [
   {
     icon: Upload,
-    title: "Upload Your Test Brief",
+    title: "Tell us what to test",
     description:
-      "Tell us what to test \u2014 your site URL, user journeys, and specific flows. We create structured task instructions for our testers.",
+      "Upload your URL and describe the user journeys you care about. No 6-week procurement cycle \u2014 most teams start testing within 48 hours.",
   },
   {
     icon: Users,
-    title: "Neurodivergent Testers Evaluate",
+    title: "Real neurodivergent testers evaluate",
     description:
-      "Our trained panel of neurodivergent testers works through your site while our platform captures facial expressions, cursor behaviour, and voiced feedback in real time.",
+      "Not general users who click around \u2014 people who experience accessibility barriers every day. Matched to your product and user journeys.",
     hasInfinityBadge: true,
   },
   {
     icon: Brain,
-    title: "AI Analyses & Maps to WCAG",
+    title: "Smart analysis maps to WCAG",
     description:
-      "Three data streams are synthesised by AI. Issues are automatically tagged to WCAG 2.2 criteria, ranked by severity, and matched with fix recommendations.",
+      "Every issue is automatically tagged to WCAG 2.2 criteria and ranked by severity. You\u2019ll know what to fix first and why it matters.",
   },
   {
     icon: FileCheck,
-    title: "Receive Your Accessibility Report",
+    title: "Get a report your team can act on",
     description:
-      "A professional report with executive summary, prioritised issues, WCAG compliance gaps, video evidence timestamps, and actionable next steps.",
+      "Executive summary, prioritised issues, video evidence, and fix recommendations \u2014 not a 90-page PDF that sits in a drawer.",
   },
 ];
 
@@ -44,7 +44,7 @@ export function HowItWorks() {
         {/* Heading */}
         <div className="text-center max-w-prose mx-auto mb-16">
           <h2 className="text-h2 md:text-h1 font-heading text-foreground">
-            From Setup to Insights in 48 Hours
+            Here&apos;s what changes when you stop guessing
           </h2>
         </div>
 

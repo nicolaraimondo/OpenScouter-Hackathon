@@ -5,21 +5,21 @@ import { ScanLine, Zap, Globe } from "lucide-react";
 
 const evidenceCards = [
   {
-    title: "Heightened Pattern Recognition",
+    title: "They catch what your team can\u2019t",
     icon: ScanLine,
-    body: "Research published in Psychology Today documents that autistic individuals process more information at rest and demonstrate measurable strengths in attention, memory, and pattern detection. They notice inconsistencies and friction points that neurotypical users subconsciously work around.",
+    body: "Neurodivergent individuals demonstrate measurable strengths in pattern detection and attention to inconsistency. They notice friction points that neurotypical users subconsciously work around.",
     source: "Psychology Today, Feb 2025",
   },
   {
-    title: "Sensitivity as Strength",
+    title: "Sensitivity as a testing advantage",
     icon: Zap,
-    body: "Like canaries whose intense air metabolism made them sensitive to danger, neurodivergent individuals\u2019 intense cognitive processing makes them sensitive to poor UX. What causes mild friction for a typical user causes a total breakdown for a neurodivergent tester \u2014 revealing problems before they reach your mainstream audience.",
+    body: "What causes mild friction for a typical user causes a total breakdown for a neurodivergent tester. They reveal problems before they reach your mainstream audience.",
     source: "British Psychological Society, Jan 2025",
   },
   {
-    title: "The Curb-Cut Effect in Digital",
+    title: "Fix it for them, fix it for everyone",
     icon: Globe,
-    body: "Just as wheelchair ramps benefit parents with pushchairs and delivery workers, fixing UX issues flagged by neurodivergent testers improves the experience for ALL users. Research consistently shows that designs optimised for cognitive accessibility outperform on conversion, engagement, and satisfaction metrics across the board.",
+    body: "Designs optimised for cognitive accessibility consistently outperform on conversion, engagement, and satisfaction for all users. The curb-cut effect applies to digital too.",
     source: "W3C Cognitive Accessibility Guidelines",
   },
 ];

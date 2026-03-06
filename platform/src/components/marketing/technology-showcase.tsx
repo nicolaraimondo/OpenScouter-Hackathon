@@ -164,24 +164,24 @@ function AudioVisual() {
 const cards = [
   {
     title: "Facial Expression Analysis",
-    headline: "Real-Time Emotion Detection",
-    body: "Our DeepFace-powered facial expression engine tracks 7 core emotions \u2014 joy, frustration, surprise, confusion, anger, sadness, and neutral \u2014 frame by frame during testing sessions. See exactly when and where users experience confusion or delight.",
-    techPill: "Powered by DeepFace AI \u00B7 94% accuracy \u00B7 7 emotion classifications",
+    headline: "See confusion before users report it",
+    body: "Users won\u2019t tell you they\u2019re confused \u2014 their face will. After every session, you\u2019ll see exactly which moments caused frustration, confusion, or delight.",
+    techPill: "Emotion detection \u00B7 94% accuracy \u00B7 7 emotion classifications",
     bottomLabel: "Captures: Frustration spikes, confusion moments, delight signals",
     Visual: FaceVisual,
   },
   {
     title: "Cursor & Behaviour Tracking",
-    headline: "Behavioural Intelligence",
-    body: "Track mouse movements, scroll patterns, rage clicks, hesitation zones, and tab-away events. Our AI correlates behaviour patterns with task difficulty to identify exactly where users get stuck \u2014 even when they don\u2019t say a word.",
+    headline: "Find where users get stuck silently",
+    body: "Rage clicks, hesitation zones, and scroll abandonment reveal what surveys never capture. You\u2019ll see where users get stuck \u2014 even when they don\u2019t say a word.",
     techPill: "Mouse tracking \u00B7 Scroll depth \u00B7 Rage click detection \u00B7 Hesitation mapping",
     bottomLabel: "Captures: Navigation confusion, form abandonment, attention patterns",
     Visual: CursorVisual,
   },
   {
     title: "Voiced Feedback & Transcription",
-    headline: "What Users Actually Say",
-    body: "Session audio is automatically transcribed and analysed for sentiment. Our AI identifies pain points, compliments, and confusion from natural speech \u2014 then cross-references with facial and behavioural data for the complete picture.",
+    headline: "Hear what users actually say",
+    body: "What users say out loud while testing is gold. Every session is transcribed and tagged to specific WCAG criteria \u2014 so you know what to fix first.",
     techPill: "Auto-transcription \u00B7 Sentiment analysis \u00B7 WCAG auto-tagging",
     bottomLabel: "Captures: Verbal frustration, think-aloud insights, accessibility barriers",
     Visual: AudioVisual,
@@ -197,12 +197,12 @@ export function TechnologyShowcase() {
         {/* Heading */}
         <div className="text-center max-w-prose mx-auto mb-16">
           <h2 className="text-h2 md:text-h1 font-heading text-foreground">
-            Three Data Streams. One Complete Picture.
+            See what your users actually experience — not just what they tell you
           </h2>
           <p className="mt-4 text-body text-medium-grey">
-            Traditional testing tools give you what users say. OpenScouter
-            captures what they feel, how they move, and where they struggle —
-            powered by AI.
+            Traditional testing gives you what users say. Three data streams
+            captured during every session reveal what they feel, how they move,
+            and where they struggle.
           </p>
         </div>
 
@@ -259,12 +259,13 @@ export function TechnologyShowcase() {
 
           <div className="inline-block p-6 bg-deep-navy rounded-xl text-white max-w-lg">
             <p className="text-lg font-semibold font-heading mb-2">
-              → AI Accessibility Report
+              → Automated Accessibility Report
             </p>
             <p className="text-sm text-white/70">
-              All three streams are synthesised by our AI into a single,
-              actionable WCAG-mapped report — complete with severity rankings,
-              fix recommendations, and video timestamps.
+              After every session, you&apos;ll get a prioritised list of
+              what&apos;s actually blocking people — not a generic WCAG
+              checklist. Severity-ranked, with fix recommendations and video
+              timestamps.
             </p>
             <div className="mt-4">
               <Link

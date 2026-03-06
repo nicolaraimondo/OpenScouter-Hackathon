@@ -14,33 +14,33 @@ const benefits = [
     icon: PoundSterling,
     title: "Fair Pay",
     description:
-      "Earn £25 per completed test session. Payments processed weekly via Stripe directly to your bank account.",
+      "£25 per completed test. Paid weekly via Stripe, straight to your bank. No invoicing, no chasing.",
   },
   {
     icon: Clock,
     title: "Flexible Hours",
     description:
-      "Test on your own schedule. Pick up jobs when they suit you — no minimum commitment, no fixed hours.",
+      "Test when you have the bandwidth. No schedules, no minimum hours. Pick up jobs that suit you.",
   },
   {
     icon: Brain,
     title: "Your Expertise Matters",
     description:
-      "Your neurodivergent perspective is the product. Companies pay for your unique way of experiencing the web.",
+      "You notice what most people miss on websites. That\u2019s not a bug \u2014 it\u2019s exactly what companies need. Your perspective is the product.",
   },
   {
     icon: Shield,
     title: "Safe & Private",
     description:
-      "Clients see your feedback, not your identity. All session data is encrypted and you can delete your account at any time.",
+      "Clients see your feedback, never your identity. Your data is encrypted. Delete your account whenever you want.",
   },
 ];
 
 const communityBenefit = {
   icon: Users,
-  title: "Join a Growing Community",
+  title: "See what you changed",
   description:
-    "Be part of a network of neurodivergent testers who are reshaping how the web gets built. Your work directly improves digital accessibility for millions.",
+    "After each test, we\u2019ll show you what the company fixed based on your feedback. Your work directly changes how products get built.",
 };
 
 export function TesterBenefits() {

@@ -36,11 +36,14 @@ export default function LandingPage() {
       <section id="pricing" className="px-6 py-section md:px-12 bg-deep-navy">
         <div className="max-w-content mx-auto">
           <h2 className="text-h2 md:text-h1 font-heading text-white text-center mb-4">
-            Simple, transparent pricing
+            You&apos;ve seen the £38K enterprise quotes
           </h2>
-          <p className="text-center text-white/70 mb-12 max-w-xl mx-auto">
-            Choose the plan that fits your accessibility testing needs. All
-            plans include real neurodivergent testers and AI-powered analysis.
+          <p className="text-center text-white/70 mb-4 max-w-2xl mx-auto">
+            You&apos;ve been told to &ldquo;talk to sales&rdquo; before seeing a number.
+            Here&apos;s what testing with real neurodivergent users actually costs.
+          </p>
+          <p className="text-center text-white/40 text-sm mb-12 max-w-xl mx-auto">
+            No contracts. Cancel anytime. Your first report in 48 hours.
           </p>
 
           <div className="grid grid-cols-1 gap-card-gap md:grid-cols-3">
@@ -80,7 +83,7 @@ export default function LandingPage() {
               </CardContent>
               <CardFooter>
                 <Link href="/register" className={buttonVariants({ variant: "outline", className: "w-full" })}>
-                  Get started
+                  Start with 5 tests
                 </Link>
               </CardFooter>
             </Card>
@@ -125,7 +128,7 @@ export default function LandingPage() {
               </CardContent>
               <CardFooter>
                 <Link href="/register" className={buttonVariants({ className: "w-full gap-2" })}>
-                  Get started
+                  Start with 12 tests
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </CardFooter>

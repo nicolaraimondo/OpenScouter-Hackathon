@@ -141,9 +141,9 @@ const FEATURES: Record<string, FeatureData> = {
       Loopanel: "none",
     },
   },
-  "AI-Powered Insights": {
+  "Smart Automated Insights": {
     tooltip:
-      "Machine learning analysis that automatically identifies accessibility barriers and generates actionable recommendations from test data",
+      "Automated analysis that identifies accessibility barriers and generates actionable recommendations from test data",
     scores: {
       OpenScouter: "full",
       Fable: "partial",
@@ -252,7 +252,7 @@ const CATEGORIES: Record<string, string[]> = {
   ],
   "Data & Intelligence": [
     "Real-Time Behavioural Data",
-    "AI-Powered Insights",
+    "Smart Automated Insights",
     "Personalisation Engine",
   ],
   "Testing Capabilities": [
@@ -358,16 +358,17 @@ export default function ComparePage() {
             variant="outline"
             className="text-teal border-teal/30 text-xs mb-6"
           >
-            THE NEURODIVERGENT TESTING PLATFORM
+            HONEST COMPARISON
           </Badge>
           <h1 className="text-h1 md:text-hero font-heading text-white max-w-3xl mx-auto">
-            Compare{" "}
-            <span className="text-teal">Us</span>
+            You&apos;ve tried the alternatives.{" "}
+            <span className="text-teal">Here&apos;s how they compare.</span>
           </h1>
           <p className="mt-6 text-body-lg text-white/60 max-w-xl mx-auto">
-            The only platform purpose-built for neurodivergent user testing —
-            combining a two-sided marketplace, a free Chrome extension, and
-            AI-powered insights.
+            Automated scanners catch 30–50% of issues. General user panels
+            don&apos;t test for cognitive accessibility. Consultancies charge
+            £15K+ for a PDF. Here&apos;s what testing with real neurodivergent
+            users looks like instead.
           </p>
           <div className="mt-8">
             <a href="#comparison">
@@ -505,11 +506,11 @@ export default function ComparePage() {
         <div className="max-w-content mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-h2 md:text-h1 font-heading text-foreground mb-3">
-              Competitor Breakdown
+              Why teams switch to OpenScouter
             </h2>
             <p className="text-body text-medium-grey max-w-xl mx-auto">
-              A detailed look at why OpenScouter is the stronger choice for
-              neurodivergent user testing compared to each alternative.
+              Each alternative has strengths. Here&apos;s where they fall short
+              on neurodivergent accessibility testing.
             </p>
           </div>
 
@@ -610,8 +611,8 @@ export default function ComparePage() {
             Ready to test with real neurodivergent users?
           </h2>
           <p className="text-body text-white/60 max-w-lg mx-auto mb-8">
-            Join the only platform built from the ground up for neurodivergent
-            accessibility testing.
+            Your first report in 48 hours. No enterprise sales cycle, no
+            six-figure contract.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/register">

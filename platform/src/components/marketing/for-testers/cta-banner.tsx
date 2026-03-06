@@ -6,9 +6,9 @@ import { ArrowRight } from "lucide-react";
 import { useInView } from "@/hooks/use-in-view";
 
 const nextSteps = [
-  { number: "1", label: "Create account", time: "2 min" },
+  { number: "1", label: "Set up your profile", time: "2 min" },
   { number: "2", label: "Connect Telegram", time: "1 min" },
-  { number: "3", label: "Get your first job offer" },
+  { number: "3", label: "Get matched with your first test" },
 ];
 
 export function TesterCtaBanner() {
@@ -36,10 +36,11 @@ export function TesterCtaBanner() {
         }`}
       >
         <h2 className="text-h2 font-heading text-white mb-4">
-          Ready to start testing?
+          Want to try it?
         </h2>
         <p className="text-white/60 mb-8 max-w-xl mx-auto">
-          Sign up, connect Telegram, and start earning. It&apos;s that simple.
+          Set up takes 2 minutes. Your first job offer usually arrives within a
+          few days. No commitment, no minimum hours.
         </p>
 
         {/* What happens next micro-timeline */}
@@ -67,7 +68,7 @@ export function TesterCtaBanner() {
             size="lg"
             className="bg-teal hover:bg-teal/90 text-white gap-2"
           >
-            Join as a Tester
+            Create your profile
             <ArrowRight className="h-4 w-4" />
           </Button>
         </Link>
