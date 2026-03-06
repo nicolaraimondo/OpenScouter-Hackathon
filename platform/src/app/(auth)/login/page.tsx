@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { OpenScouterIcon } from "@/components/marketing/logo";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -29,6 +30,7 @@ export default function LoginPage() {
 
     if (error) {
       setError(error.message);
+      setTimeout(() => errorRef.current?.focus(), 0);
       setLoading(false);
       return;
     }
@@ -67,6 +69,7 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
+              aria-describedby={error ? "login-error" : undefined}
             />
           </div>
 
@@ -87,6 +90,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
+              aria-describedby={error ? "login-error" : undefined}
             />
           </div>
 
@@ -101,12 +105,12 @@ export default function LoginPage() {
           </label>
 
           {error && (
-            <div className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
+            <div id="login-error" ref={errorRef} tabIndex={-1} className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
               {error}
             </div>
           )}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>

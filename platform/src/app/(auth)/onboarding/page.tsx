@@ -357,20 +357,20 @@ export default function OnboardingPage() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs uppercase tracking-wider text-muted-foreground">Journey Title</label>
-                      <Input placeholder="e.g. Checkout flow" value={journey.title} onChange={(e) => updateJourney(idx, "title", e.target.value)} required />
+                      <label htmlFor={`journey-${idx}-title`} className="text-xs uppercase tracking-wider text-muted-foreground">Journey Title</label>
+                      <Input id={`journey-${idx}-title`} placeholder="e.g. Checkout flow" value={journey.title} onChange={(e) => updateJourney(idx, "title", e.target.value)} required />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs uppercase tracking-wider text-muted-foreground">Starting URL</label>
-                      <Input type="url" placeholder="https://yoursite.com/checkout" value={journey.url} onChange={(e) => updateJourney(idx, "url", e.target.value)} required />
+                      <label htmlFor={`journey-${idx}-url`} className="text-xs uppercase tracking-wider text-muted-foreground">Starting URL</label>
+                      <Input id={`journey-${idx}-url`} type="url" placeholder="https://yoursite.com/checkout" value={journey.url} onChange={(e) => updateJourney(idx, "url", e.target.value)} required />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs uppercase tracking-wider text-muted-foreground">Step-by-step Instructions</label>
-                      <Textarea placeholder={"1. Go to the homepage\n2. Add an item to cart\n3. Proceed to checkout"} value={journey.steps.join("\n")} onChange={(e) => updateJourney(idx, "steps", parseSteps(e.target.value))} rows={4} />
+                      <label htmlFor={`journey-${idx}-steps`} className="text-xs uppercase tracking-wider text-muted-foreground">Step-by-step Instructions</label>
+                      <Textarea id={`journey-${idx}-steps`} placeholder={"1. Go to the homepage\n2. Add an item to cart\n3. Proceed to checkout"} value={journey.steps.join("\n")} onChange={(e) => updateJourney(idx, "steps", parseSteps(e.target.value))} rows={4} />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs uppercase tracking-wider text-muted-foreground">Success Criteria</label>
-                      <Textarea placeholder="User completes purchase without confusion" value={journey.successCriteria} onChange={(e) => updateJourney(idx, "successCriteria", e.target.value)} rows={2} />
+                      <label htmlFor={`journey-${idx}-criteria`} className="text-xs uppercase tracking-wider text-muted-foreground">Success Criteria</label>
+                      <Textarea id={`journey-${idx}-criteria`} placeholder="User completes purchase without confusion" value={journey.successCriteria} onChange={(e) => updateJourney(idx, "successCriteria", e.target.value)} rows={2} />
                     </div>
                   </CardContent>
                 </Card>
@@ -410,17 +410,22 @@ export default function OnboardingPage() {
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">Profile {completionPct}% complete</span>
           </div>
-          <div className="h-3 w-full bg-border rounded-full overflow-hidden">
+          <div className="h-3 w-full bg-border rounded-full overflow-hidden" role="progressbar" aria-valuenow={completionPct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completion">
             <div className="h-full bg-primary transition-all duration-300 rounded-full" style={{ width: `${completionPct}%` }} />
           </div>
         </div>
 
         {/* Tab navigation */}
-        <div className="flex gap-1 bg-muted/50 p-1 rounded-lg overflow-x-auto">
+        <div className="flex gap-1 bg-muted/50 p-1 rounded-lg overflow-x-auto" role="tablist" aria-label="Onboarding sections">
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              id={`tab-${tab.id}`}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
               className={`shrink-0 flex-1 min-w-[5rem] py-2 text-sm font-medium rounded-md transition-colors ${
                 activeTab === tab.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
@@ -433,7 +438,7 @@ export default function OnboardingPage() {
 
         {/* Tab 1: About You */}
         {activeTab === "about" && (
-          <div className="space-y-4">
+          <div className="space-y-4" role="tabpanel" id="panel-about" aria-labelledby="tab-about">
             <div className="space-y-2">
               <label htmlFor="displayName" className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
               <Input id="displayName" placeholder="How you want to appear to clients" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
@@ -454,6 +459,7 @@ export default function OnboardingPage() {
                   <button
                     key={device}
                     type="button"
+                    aria-pressed={devices.includes(device)}
                     onClick={() => toggleDevice(device)}
                     className={`px-3 py-2 text-sm text-left rounded-lg border transition-colors ${
                       devices.includes(device) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
@@ -551,7 +557,7 @@ export default function OnboardingPage() {
 
         {/* Tab 2: Your Brain */}
         {activeTab === "brain" && (
-          <div className="space-y-4">
+          <div className="space-y-4" role="tabpanel" id="panel-brain" aria-labelledby="tab-brain">
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Select all that apply (no verification required)</p>
               <div className="grid grid-cols-2 gap-2">
@@ -559,6 +565,7 @@ export default function OnboardingPage() {
                   <button
                     key={option.id}
                     type="button"
+                    aria-pressed={selectedNdCards.includes(option.id)}
                     onClick={() => toggleNdCard(option.id)}
                     className={`px-3 py-2.5 text-left rounded-lg border transition-colors ${
                       selectedNdCards.includes(option.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
@@ -583,6 +590,7 @@ export default function OnboardingPage() {
                   <button
                     key={status}
                     type="button"
+                    aria-pressed={diagnosticStatus === status}
                     onClick={() => setDiagnosticStatus(diagnosticStatus === status ? "" : status)}
                     className={`w-full px-3 py-2 text-sm text-left rounded-lg border transition-colors ${
                       diagnosticStatus === status ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
@@ -598,7 +606,7 @@ export default function OnboardingPage() {
 
         {/* Tab 3: Your Preferences */}
         {activeTab === "preferences" && (
-          <div className="space-y-5">
+          <div className="space-y-5" role="tabpanel" id="panel-preferences" aria-labelledby="tab-preferences">
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -606,6 +614,7 @@ export default function OnboardingPage() {
                   <button
                     key={size}
                     type="button"
+                    aria-pressed={fontSizePref === size}
                     onClick={() => setFontSizePref(size)}
                     className={`py-2 text-sm rounded-lg border transition-colors ${
                       fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
@@ -623,7 +632,7 @@ export default function OnboardingPage() {
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Colour Theme</p>
               <div className="flex gap-2">
                 {THEME_OPTIONS.map((theme) => (
-                  <button key={theme} type="button" onClick={() => setThemePref(theme)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${themePref === theme ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
+                  <button key={theme} type="button" aria-pressed={themePref === theme} onClick={() => setThemePref(theme)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${themePref === theme ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
                     {theme}
                   </button>
                 ))}

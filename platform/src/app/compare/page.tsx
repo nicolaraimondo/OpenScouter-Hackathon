@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -305,17 +305,24 @@ function ScoreIcon({ score }: { score: Score }) {
 
 function FeatureTooltip({ text }: { text: string }) {
   const [show, setShow] = useState(false);
+  const tooltipId = useId();
 
   return (
     <span
       className="relative inline-flex items-center ml-1.5 cursor-help"
+      tabIndex={0}
+      role="button"
+      aria-label="More information"
+      aria-describedby={show ? tooltipId : undefined}
       onMouseEnter={() => setShow(true)}
       onMouseLeave={() => setShow(false)}
+      onFocus={() => setShow(true)}
+      onBlur={() => setShow(false)}
       onTouchStart={() => setShow(!show)}
     >
-      <Info className="h-3.5 w-3.5 text-medium-grey/50 hover:text-teal transition-colors" />
+      <Info className="h-3.5 w-3.5 text-medium-grey/50 hover:text-teal transition-colors" aria-hidden="true" />
       {show && (
-        <span className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-deep-navy text-white/80 px-3 py-2.5 rounded-lg text-xs leading-relaxed w-60 z-50 shadow-lg pointer-events-none border border-white/10">
+        <span id={tooltipId} role="tooltip" className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-deep-navy text-white/80 px-3 py-2.5 rounded-lg text-xs leading-relaxed w-60 z-50 shadow-lg pointer-events-none border border-white/10">
           {text}
           <span className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-deep-navy" />
         </span>
@@ -330,7 +337,7 @@ export default function ComparePage() {
   const [expandedComp, setExpandedComp] = useState<number | null>(null);
 
   return (
-    <div className="min-h-screen bg-background">
+    <main id="main-content" className="min-h-screen bg-background">
       <Navigation />
 
       {/* HERO */}
@@ -419,7 +426,7 @@ export default function ComparePage() {
                   {s.full}
                   <span
                     className={`text-sm font-normal ${
-                      isUs ? "text-white/50" : "text-medium-grey/50"
+                      isUs ? "text-white/60" : "text-medium-grey/50"
                     }`}
                   >
                     /{s.total}
@@ -427,7 +434,7 @@ export default function ComparePage() {
                 </p>
                 <p
                   className={`text-[10px] mt-1 ${
-                    isUs ? "text-white/50" : "text-medium-grey/50"
+                    isUs ? "text-white/60" : "text-medium-grey/50"
                   }`}
                 >
                   features matched
@@ -463,11 +470,12 @@ export default function ComparePage() {
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b-2 border-light-grey">
-                  <th className="text-left py-4 px-5 text-[11px] font-semibold text-medium-grey uppercase tracking-widest min-w-[200px]">
+                  <th scope="col" className="text-left py-4 px-5 text-[11px] font-semibold text-medium-grey uppercase tracking-widest min-w-[200px]">
                     Feature
                   </th>
                   {ALL_NAMES.map((name) => (
                     <th
+                      scope="col"
                       key={name}
                       className={`py-4 px-3 text-center text-sm font-bold ${
                         name === "OpenScouter"
@@ -638,7 +646,7 @@ export default function ComparePage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   );
 }
 
@@ -655,22 +663,23 @@ function CategoryRows({
     <>
       {/* Category header row */}
       <tr>
-        <td
+        <th
+          scope="colgroup"
           colSpan={7}
-          className="py-3 px-5 text-[11px] font-bold text-teal uppercase tracking-widest bg-off-white border-t border-light-grey"
+          className="py-3 px-5 text-[11px] font-bold text-teal uppercase tracking-widest bg-off-white border-t border-light-grey text-left"
         >
           {catName}
-        </td>
+        </th>
       </tr>
       {/* Feature rows */}
       {featureNames.map((fname) => (
         <tr key={fname} className="border-b border-light-grey/50">
-          <td className="py-3 px-5 text-sm font-medium text-foreground whitespace-nowrap">
+          <th scope="row" className="py-3 px-5 text-sm font-medium text-foreground whitespace-nowrap">
             <span className="flex items-center">
               {fname}
               <FeatureTooltip text={FEATURES[fname].tooltip} />
             </span>
-          </td>
+          </th>
           {ALL_NAMES.map((name) => (
             <td
               key={name}

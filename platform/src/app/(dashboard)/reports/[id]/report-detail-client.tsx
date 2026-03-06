@@ -85,13 +85,15 @@ export function SentimentTimeline({
               <div
                 key={i}
                 className="group relative flex-1"
-                title={`${bucket.timestamp_bucket}: ${bucket.dominant_emotion} (${Math.round(bucket.intensity * 100)}%)`}
+                role="img"
+                aria-label={`${bucket.timestamp_bucket}: ${bucket.dominant_emotion} at ${Math.round(bucket.intensity * 100)}% intensity`}
               >
                 <div
                   className={`${colour} rounded-sm w-full transition-all`}
                   style={{ height: `${height}%` }}
+                  aria-hidden="true"
                 />
-                <div className="absolute -top-8 left-1/2 -translate-x-1/2 hidden group-hover:block bg-popover text-popover-foreground text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap border z-10">
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 hidden group-hover:block bg-popover text-popover-foreground text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap border z-10" aria-hidden="true">
                   {bucket.timestamp_bucket}: {bucket.dominant_emotion}
                 </div>
               </div>
@@ -137,6 +139,7 @@ function DualToneSection({
       <div className="flex items-center gap-1 mb-1">
         <button
           onClick={() => setView("plain")}
+          aria-pressed={view === "plain"}
           className={`text-[11px] px-2 py-0.5 rounded-full transition-colors ${
             view === "plain"
               ? "bg-primary/15 text-primary font-medium"
@@ -147,6 +150,7 @@ function DualToneSection({
         </button>
         <button
           onClick={() => setView("technical")}
+          aria-pressed={view === "technical"}
           className={`text-[11px] px-2 py-0.5 rounded-full transition-colors ${
             view === "technical"
               ? "bg-primary/15 text-primary font-medium"
@@ -190,7 +194,7 @@ export function InsightWithAction({
               {insight.severity}
             </Badge>
             {insight.confidence && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${CONFIDENCE_STYLES[insight.confidence] || ""}`}>
+              <span className={`text-xs px-1.5 py-0.5 rounded border font-medium ${CONFIDENCE_STYLES[insight.confidence] || ""}`}>
                 {insight.confidence} confidence
               </span>
             )}
@@ -220,7 +224,7 @@ export function InsightWithAction({
         </div>
 
         {/* Action tracker buttons */}
-        <div className="flex items-center gap-1 shrink-0 pt-1">
+        <div className="flex items-center gap-1 shrink-0 pt-1" role="group" aria-label="Issue status">
           {(Object.keys(STATUS_CONFIG) as ActionStatus[]).map((s) => {
             const cfg = STATUS_CONFIG[s];
             const isActive = status === s;
@@ -233,6 +237,7 @@ export function InsightWithAction({
                   isActive ? "" : "opacity-50"
                 }`}
                 onClick={() => setStatus(s)}
+                aria-pressed={isActive}
               >
                 {cfg.label}
               </Button>

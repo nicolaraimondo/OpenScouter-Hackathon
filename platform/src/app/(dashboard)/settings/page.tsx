@@ -135,12 +135,12 @@ export default function SettingsPage() {
           <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Full Name</label>
-              <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              <label htmlFor="client-full-name" className="text-xs uppercase tracking-wider text-muted-foreground">Full Name</label>
+              <Input id="client-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
-              <Input value={profile?.email ?? ""} disabled />
+              <label htmlFor="client-email" className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <Input id="client-email" value={profile?.email ?? ""} disabled />
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs uppercase tracking-wider text-muted-foreground">Role</span>
@@ -189,16 +189,16 @@ export default function SettingsPage() {
         <Card>
           <CardContent className="space-y-4 pt-6">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
-              <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="How you appear to clients" />
+              <label htmlFor="tester-display-name" className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
+              <Input id="tester-display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="How you appear to clients" />
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
-              <Input value={profile?.email ?? ""} disabled />
+              <label htmlFor="tester-email" className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <Input id="tester-email" value={profile?.email ?? ""} disabled />
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Country</label>
-              <Select value={country} onChange={(e) => setCountry(e.target.value)}>
+              <label htmlFor="tester-country" className="text-xs uppercase tracking-wider text-muted-foreground">Country</label>
+              <Select id="tester-country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 <option value="">Select country</option>
                 {COUNTRY_LIST.map((c) => <option key={c} value={c}>{c}</option>)}
               </Select>
@@ -322,8 +322,8 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Self-description (optional)</label>
-              <Textarea value={selfDescription} onChange={(e) => setSelfDescription(e.target.value.slice(0, 300))} rows={3} placeholder="How you experience the web..." />
+              <label htmlFor="tester-self-description" className="text-xs uppercase tracking-wider text-muted-foreground">Self-description (optional)</label>
+              <Textarea id="tester-self-description" value={selfDescription} onChange={(e) => setSelfDescription(e.target.value.slice(0, 300))} rows={3} placeholder="How you experience the web..." />
               <p className="text-xs text-muted-foreground text-right">{selfDescription.length}/300</p>
             </div>
             <div className="space-y-2">

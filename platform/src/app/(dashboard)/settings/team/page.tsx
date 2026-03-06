@@ -73,10 +73,11 @@ export default function TeamPage() {
           <CardContent>
             <form onSubmit={handleInvite} className="flex items-end gap-4">
               <div className="flex-1 space-y-2">
-                <label className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="invite-email" className="text-xs uppercase tracking-wider text-muted-foreground">
                   Email address
                 </label>
                 <Input
+                  id="invite-email"
                   type="email"
                   placeholder="colleague@company.com"
                   value={inviteEmail}
@@ -85,10 +86,11 @@ export default function TeamPage() {
                 />
               </div>
               <div className="w-40 space-y-2">
-                <label className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="invite-role" className="text-xs uppercase tracking-wider text-muted-foreground">
                   Role
                 </label>
                 <select
+                  id="invite-role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as OrgMemberRole)}
                   className="flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

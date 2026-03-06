@@ -11,11 +11,11 @@ export default function LiveSessionPage({ params }: LiveSessionPageProps) {
   const sessionId = params.id;
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <main id="main-content" className="flex min-h-screen bg-background">
       {/* Left panel — instructions */}
       <div className="flex flex-1 items-center justify-center px-4">
         <div className="w-full max-w-md text-center space-y-6">
-          <Chrome className="h-12 w-12 text-primary mx-auto" />
+          <Chrome className="h-12 w-12 text-primary mx-auto" aria-hidden="true" />
           <h1 className="text-lg font-semibold">Use the Chrome Extension</h1>
           <p className="text-sm text-muted-foreground">
             Testing is carried out through the Latch Chrome extension. Accept a
@@ -36,6 +36,6 @@ export default function LiveSessionPage({ params }: LiveSessionPageProps) {
       <div className="w-80 border-l border-border flex flex-col">
         <RealtimeNotes sessionId={sessionId} />
       </div>
-    </div>
+    </main>
   );
 }

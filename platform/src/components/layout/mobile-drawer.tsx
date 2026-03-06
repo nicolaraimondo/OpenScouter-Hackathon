@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +17,8 @@ interface MobileDrawerProps {
 export function MobileDrawer({ userRole = "tester", isOpen, onClose }: MobileDrawerProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const isActive = (href: string) => pathname.startsWith(href);
 
@@ -25,17 +27,49 @@ export function MobileDrawer({ userRole = "tester", isOpen, onClose }: MobileDra
     onClose();
   }, [pathname, onClose]);
 
-  // Prevent body scroll when open
+  // Prevent body scroll when open + manage focus
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
+      previousFocusRef.current = document.activeElement as HTMLElement;
+      // Move focus to close button on next frame
+      requestAnimationFrame(() => {
+        const closeBtn = drawerRef.current?.querySelector<HTMLElement>('[aria-label="Close menu"]');
+        closeBtn?.focus();
+      });
     } else {
       document.body.style.overflow = "";
+      previousFocusRef.current?.focus();
     }
     return () => {
       document.body.style.overflow = "";
     };
   }, [isOpen]);
+
+  // Focus trap + Escape key handler
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      onClose();
+      return;
+    }
+    if (e.key === "Tab" && drawerRef.current) {
+      const focusables = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }, [onClose]);
 
   async function handleLogout() {
     const supabase = createClient();
@@ -48,7 +82,14 @@ export function MobileDrawer({ userRole = "tester", isOpen, onClose }: MobileDra
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 md:hidden" aria-modal="true" role="dialog">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+    <div
+      className="fixed inset-0 z-50 md:hidden"
+      aria-modal="true"
+      role="dialog"
+      aria-label="Mobile navigation menu"
+      onKeyDown={handleKeyDown}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 transition-opacity"
@@ -57,7 +98,10 @@ export function MobileDrawer({ userRole = "tester", isOpen, onClose }: MobileDra
       />
 
       {/* Drawer panel */}
-      <div className="fixed left-0 top-0 bottom-0 w-72 bg-sidebar flex flex-col overflow-y-auto animate-in slide-in-from-left duration-200">
+      <div
+        ref={drawerRef}
+        className="fixed left-0 top-0 bottom-0 w-72 bg-sidebar flex flex-col overflow-y-auto animate-in slide-in-from-left duration-200"
+      >
         {/* Header */}
         <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5" onClick={onClose}>

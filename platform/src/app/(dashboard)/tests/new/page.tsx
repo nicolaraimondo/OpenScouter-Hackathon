@@ -305,10 +305,11 @@ function StepDescribeFlow({
         {/* Journey selector */}
         {MOCK_JOURNEYS.length > 0 && (
           <div>
-            <label className="text-sm font-medium text-foreground mb-1.5 block">
+            <label htmlFor="journey-selector" className="text-sm font-medium text-foreground mb-1.5 block">
               Load from saved journey
             </label>
             <select
+              id="journey-selector"
               className="flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               defaultValue=""
               onChange={(e) => {
@@ -327,10 +328,11 @@ function StepDescribeFlow({
 
         {/* Title */}
         <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
+          <label htmlFor="test-title" className="text-sm font-medium text-foreground mb-1.5 block">
             Title
           </label>
           <Input
+            id="test-title"
             placeholder="e.g. Checkout flow for mobile banking app"
             value={form.title}
             onChange={(e) => updateField("title", e.target.value)}
@@ -339,10 +341,11 @@ function StepDescribeFlow({
 
         {/* URL */}
         <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
+          <label htmlFor="test-url" className="text-sm font-medium text-foreground mb-1.5 block">
             URL to test
           </label>
           <Input
+            id="test-url"
             type="url"
             placeholder="https://example.com/checkout"
             value={form.url}
@@ -352,10 +355,11 @@ function StepDescribeFlow({
 
         {/* Description */}
         <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
+          <label htmlFor="test-description" className="text-sm font-medium text-foreground mb-1.5 block">
             Description
           </label>
           <Textarea
+            id="test-description"
             placeholder="Describe the user flow you want tested..."
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
@@ -364,10 +368,11 @@ function StepDescribeFlow({
 
         {/* Instructions */}
         <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
+          <label htmlFor="test-instructions" className="text-sm font-medium text-foreground mb-1.5 block">
             Step-by-step tester instructions
           </label>
           <Textarea
+            id="test-instructions"
             rows={6}
             placeholder={
               "1. Navigate to the homepage\n2. Click 'Sign Up' in the top-right corner\n3. Fill in the registration form\n4. Verify your email address\n5. Complete the onboarding flow\n6. Confirm you reach the dashboard"
@@ -379,10 +384,11 @@ function StepDescribeFlow({
 
         {/* Success criteria */}
         <div>
-          <label className="text-sm font-medium text-foreground mb-1.5 block">
+          <label htmlFor="test-criteria" className="text-sm font-medium text-foreground mb-1.5 block">
             Success criteria
           </label>
           <Textarea
+            id="test-criteria"
             placeholder="How do you define a successful test completion?"
             value={form.successCriteria}
             onChange={(e) => updateField("successCriteria", e.target.value)}
@@ -405,20 +411,22 @@ function StepDescribeFlow({
           {form.hasCredentials && (
             <div className="grid grid-cols-2 gap-3 pl-6">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                <label htmlFor="cred-username" className="text-sm font-medium text-foreground mb-1.5 block">
                   Username
                 </label>
                 <Input
+                  id="cred-username"
                   placeholder="test@demo.com"
                   value={form.credUsername}
                   onChange={(e) => updateField("credUsername", e.target.value)}
                 />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">
+                <label htmlFor="cred-password" className="text-sm font-medium text-foreground mb-1.5 block">
                   Password
                 </label>
                 <Input
+                  id="cred-password"
                   type="password"
                   placeholder="demo123"
                   value={form.credPassword}
@@ -456,7 +464,7 @@ function StepTesterRequirements({
         <CardContent className="p-5">
           <div className="flex items-center justify-between">
             <div>
-              <label className="text-sm font-medium text-foreground">
+              <label htmlFor="tester-count" className="text-sm font-medium text-foreground">
                 Number of testers
               </label>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -464,6 +472,7 @@ function StepTesterRequirements({
               </p>
             </div>
             <Input
+              id="tester-count"
               type="number"
               min={1}
               max={20}
@@ -515,6 +524,7 @@ function StepTesterRequirements({
                     <button
                       key={profile.category}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleProfile(profile.category)}
                       className={cn(
                         "flex flex-col items-start gap-2 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50",
@@ -557,6 +567,7 @@ function StepTesterRequirements({
                     <button
                       key={range}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleAgeRange(range)}
                       className={cn(
                         "rounded-full border px-4 py-1.5 text-sm transition-colors",
@@ -665,17 +676,19 @@ function StepSetPriorities({
                     type="button"
                     disabled={i === 0}
                     onClick={() => moveFocusArea(i, "up")}
-                    className="flex h-6 w-6 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label={`Move ${area.label} up in priority`}
+                    className="flex h-11 w-11 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    <ChevronUp className="h-4 w-4" />
+                    <ChevronUp className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     disabled={i === form.focusAreaOrder.length - 1}
                     onClick={() => moveFocusArea(i, "down")}
-                    className="flex h-6 w-6 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+                    aria-label={`Move ${area.label} down in priority`}
+                    className="flex h-11 w-11 items-center justify-center rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    <ChevronDown className="h-4 w-4" />
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>

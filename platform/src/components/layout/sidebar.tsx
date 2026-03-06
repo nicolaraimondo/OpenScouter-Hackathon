@@ -38,8 +38,8 @@ export function Sidebar({ userRole = "tester", className }: SidebarProps) {
     >
       {/* Logo */}
       <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <OpenScouterIcon className="h-8 w-8" />
+        <Link href="/dashboard" className="flex items-center gap-2.5" aria-label={collapsed ? "OpenScouter Dashboard" : undefined}>
+          <OpenScouterIcon className="h-8 w-8" aria-hidden="true" />
           {!collapsed && (
             <span className="text-sm font-semibold tracking-wide text-white">
               OpenScouter

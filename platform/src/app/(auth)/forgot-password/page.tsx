@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const successRef = useRef<HTMLDivElement>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,6 +31,7 @@ export default function ForgotPasswordPage() {
 
     setSent(true);
     setLoading(false);
+    setTimeout(() => successRef.current?.focus(), 0);
   }
 
   return (
@@ -48,7 +50,7 @@ export default function ForgotPasswordPage() {
 
         {sent ? (
           <div className="space-y-4">
-            <div className="bg-success/10 border border-success/25 px-3 py-3 text-sm text-success rounded-lg">
+            <div ref={successRef} tabIndex={-1} role="status" className="bg-success/10 border border-success/25 px-3 py-3 text-sm text-success rounded-lg">
               Check your email for a reset link. It expires in 1 hour.
             </div>
             <p className="text-center text-sm text-muted-foreground">
@@ -90,7 +92,7 @@ export default function ForgotPasswordPage() {
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
               {loading ? "Sending..." : "Send reset link"}
             </Button>
           </form>

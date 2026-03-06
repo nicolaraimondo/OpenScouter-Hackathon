@@ -80,8 +80,20 @@ export function RealtimeNotes({ sessionId }: RealtimeNotesProps) {
         </span>
       </div>
 
+      {/* Screen reader announcement for note count */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {aiNotes.length > 0 && `${aiNotes.length} AI insight${aiNotes.length !== 1 ? "s" : ""}`}
+      </div>
+
       {/* Notes list */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2">
+      <div
+        className="flex-1 overflow-y-auto p-3 space-y-2"
+        role="log"
+        aria-live="polite"
+        aria-atomic="false"
+        aria-relevant="additions"
+        aria-label="AI accessibility insights"
+      >
         {aiNotes.map((note) => {
           const Icon = note.severity
             ? severityIcon[note.severity]
@@ -95,14 +107,14 @@ export function RealtimeNotes({ sessionId }: RealtimeNotesProps) {
                 {note.severity && (
                   <Badge
                     variant={SEVERITY_VARIANT[note.severity]}
-                    className="text-[10px] gap-1"
+                    className="text-xs gap-1"
                   >
                     <Icon className="h-2.5 w-2.5" />
                     {note.severity}
                   </Badge>
                 )}
                 {note.wcag_criterion && (
-                  <span className="text-[10px] font-mono text-primary">
+                  <span className="text-xs font-mono text-primary">
                     WCAG {note.wcag_criterion}
                   </span>
                 )}

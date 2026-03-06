@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { OpenScouterIcon } from "@/components/marketing/logo";
 import { useRouter } from "next/navigation";
@@ -39,6 +39,7 @@ export default function RegisterPage() {
   const [jobTitle, setJobTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   const isPersonalEmail = PERSONAL_EMAIL_DOMAINS.some((domain) =>
     email.toLowerCase().endsWith(`@${domain}`)
@@ -54,7 +55,10 @@ export default function RegisterPage() {
         queryParams: { access_type: "offline", prompt: "consent" },
       },
     });
-    if (error) setError(error.message);
+    if (error) {
+      setError(error.message);
+      setTimeout(() => errorRef.current?.focus(), 0);
+    }
   }
 
   async function handleRegister(e: React.FormEvent) {
@@ -82,6 +86,7 @@ export default function RegisterPage() {
 
     if (error) {
       setError(error.message);
+      setTimeout(() => errorRef.current?.focus(), 0);
       setLoading(false);
       return;
     }
@@ -145,10 +150,11 @@ export default function RegisterPage() {
         </div>
 
         {/* Role selector */}
-        <div className="flex gap-2">
+        <div className="flex gap-2" role="group" aria-label="Account type">
           <button
             type="button"
             onClick={() => setRole("tester")}
+            aria-pressed={role === "tester"}
             className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
               role === "tester"
                 ? "border-primary bg-primary/10 text-primary"
@@ -160,6 +166,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setRole("client")}
+            aria-pressed={role === "client"}
             className={`flex-1 py-2 text-sm font-medium rounded-lg border transition-colors ${
               role === "client"
                 ? "border-primary bg-primary/10 text-primary"
@@ -234,6 +241,7 @@ export default function RegisterPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
+              aria-describedby={error ? "register-error" : undefined}
             />
             {role === "tester" && email && (
               <p className="text-xs text-muted-foreground">
@@ -262,6 +270,7 @@ export default function RegisterPage() {
                 minLength={8}
                 autoComplete="new-password"
                 className="pr-10"
+                aria-describedby={error ? "register-error" : undefined}
               />
               <button
                 type="button"
@@ -285,7 +294,7 @@ export default function RegisterPage() {
                     />
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground" aria-live="polite" aria-atomic="true">
                   {strength.label}
                   {strength.level <= 2 && ". Try adding numbers or making it longer."}
                 </p>
@@ -310,7 +319,7 @@ export default function RegisterPage() {
           )}
 
           {error && (
-            <div className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
+            <div id="register-error" ref={errorRef} tabIndex={-1} className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
               {error}
             </div>
           )}
@@ -319,6 +328,7 @@ export default function RegisterPage() {
             type="submit"
             className="w-full"
             disabled={loading || (role === "tester" && !ageConfirmed)}
+            aria-busy={loading}
           >
             {loading ? "Creating account..." : "Create account"}
           </Button>

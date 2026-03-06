@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit, JetBrains_Mono, Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
 
@@ -20,6 +20,11 @@ const atkinsonHyperlegible = Atkinson_Hyperlegible({
   variable: "--font-atkinson",
   display: "swap",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: "OpenScouter — Accessibility Testing Platform",

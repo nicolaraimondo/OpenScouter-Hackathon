@@ -147,15 +147,22 @@ export function HeroSection() {
   const [animationState, setAnimationState] = useState<"idle" | "sliding">(
     "idle"
   );
+  const [paused, setPaused] = useState(false);
 
   const nextPhrase = (currentPhrase + 1) % rotatingPhrases.length;
 
   useEffect(() => {
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (paused || reducedMotion) return;
+
     const interval = setInterval(() => {
       setAnimationState("sliding");
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [paused]);
 
   const handleAnimationEnd = () => {
     setCurrentPhrase((prev) => (prev + 1) % rotatingPhrases.length);
@@ -191,6 +198,15 @@ export function HeroSection() {
             <h1 className="text-h1 md:text-hero font-heading text-white max-w-2xl">
               What if you could see
             </h1>
+
+            <button
+              type="button"
+              onClick={() => setPaused(!paused)}
+              className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:px-3 focus:py-1 focus:bg-teal focus:text-white focus:rounded-md focus:text-sm"
+              aria-label={paused ? "Resume rotating text" : "Pause rotating text"}
+            >
+              {paused ? "Resume" : "Pause"}
+            </button>
 
             <div className="relative h-[12rem] md:h-[8.125rem] overflow-hidden max-w-2xl mt-1">
               <div
@@ -241,15 +257,15 @@ export function HeroSection() {
             {/* Trust bar */}
             <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 text-white/70 text-sm">
               <span className="flex items-center gap-1.5">
-                <Award className="h-4 w-4" />
+                <Award className="h-4 w-4" aria-hidden="true" />
                 Built at Imperial College London
               </span>
               <span className="flex items-center gap-1.5">
-                <Shield className="h-4 w-4" />
+                <Shield className="h-4 w-4" aria-hidden="true" />
                 WCAG 2.2 Aligned
               </span>
               <span className="flex items-center gap-1.5">
-                <CheckCircle className="h-4 w-4" />
+                <CheckCircle className="h-4 w-4" aria-hidden="true" />
                 European Accessibility Act Ready
               </span>
             </div>

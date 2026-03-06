@@ -75,15 +75,17 @@ export default function PostTestFeedbackPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm space-y-6">
         {/* Progress dots */}
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2" role="group" aria-label={`Question ${currentQuestion} of 3`}>
           {[1, 2, 3].map((q) => (
             <div
               key={q}
               className={`h-2 w-2 rounded-full transition-colors ${
                 q === currentQuestion ? "bg-primary" : q < currentQuestion ? "bg-primary/40" : "bg-border"
               }`}
+              aria-hidden="true"
             />
           ))}
+          <span className="sr-only">Question {currentQuestion} of 3</span>
         </div>
 
         {/* Q1: Experience rating */}
@@ -98,6 +100,8 @@ export default function PostTestFeedbackPage() {
                   key={item.value}
                   type="button"
                   onClick={() => setExperience(item.value)}
+                  aria-pressed={experience === item.value}
+                  aria-label={item.label}
                   className={`flex flex-col items-center gap-1 p-3 rounded-lg border transition-colors ${
                     experience === item.value
                       ? "border-primary bg-primary/10"
@@ -118,10 +122,11 @@ export default function PostTestFeedbackPage() {
         {/* Q2: Flags */}
         {currentQuestion === 2 && (
           <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-center">
+            <label htmlFor="feedback-flags" className="block text-lg font-semibold text-center">
               Anything you want to flag?
-            </h2>
+            </label>
             <Textarea
+              id="feedback-flags"
               placeholder="Optional — anything we should know about this test..."
               value={flags}
               onChange={(e) => setFlags(e.target.value)}
@@ -143,6 +148,7 @@ export default function PostTestFeedbackPage() {
               <button
                 type="button"
                 onClick={() => setWouldRepeat(true)}
+                aria-pressed={wouldRepeat === true}
                 className={`flex-1 py-3 text-sm font-medium rounded-lg border transition-colors ${
                   wouldRepeat === true
                     ? "border-primary bg-primary/10 text-primary"
@@ -154,6 +160,7 @@ export default function PostTestFeedbackPage() {
               <button
                 type="button"
                 onClick={() => setWouldRepeat(false)}
+                aria-pressed={wouldRepeat === false}
                 className={`flex-1 py-3 text-sm font-medium rounded-lg border transition-colors ${
                   wouldRepeat === false
                     ? "border-primary bg-primary/10 text-primary"

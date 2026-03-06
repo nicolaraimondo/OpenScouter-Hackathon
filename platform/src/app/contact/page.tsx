@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <main id="main-content" className="min-h-screen bg-background">
       <Navigation />
 
       <section className="px-6 pt-32 pb-20 md:px-12 md:pt-40 md:pb-28">
@@ -93,6 +93,6 @@ export default function ContactPage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   );
 }

@@ -48,11 +48,11 @@ export function CalmModeToggle() {
           ? "bg-primary/10 text-primary"
           : "text-muted-foreground hover:text-foreground hover:bg-secondary"
       )}
-      aria-label="Calm Mode: reduce visual noise"
+      aria-label={`Calm Mode: reduce visual noise. Currently ${calmMode ? "on" : "off"}`}
       aria-pressed={calmMode}
-      title="Calm Mode (Ctrl+Shift+C)"
     >
-      <Moon className="h-4 w-4" />
+      <Moon className="h-4 w-4" aria-hidden="true" />
+      <span className="sr-only">Keyboard shortcut: Ctrl+Shift+C</span>
     </button>
   );
 }

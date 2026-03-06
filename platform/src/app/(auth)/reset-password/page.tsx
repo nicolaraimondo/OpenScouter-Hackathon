@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,11 +21,13 @@ export default function ResetPasswordPage() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
+      setTimeout(() => errorRef.current?.focus(), 0);
       return;
     }
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters.");
+      setTimeout(() => errorRef.current?.focus(), 0);
       return;
     }
 
@@ -34,6 +37,7 @@ export default function ResetPasswordPage() {
 
     if (error) {
       setError(error.message);
+      setTimeout(() => errorRef.current?.focus(), 0);
       setLoading(false);
       return;
     }
@@ -72,6 +76,7 @@ export default function ResetPasswordPage() {
               required
               minLength={8}
               autoComplete="new-password"
+              aria-describedby={error ? "reset-error" : undefined}
             />
           </div>
 
@@ -91,11 +96,15 @@ export default function ResetPasswordPage() {
               required
               minLength={8}
               autoComplete="new-password"
+              aria-describedby={error ? "reset-error" : undefined}
             />
           </div>
 
           {error && (
             <div
+              id="reset-error"
+              ref={errorRef}
+              tabIndex={-1}
               className="bg-destructive/10 border border-destructive/25 px-3 py-2 text-sm text-destructive"
               role="alert"
             >
@@ -103,7 +112,7 @@ export default function ResetPasswordPage() {
             </div>
           )}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
             {loading ? "Updating..." : "Update password"}
           </Button>
         </form>

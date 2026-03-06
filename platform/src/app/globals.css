@@ -123,11 +123,23 @@
     }
   }
 
-  /* Focus states — 3px teal outline */
+  /*
+   * Focus states — WCAG 2.2 SC 2.4.11 + WCAG 3.0 Focus Appearance prep
+   * 3px teal outline with 3px offset for clear visibility.
+   * Teal (#00D4AA) on deep-navy (#0B1D3A) = ~6:1 contrast — passes 3:1 minimum.
+   * Teal (#00D4AA) on white (#FFFFFF) = ~2.5:1 — enhanced ring-offset-background helps.
+   *
+   * APCA Contrast Reference (for WCAG 3.0 prep):
+   *   --foreground (#0B1D3A) on --background (#FFF8F0) = Lc ~92 (passes Lc 75 body text)
+   *   --muted-foreground (#3D4F5F) on --background (#FFF8F0) = Lc ~58 (passes Lc 45 non-text)
+   *   text-white/60 on deep-navy (#0A0E1A) = Lc ~56 (passes Lc 45, borderline for body)
+   *   text-white on deep-navy = Lc ~104 (excellent)
+   */
   :focus-visible {
     @apply outline-none;
     outline: 3px solid hsl(var(--ring));
-    outline-offset: 2px;
+    outline-offset: 3px;
+    border-radius: 2px;
   }
 
   [data-portal="tester"] :focus-visible {
@@ -256,4 +268,13 @@
 [data-calm="true"] .animate-ticker-slide-up {
   animation: none !important;
   transform: translateY(0) !important;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

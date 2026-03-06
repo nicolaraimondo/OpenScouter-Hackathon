@@ -192,7 +192,7 @@ function FrictionPyramid() {
 
 export default function ResearchPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <main id="main-content" className="min-h-screen bg-background">
       <Navigation />
 
       {/* 1. Hero */}
@@ -320,7 +320,7 @@ export default function ResearchPage() {
                   {stat.value}
                 </p>
                 <p className="text-sm text-white/80 mt-1">{stat.label}</p>
-                <p className="text-xs text-white/50 mt-1">{stat.detail}</p>
+                <p className="text-xs text-white/60 mt-1">{stat.detail}</p>
                 <p className="text-xs text-white/30 mt-2 italic">
                   {stat.source}
                 </p>
@@ -478,6 +478,6 @@ export default function ResearchPage() {
       </section>
 
       <Footer />
-    </div>
+    </main>
   );
 }

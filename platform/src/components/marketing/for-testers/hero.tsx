@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { ArrowRight, Shield, Clock, CreditCard } from "lucide-react";
 
 export function TesterHero() {
@@ -43,29 +43,27 @@ export function TesterHero() {
         </p>
 
         <div className="mt-8 flex flex-wrap gap-4">
-          <Link href="/register?role=tester">
-            <Button
-              size="lg"
-              className="bg-teal hover:bg-teal/90 text-white gap-2"
-            >
-              Join as a Tester
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+          <Link
+            href="/register?role=tester"
+            className={buttonVariants({ size: "lg", className: "bg-teal hover:bg-teal/90 text-white gap-2" })}
+          >
+            Join as a Tester
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
         {/* Trust bar */}
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-white/40 text-sm">
           <span className="flex items-center gap-1.5">
-            <CreditCard className="h-4 w-4" />
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
             Payments via Stripe
           </span>
           <span className="flex items-center gap-1.5">
-            <Shield className="h-4 w-4" />
+            <Shield className="h-4 w-4" aria-hidden="true" />
             Data encrypted & anonymised
           </span>
           <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
+            <Clock className="h-4 w-4" aria-hidden="true" />
             No screening. No qualifications. Start when you&apos;re ready.
           </span>
         </div>

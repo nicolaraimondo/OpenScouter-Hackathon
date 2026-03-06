@@ -105,18 +105,50 @@ export function Navigation() {
     return () => document.removeEventListener("click", handleClick);
   }, []);
 
-  // Lock body scroll when mobile menu is open + focus trap
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+
+  // Lock body scroll when mobile menu is open + manage focus
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
     if (mobileOpen) {
-      const mobileMenu = document.getElementById('mobile-menu');
-      const firstFocusable = mobileMenu?.querySelector<HTMLElement>(
-        'a, button, [tabindex]:not([tabindex="-1"])'
-      );
-      firstFocusable?.focus();
+      requestAnimationFrame(() => {
+        const mobileMenu = mobileMenuRef.current;
+        const firstFocusable = mobileMenu?.querySelector<HTMLElement>(
+          'a, button, [tabindex]:not([tabindex="-1"])'
+        );
+        firstFocusable?.focus();
+      });
+    } else {
+      mobileMenuTriggerRef.current?.focus();
     }
     return () => { document.body.style.overflow = ""; };
   }, [mobileOpen]);
+
+  // Focus trap + Escape for mobile menu
+  const handleMobileMenuKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setMobileOpen(false);
+      return;
+    }
+    if (e.key === "Tab" && mobileMenuRef.current) {
+      const focusables = Array.from(
+        mobileMenuRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }, []);
 
   const handleMouseEnter = useCallback((label: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -209,7 +241,7 @@ export function Navigation() {
                     onClick={() => setOpenDropdown(openDropdown === group.label ? null : group.label)}
                     onKeyDown={(e) => handleKeyDown(e, group)}
                     aria-expanded={openDropdown === group.label}
-                    aria-haspopup="true"
+                    aria-haspopup="menu"
                   >
                     {group.label}
                     <ChevronDown
@@ -280,6 +312,7 @@ export function Navigation() {
 
           {/* Mobile hamburger */}
           <button
+            ref={mobileMenuTriggerRef}
             className="lg:hidden p-3 text-white/80 hover:text-white min-w-[44px] min-h-[44px]"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
@@ -293,12 +326,15 @@ export function Navigation() {
 
       {/* Mobile menu */}
       {mobileOpen && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <div
+          ref={mobileMenuRef}
           id="mobile-menu"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
           className="lg:hidden fixed inset-0 top-[60px] bg-deep-navy overflow-y-auto"
+          onKeyDown={handleMobileMenuKeyDown}
         >
           <div className="px-6 py-6 space-y-2">
             {navGroups.map((group) => (

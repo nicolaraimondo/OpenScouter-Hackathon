@@ -42,7 +42,7 @@ export default function LandingPage() {
             You&apos;ve been told to &ldquo;talk to sales&rdquo; before seeing a number.
             Here&apos;s what testing with real neurodivergent users actually costs.
           </p>
-          <p className="text-center text-white/40 text-sm mb-12 max-w-xl mx-auto">
+          <p className="text-center text-white/60 text-sm mb-12 max-w-xl mx-auto">
             No contracts. Cancel anytime. Your first report in 48 hours.
           </p>
 
@@ -75,7 +75,7 @@ export default function LandingPage() {
                       key={feature}
                       className="flex items-center gap-2 text-sm text-muted-foreground"
                     >
-                      <Check className="h-4 w-4 text-teal shrink-0" />
+                      <Check className="h-4 w-4 text-teal shrink-0" aria-hidden="true" />
                       {feature}
                     </li>
                   ))}
@@ -120,7 +120,7 @@ export default function LandingPage() {
                       key={feature}
                       className="flex items-center gap-2 text-sm text-muted-foreground"
                     >
-                      <Check className="h-4 w-4 text-teal shrink-0" />
+                      <Check className="h-4 w-4 text-teal shrink-0" aria-hidden="true" />
                       {feature}
                     </li>
                   ))}
@@ -160,7 +160,7 @@ export default function LandingPage() {
                       key={feature}
                       className="flex items-center gap-2 text-sm text-muted-foreground"
                     >
-                      <Check className="h-4 w-4 text-teal shrink-0" />
+                      <Check className="h-4 w-4 text-teal shrink-0" aria-hidden="true" />
                       {feature}
                     </li>
                   ))}
