@@ -139,6 +139,10 @@ const config: Config = {
           "33%": { transform: "translate(30px, -20px) scale(1.1)" },
           "66%": { transform: "translate(-20px, 15px) scale(0.95)" },
         },
+        "ticker-slide-up": {
+          "0%": { transform: "translateY(0)" },
+          "100%": { transform: "translateY(-50%)" },
+        },
       },
       animation: {
         "fade-in": "fade-in var(--animation-duration, 200ms) ease-out",
@@ -147,6 +151,7 @@ const config: Config = {
         "slide-down": "slide-down 200ms ease-out",
         "pulse-ring": "pulse-ring 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite",
         "gradient-drift": "gradient-drift 20s ease-in-out infinite",
+        "ticker-slide-up": "ticker-slide-up 700ms cubic-bezier(0.4, 0, 0.2, 1) forwards",
       },
       maxWidth: {
         content: "1200px",

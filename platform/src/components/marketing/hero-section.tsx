@@ -144,18 +144,23 @@ const rotatingPhrases = [
 
 export function HeroSection() {
   const [currentPhrase, setCurrentPhrase] = useState(0);
-  const [isVisible, setIsVisible] = useState(true);
+  const [animationState, setAnimationState] = useState<"idle" | "sliding">(
+    "idle"
+  );
+
+  const nextPhrase = (currentPhrase + 1) % rotatingPhrases.length;
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setIsVisible(false);
-      setTimeout(() => {
-        setCurrentPhrase((prev) => (prev + 1) % rotatingPhrases.length);
-        setIsVisible(true);
-      }, 400);
-    }, 4000);
+      setAnimationState("sliding");
+    }, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  const handleAnimationEnd = () => {
+    setCurrentPhrase((prev) => (prev + 1) % rotatingPhrases.length);
+    setAnimationState("idle");
+  };
 
   return (
     <section className="relative min-h-screen flex items-center bg-deep-navy overflow-hidden">
@@ -182,18 +187,32 @@ export function HeroSection() {
               Accessibility testing with real neurodivergent users
             </div>
 
-            {/* Headline with rotating text */}
-            <h1 className="text-hero font-heading text-white max-w-2xl">
-              What if you could see{" "}
-              <span
-                className={`text-teal transition-opacity duration-400 ${
-                  isVisible ? "opacity-100" : "opacity-0"
+            {/* Headline with rotating text — vertical ticker */}
+            <h1 className="text-h1 md:text-hero font-heading text-white max-w-2xl">
+              What if you could see
+            </h1>
+
+            <div className="relative h-[9rem] md:h-[8.125rem] overflow-hidden max-w-2xl mt-1">
+              <div
+                className={`ticker-track ${
+                  animationState === "sliding"
+                    ? "animate-ticker-slide-up"
+                    : ""
                 }`}
+                onAnimationEnd={handleAnimationEnd}
                 aria-live="polite"
               >
-                {rotatingPhrases[currentPhrase]}
-              </span>
-            </h1>
+                <div className="ticker-item text-h1 md:text-hero font-heading text-teal">
+                  {rotatingPhrases[currentPhrase]}
+                </div>
+                <div
+                  className="ticker-item text-h1 md:text-hero font-heading text-teal"
+                  aria-hidden="true"
+                >
+                  {rotatingPhrases[nextPhrase]}
+                </div>
+              </div>
+            </div>
 
             {/* Subheadline */}
             <p className="mt-6 text-body-lg text-white/70 max-w-prose">
@@ -216,12 +235,6 @@ export function HeroSection() {
                 className="inline-flex items-center justify-center h-12 border-2 border-white/30 text-white hover:bg-white/10 font-semibold text-base px-8 py-3 rounded-lg transition-colors"
               >
                 See how it works
-              </Link>
-              <Link
-                href="/compare"
-                className="inline-flex items-center justify-center h-12 text-white/60 hover:text-white font-medium text-base px-4 py-3 transition-colors"
-              >
-                Compare alternatives
               </Link>
             </div>
 

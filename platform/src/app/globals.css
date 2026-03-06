@@ -233,3 +233,27 @@
 .sidebar-scroll::-webkit-scrollbar-thumb {
   background: hsl(216 38% 22%);
 }
+
+/* Hero ticker — vertical slide */
+.ticker-track {
+  display: flex;
+  flex-direction: column;
+}
+
+.ticker-item {
+  flex-shrink: 0;
+  height: 9rem;
+  display: flex;
+  align-items: flex-start;
+}
+
+@media (min-width: 768px) {
+  .ticker-item {
+    height: 8.125rem;
+  }
+}
+
+[data-calm="true"] .animate-ticker-slide-up {
+  animation: none !important;
+  transform: translateY(0) !important;
+}
