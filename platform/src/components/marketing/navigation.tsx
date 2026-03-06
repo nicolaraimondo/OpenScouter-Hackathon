@@ -268,7 +268,7 @@ export function Navigation() {
             href="/demo"
             className="hidden sm:inline-flex items-center px-5 py-2.5 bg-teal text-white text-sm font-medium rounded-lg hover:bg-teal/90 transition-colors"
           >
-            Book a Demo
+            See how it works
           </Link>
 
           {/* Mobile hamburger */}
@@ -341,7 +341,7 @@ export function Navigation() {
                 onClick={() => setMobileOpen(false)}
                 className="block w-full text-center px-5 py-3 bg-teal text-white font-medium rounded-lg hover:bg-teal/90 transition-colors"
               >
-                Book a Demo
+                See how it works
               </Link>
             </div>
           </div>

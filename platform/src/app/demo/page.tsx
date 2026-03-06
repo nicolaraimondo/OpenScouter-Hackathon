@@ -1,219 +1,952 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@/components/session/resizable";
-import { formatDuration } from "@/lib/utils";
-import {
-  Briefcase,
-  Video,
-  FileText,
   ArrowRight,
   ArrowLeft,
-  Shield,
-  Users,
-  Clock,
-  Monitor,
-  Camera,
-  CameraOff,
-  Mic,
-  MicOff,
-  Pause,
-  Square,
-  Play,
+  ScanFace,
+  MousePointerClick,
+  AudioLines,
+  Brain,
+  Zap,
   CheckCircle,
-  Circle,
-  Bot,
-  User,
-  Send,
-  Plus,
-  AlertTriangle,
   AlertCircle,
+  AlertTriangle,
   Info,
+  Upload,
+  Users,
+  FileBarChart,
+  Sparkles,
 } from "lucide-react";
-
-// ─── MOCK DATA ────────────────────────────────────────────────
-
-const MOCK_JOBS = [
-  {
-    id: "job-1",
-    title: "NHS Portal Accessibility Audit",
-    description:
-      "Test the patient booking flow on the NHS digital portal for screen reader compatibility, keyboard navigation, and cognitive load assessment.",
-    org: "NHS Digital",
-    pay: 45,
-    maxTesters: 8,
-    categories: ["ADHD", "Dyslexia", "Autism"],
-    created: "2026-03-01",
-  },
-  {
-    id: "job-2",
-    title: "Barclays Mobile Banking Review",
-    description:
-      "Evaluate the new mobile banking app for accessibility with focus on colour contrast, touch target sizes, and error handling clarity.",
-    org: "Barclays UK",
-    pay: 55,
-    maxTesters: 5,
-    categories: ["Dyspraxia", "ADHD"],
-    created: "2026-02-28",
-  },
-  {
-    id: "job-3",
-    title: "Gov.uk Form Usability Test",
-    description:
-      "Test the Universal Credit application form for cognitive accessibility, plain language usage, and step-by-step navigation flow.",
-    org: "GDS",
-    pay: 40,
-    maxTesters: 10,
-    categories: ["Dyslexia", "Autism", "Dyscalculia"],
-    created: "2026-02-27",
-  },
-];
-
-const MOCK_TASKS = [
-  {
-    title: "Navigate to the booking page",
-    description: "Find and open the appointment booking section",
-  },
-  {
-    title: "Fill in the registration form",
-    description: "Complete all required fields in the patient form",
-  },
-  {
-    title: "Select an appointment slot",
-    description: "Choose an available date and time",
-  },
-  {
-    title: "Complete the booking confirmation",
-    description: "Review and submit the booking",
-  },
-  {
-    title: "Check the confirmation email",
-    description: "Verify the booking confirmation was received",
-  },
-];
-
-const MOCK_AI_RESPONSES = [
-  "I noticed you hesitated on the date picker. Was it difficult to understand which dates were available? The contrast between available and unavailable dates might be too low.",
-  "Good catch — the form didn't provide clear error messages when you missed a field. I'll flag that as a WCAG 3.3.1 issue (Error Identification).",
-  "The keyboard focus order seems logical so far. Let me know if you notice any focus traps or unexpected tab behaviour.",
-  "I've noted that the loading spinner has no text alternative. Screen reader users wouldn't know the page is loading. That's a WCAG 1.1.1 issue.",
-  "Great progress! You're halfway through the tasks. Take a break if you need one — there's no time pressure.",
-];
-
-const MOCK_REPORT = {
-  title: "NHS Portal Accessibility Report",
-  org: "NHS Digital",
-  job: "NHS Portal Accessibility Audit",
-  score: 62,
-  summary:
-    "The NHS booking portal has significant accessibility barriers that affect neurodivergent users. Key issues include poor colour contrast on interactive elements, missing error descriptions, and a complex multi-step flow without progress indication.",
-  insights: [
-    {
-      severity: "critical",
-      category: "Forms",
-      wcag: "3.3.1",
-      title: "Form errors not announced to screen readers",
-      description:
-        "When validation fails, error messages appear visually but are not programmatically associated with their fields. Screen reader users receive no feedback.",
-      recommendation:
-        "Use aria-describedby to link error messages to input fields and add role='alert' to error containers.",
-    },
-    {
-      severity: "critical",
-      category: "Navigation",
-      wcag: "2.4.7",
-      title: "Focus indicator missing on date picker",
-      description:
-        "The date selection calendar has no visible focus indicator. Keyboard users cannot tell which date is currently selected.",
-      recommendation:
-        "Add a high-contrast focus ring (minimum 3:1 ratio) to all interactive date cells.",
-    },
-    {
-      severity: "major",
-      category: "Colour",
-      wcag: "1.4.3",
-      title: "Insufficient contrast on disabled dates",
-      description:
-        "Disabled dates use #999 on #fff (2.8:1 ratio), below the 4.5:1 WCAG AA minimum. Users with low vision cannot distinguish available from unavailable dates.",
-      recommendation:
-        "Use pattern fills or text labels in addition to colour to indicate unavailable dates.",
-    },
-    {
-      severity: "major",
-      category: "Cognitive",
-      wcag: "3.2.2",
-      title: "Multi-step form lacks progress indicator",
-      description:
-        "The 5-step booking process shows no progress bar or step counter. Users with ADHD reported feeling lost and unsure how much remained.",
-      recommendation:
-        "Add a step indicator (e.g. 'Step 2 of 5') at the top of each form page.",
-    },
-    {
-      severity: "minor",
-      category: "Content",
-      wcag: "3.1.5",
-      title: "Medical terminology without plain language alternatives",
-      description:
-        "Terms like 'triage assessment' and 'referral pathway' appear without explanation. Testers with dyslexia found these confusing.",
-      recommendation:
-        "Provide a glossary or inline tooltips explaining medical terms in plain English.",
-    },
-  ],
-};
 
 // ─── DEMO STEPS ───────────────────────────────────────────────
 
-type DemoStep = "dashboard" | "jobs" | "session" | "report";
+type DemoStep =
+  | "data-model"
+  | "emotion"
+  | "behaviour"
+  | "ai-analysis"
+  | "get-started";
 
-const STEP_ORDER: DemoStep[] = ["dashboard", "jobs", "session", "report"];
+const STEP_ORDER: DemoStep[] = [
+  "data-model",
+  "emotion",
+  "behaviour",
+  "ai-analysis",
+  "get-started",
+];
+
 const STEP_LABELS: Record<DemoStep, string> = {
-  dashboard: "Dashboard",
-  jobs: "Job Board",
-  session: "Live Session",
-  report: "AI Report",
+  "data-model": "Data Streams",
+  emotion: "Emotion AI",
+  behaviour: "Behaviour",
+  "ai-analysis": "AI Analysis",
+  "get-started": "Get Started",
 };
 
-// ─── MAIN DEMO PAGE ───────────────────────────────────────────
+// ─── ANIMATED VISUALS ─────────────────────────────────────────
+
+function FaceVisualLarge() {
+  return (
+    <svg viewBox="0 0 300 250" className="w-full h-[250px]" aria-hidden="true">
+      {/* Face outline */}
+      <ellipse
+        cx="150"
+        cy="130"
+        rx="75"
+        ry="90"
+        fill="none"
+        stroke="rgba(255,255,255,0.15)"
+        strokeWidth="2"
+      />
+      {/* Inner face structure lines */}
+      <line
+        x1="110"
+        y1="105"
+        x2="140"
+        y2="105"
+        stroke="rgba(0,212,170,0.3)"
+        strokeWidth="1"
+      />
+      <line
+        x1="160"
+        y1="105"
+        x2="190"
+        y2="105"
+        stroke="rgba(0,212,170,0.3)"
+        strokeWidth="1"
+      />
+      {/* Nose line */}
+      <line
+        x1="150"
+        y1="110"
+        x2="150"
+        y2="150"
+        stroke="rgba(0,212,170,0.2)"
+        strokeWidth="1"
+      />
+      {/* Mouth curve */}
+      <path
+        d="M125 170 Q150 185 175 170"
+        fill="none"
+        stroke="rgba(0,212,170,0.3)"
+        strokeWidth="1.5"
+      />
+      {/* Landmark dots with animations */}
+      {[
+        [120, 100],
+        [180, 100],
+        [110, 95],
+        [130, 95],
+        [170, 95],
+        [190, 95],
+        [150, 130],
+        [150, 150],
+        [135, 170],
+        [150, 175],
+        [165, 170],
+        [100, 120],
+        [200, 120],
+        [115, 145],
+        [185, 145],
+        [140, 110],
+        [160, 110],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="3.5" fill="#00D4AA" opacity="0.7">
+          <animate
+            attributeName="r"
+            values="2.5;5;2.5"
+            dur={`${1.5 + i * 0.08}s`}
+            repeatCount="indefinite"
+          />
+          <animate
+            attributeName="opacity"
+            values="0.4;1;0.4"
+            dur={`${1.5 + i * 0.08}s`}
+            repeatCount="indefinite"
+          />
+        </circle>
+      ))}
+      {/* Connection lines between landmarks */}
+      {[
+        [120, 100, 110, 95],
+        [120, 100, 130, 95],
+        [180, 100, 170, 95],
+        [180, 100, 190, 95],
+        [100, 120, 115, 145],
+        [200, 120, 185, 145],
+      ].map(([x1, y1, x2, y2], i) => (
+        <line
+          key={`l-${i}`}
+          x1={x1}
+          y1={y1}
+          x2={x2}
+          y2={y2}
+          stroke="#00D4AA"
+          strokeWidth="1"
+          opacity="0.2"
+        >
+          <animate
+            attributeName="opacity"
+            values="0.1;0.4;0.1"
+            dur="2s"
+            repeatCount="indefinite"
+            begin={`${i * 0.3}s`}
+          />
+        </line>
+      ))}
+      {/* Label */}
+      <text x="150" y="240" textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize="10" fontFamily="monospace">
+        17 facial landmarks · real-time tracking
+      </text>
+    </svg>
+  );
+}
+
+function CursorVisualLarge() {
+  return (
+    <svg viewBox="0 0 400 250" className="w-full h-[250px]" aria-hidden="true">
+      {/* Mock page layout */}
+      <rect x="20" y="10" width="360" height="220" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+      {/* Nav bar */}
+      <rect x="20" y="10" width="360" height="30" rx="8" fill="rgba(255,255,255,0.05)" />
+      <rect x="30" y="20" width="50" height="10" rx="3" fill="rgba(255,255,255,0.1)" />
+      <rect x="260" y="20" width="30" height="10" rx="3" fill="rgba(255,255,255,0.08)" />
+      <rect x="300" y="20" width="30" height="10" rx="3" fill="rgba(255,255,255,0.08)" />
+      <rect x="340" y="20" width="30" height="10" rx="3" fill="rgba(255,255,255,0.08)" />
+      {/* Content blocks */}
+      <rect x="30" y="50" width="160" height="60" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" />
+      <rect x="200" y="50" width="170" height="60" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" />
+      <rect x="30" y="120" width="340" height="40" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.06)" />
+      {/* Button */}
+      <rect x="30" y="170" width="80" height="24" rx="4" fill="rgba(0,212,170,0.15)" stroke="rgba(0,212,170,0.3)" />
+      <text x="70" y="186" textAnchor="middle" fill="#00D4AA" fontSize="8" fontFamily="monospace">Submit</text>
+
+      {/* Cursor trail */}
+      <path
+        d="M60 80 Q90 75, 120 90 Q160 110, 200 85 Q240 60, 280 95 Q310 120, 340 100"
+        fill="none"
+        stroke="url(#demoTrailGrad)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.7"
+        strokeDasharray="300"
+        strokeDashoffset="300"
+      >
+        <animate attributeName="stroke-dashoffset" values="300;0" dur="3s" repeatCount="indefinite" />
+      </path>
+      <defs>
+        <linearGradient id="demoTrailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#00D4AA" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="#00D4AA" stopOpacity="0.9" />
+        </linearGradient>
+      </defs>
+
+      {/* Heatmap spots */}
+      {[
+        { x: 110, y: 80, size: 40, opacity: 0.4 },
+        { x: 280, y: 90, size: 50, opacity: 0.6 },
+        { x: 60, y: 180, size: 35, opacity: 0.5 },
+      ].map((spot, i) => (
+        <circle key={i} cx={spot.x} cy={spot.y} r={spot.size / 2} fill={`rgba(255,107,107,${spot.opacity})`} filter="url(#blur)">
+          <animate attributeName="r" values={`${spot.size / 2 - 3};${spot.size / 2 + 3};${spot.size / 2 - 3}`} dur="2.5s" repeatCount="indefinite" begin={`${i * 0.5}s`} />
+        </circle>
+      ))}
+      <defs>
+        <filter id="blur"><feGaussianBlur stdDeviation="8" /></filter>
+      </defs>
+
+      {/* Rage click indicator */}
+      <g>
+        <circle cx="280" cy="90" r="8" fill="none" stroke="#FF6B6B" strokeWidth="2" opacity="0.8">
+          <animate attributeName="r" values="6;18;6" dur="1.5s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.8;0;0.8" dur="1.5s" repeatCount="indefinite" />
+        </circle>
+        <circle cx="280" cy="90" r="3" fill="#FF6B6B" />
+      </g>
+
+      {/* Hesitation marker */}
+      <g>
+        <circle cx="60" cy="180" r="4" fill="none" stroke="#FBBF24" strokeWidth="1.5" strokeDasharray="3 2">
+          <animate attributeName="r" values="8;14;8" dur="2s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.6;0.2;0.6" dur="2s" repeatCount="indefinite" />
+        </circle>
+        <text x="60" y="200" textAnchor="middle" fill="#FBBF24" fontSize="7" fontFamily="monospace" opacity="0.7">hesitation</text>
+      </g>
+
+      {/* Scroll depth bar */}
+      <rect x="385" y="10" width="4" height="220" rx="2" fill="rgba(255,255,255,0.05)" />
+      <rect x="385" y="10" width="4" height="140" rx="2" fill="rgba(0,212,170,0.3)">
+        <animate attributeName="height" values="60;140;90;140" dur="4s" repeatCount="indefinite" />
+      </rect>
+
+      {/* Labels */}
+      <text x="385" y="244" textAnchor="middle" fill="rgba(255,255,255,0.3)" fontSize="6" fontFamily="monospace">scroll</text>
+    </svg>
+  );
+}
+
+function AudioVisualLarge() {
+  return (
+    <svg viewBox="0 0 400 200" className="w-full h-[200px]" aria-hidden="true">
+      {/* Waveform */}
+      {Array.from({ length: 40 }).map((_, i) => {
+        const height = 20 + Math.sin(i * 0.6) * 30 + Math.cos(i * 0.3) * 15;
+        return (
+          <rect
+            key={i}
+            x={20 + i * 9}
+            y={80 - height / 2}
+            width="5"
+            height={height}
+            rx="2.5"
+            fill="#00D4AA"
+            opacity={0.2 + (i / 40) * 0.6}
+          >
+            <animate
+              attributeName="height"
+              values={`${height};${height * 0.4};${height}`}
+              dur={`${0.6 + (i % 7) * 0.15}s`}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="y"
+              values={`${80 - height / 2};${80 - (height * 0.4) / 2};${80 - height / 2}`}
+              dur={`${0.6 + (i % 7) * 0.15}s`}
+              repeatCount="indefinite"
+            />
+          </rect>
+        );
+      })}
+      {/* Speech bubbles */}
+      <rect x="30" y="140" width="120" height="28" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" />
+      <text x="40" y="158" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="monospace">
+        &quot;This button is confusing&quot;
+      </text>
+      {/* Sentiment tag */}
+      <rect x="165" y="145" width="60" height="18" rx="9" fill="rgba(255,107,107,0.15)" stroke="rgba(255,107,107,0.3)" />
+      <text x="195" y="157" textAnchor="middle" fill="#FF6B6B" fontSize="8" fontFamily="monospace">frustrated</text>
+
+      <rect x="250" y="140" width="110" height="28" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)" />
+      <text x="260" y="158" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="monospace">
+        &quot;Oh, I see — nice!&quot;
+      </text>
+      <rect x="370" y="145" width="45" height="18" rx="9" fill="rgba(0,212,170,0.15)" stroke="rgba(0,212,170,0.3)" />
+      <text x="392" y="157" textAnchor="middle" fill="#00D4AA" fontSize="8" fontFamily="monospace">positive</text>
+
+      {/* WCAG tag */}
+      <rect x="30" y="178" width="85" height="16" rx="8" fill="rgba(0,212,170,0.1)" />
+      <text x="72" y="189" textAnchor="middle" fill="#00D4AA" fontSize="7" fontFamily="monospace">WCAG 3.3.1 tagged</text>
+    </svg>
+  );
+}
+
+// ─── STEP COMPONENTS ──────────────────────────────────────────
+
+function StepDataModel() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-6 py-10 overflow-y-auto">
+      <div className="max-w-4xl w-full space-y-10">
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <Badge variant="outline" className="text-teal border-teal/30 text-xs">
+            Three simultaneous data streams
+          </Badge>
+          <h2 className="text-2xl md:text-3xl font-heading text-white">
+            While your tester explores your product, OpenScouter captures everything
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            Real neurodivergent testers use your site. Our platform records three rich data layers simultaneously — no setup, no plugins.
+          </p>
+        </div>
+
+        {/* Three stream cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              icon: ScanFace,
+              title: "Facial Expression",
+              desc: "DeepFace AI tracks 7 emotions at 94% accuracy via webcam",
+              detail: "Frustration · Confusion · Joy · Surprise · Anger · Sadness · Neutral",
+              color: "teal",
+            },
+            {
+              icon: MousePointerClick,
+              title: "Cursor & Behaviour",
+              desc: "Mouse movements, scroll depth, rage clicks, hesitation zones",
+              detail: "Click paths · Scroll maps · Rage clicks · Tab-away events",
+              color: "teal",
+            },
+            {
+              icon: AudioLines,
+              title: "Voice & Feedback",
+              desc: "Auto-transcribed speech with real-time sentiment analysis",
+              detail: "Transcription · Sentiment · Pain points · WCAG auto-tagging",
+              color: "teal",
+            },
+          ].map((stream, i) => (
+            <div
+              key={stream.title}
+              className="relative p-5 rounded-xl bg-white/5 border border-white/10 hover:border-teal/30 transition-all duration-500 group"
+              style={{ animationDelay: `${i * 150}ms` }}
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal/10">
+                  <stream.icon className="h-5 w-5 text-teal" />
+                </div>
+                <h3 className="text-sm font-semibold text-white">{stream.title}</h3>
+              </div>
+              <p className="text-sm text-white/60 mb-3">{stream.desc}</p>
+              <p className="text-xs text-white/30 font-mono">{stream.detail}</p>
+              {/* Animated pulse dot */}
+              <div className="absolute top-3 right-3">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-teal" />
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Convergence arrow */}
+        <div className="flex flex-col items-center gap-3" aria-hidden="true">
+          <div className="flex items-end gap-12">
+            <div className="w-px h-10 bg-gradient-to-b from-transparent to-teal" />
+            <div className="w-px h-10 bg-gradient-to-b from-transparent to-teal" />
+            <div className="w-px h-10 bg-gradient-to-b from-transparent to-teal" />
+          </div>
+          <div className="flex items-center gap-3 px-6 py-3 rounded-xl bg-teal/10 border border-teal/20">
+            <Brain className="h-5 w-5 text-teal" />
+            <span className="text-sm font-semibold text-teal">AI Engine</span>
+            <Zap className="h-4 w-4 text-teal/60" />
+          </div>
+          <div className="w-px h-6 bg-gradient-to-b from-teal to-transparent" />
+          <p className="text-xs text-white/30 font-mono">→ WCAG-mapped accessibility report</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepEmotion() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-6 py-10 overflow-y-auto">
+      <div className="max-w-5xl w-full space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <Badge variant="outline" className="text-teal border-teal/30 text-xs">
+            <ScanFace className="h-3 w-3 mr-1" />
+            Facial Expression Analysis
+          </Badge>
+          <h2 className="text-2xl md:text-3xl font-heading text-white">
+            See exactly where users struggle
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            DeepFace AI detects 7 emotions at 94% accuracy — mapping frustration and confusion to specific moments in the session
+          </p>
+        </div>
+
+        {/* Dashboard mockup */}
+        <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
+          {/* Browser chrome */}
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border-b border-white/10">
+            <div className="flex gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-red-400/60" />
+              <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
+              <div className="w-2.5 h-2.5 rounded-full bg-green-400/60" />
+            </div>
+            <div className="flex-1 mx-8">
+              <div className="h-5 rounded bg-white/10 text-[10px] text-white/40 flex items-center justify-center font-mono">
+                openscouter.com/session/live
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-6">
+            {/* Emotion gauges row */}
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-white/40 uppercase tracking-wider">
+                Emotion Analysis — Real-time
+              </p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                {[
+                  { label: "Frustration", value: 72, color: "#FF6B6B" },
+                  { label: "Confusion", value: 58, color: "#FBBF24" },
+                  { label: "Neutral", value: 35, color: "#9CA3AF" },
+                  { label: "Joy", value: 12, color: "#00D4AA" },
+                ].map((emotion) => (
+                  <div key={emotion.label} className="text-center">
+                    <div className="relative w-20 h-20 mx-auto mb-2">
+                      <svg viewBox="0 0 36 36" className="w-20 h-20 -rotate-90">
+                        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
+                        <circle
+                          cx="18"
+                          cy="18"
+                          r="15"
+                          fill="none"
+                          stroke={emotion.color}
+                          strokeWidth="2.5"
+                          strokeDasharray={`${emotion.value} ${100 - emotion.value}`}
+                          strokeLinecap="round"
+                        >
+                          <animate attributeName="stroke-dasharray" from="0 100" to={`${emotion.value} ${100 - emotion.value}`} dur="1.5s" fill="freeze" />
+                        </circle>
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-lg font-bold text-white">
+                        {emotion.value}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-white/50">{emotion.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Emotion timeline */}
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-white/40 uppercase tracking-wider">
+                Emotion Timeline — 45 min session
+              </p>
+              <div className="relative h-24 rounded-lg bg-white/5 border border-white/10 overflow-hidden">
+                {/* Time axis labels */}
+                <div className="absolute bottom-1 left-0 right-0 flex justify-between px-3">
+                  {["0:00", "5:00", "10:00", "15:00", "20:00", "25:00", "30:00", "35:00", "40:00", "45:00"].map((t) => (
+                    <span key={t} className="text-[7px] text-white/20 font-mono">{t}</span>
+                  ))}
+                </div>
+                {/* Frustration line */}
+                <svg viewBox="0 0 400 80" className="w-full h-[76px]" preserveAspectRatio="none">
+                  <path
+                    d="M0 60 Q40 55, 80 40 Q120 50, 160 25 Q200 15, 240 20 Q280 30, 320 10 Q360 15, 400 20"
+                    fill="none"
+                    stroke="#FF6B6B"
+                    strokeWidth="2"
+                    opacity="0.7"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="800" to="0" dur="2s" fill="freeze" />
+                  </path>
+                  {/* Confusion line */}
+                  <path
+                    d="M0 65 Q40 60, 80 55 Q120 45, 160 50 Q200 35, 240 40 Q280 55, 320 30 Q360 35, 400 40"
+                    fill="none"
+                    stroke="#FBBF24"
+                    strokeWidth="2"
+                    opacity="0.5"
+                  />
+                  {/* Joy line */}
+                  <path
+                    d="M0 70 Q40 72, 80 68 Q120 70, 160 72 Q200 65, 240 60 Q280 58, 320 70 Q360 72, 400 65"
+                    fill="none"
+                    stroke="#00D4AA"
+                    strokeWidth="2"
+                    opacity="0.4"
+                  />
+                  {/* Spike markers */}
+                  <circle cx="160" cy="25" r="4" fill="#FF6B6B" opacity="0.9">
+                    <animate attributeName="r" values="3;6;3" dur="1.5s" repeatCount="indefinite" />
+                  </circle>
+                  <circle cx="320" cy="10" r="4" fill="#FF6B6B" opacity="0.9">
+                    <animate attributeName="r" values="3;6;3" dur="1.5s" repeatCount="indefinite" begin="0.5s" />
+                  </circle>
+                </svg>
+                {/* Legend */}
+                <div className="absolute top-2 right-3 flex items-center gap-3">
+                  <span className="flex items-center gap-1 text-[8px] text-white/40"><span className="w-2 h-0.5 bg-[#FF6B6B] inline-block" /> Frustration</span>
+                  <span className="flex items-center gap-1 text-[8px] text-white/40"><span className="w-2 h-0.5 bg-[#FBBF24] inline-block" /> Confusion</span>
+                  <span className="flex items-center gap-1 text-[8px] text-white/40"><span className="w-2 h-0.5 bg-[#00D4AA] inline-block" /> Joy</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Face visual + insight */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <FaceVisualLarge />
+              <div className="space-y-3 p-4 rounded-lg bg-white/5 border border-white/10">
+                <p className="text-xs font-medium text-white/40 uppercase tracking-wider">AI Insight</p>
+                <p className="text-sm text-white/70 leading-relaxed">
+                  &quot;Frustration spiked at <span className="text-[#FF6B6B] font-medium">15:23</span> when the tester encountered the date picker — facial expression shifted from neutral to frustrated within 2 seconds. Correlated with 3 rage clicks on the calendar widget.&quot;
+                </p>
+                <Badge variant="outline" className="text-[10px] border-[#FF6B6B]/30 text-[#FF6B6B]">
+                  WCAG 2.4.7 — Focus indicator missing
+                </Badge>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepBehaviour() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-6 py-10 overflow-y-auto">
+      <div className="max-w-5xl w-full space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <Badge variant="outline" className="text-teal border-teal/30 text-xs">
+            <MousePointerClick className="h-3 w-3 mr-1" />
+            Cursor & Behaviour Tracking
+          </Badge>
+          <h2 className="text-2xl md:text-3xl font-heading text-white">
+            Every click, scroll, and hesitation — mapped
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            Revealing patterns invisible to traditional testing — where users get stuck, rage click, or silently abandon
+          </p>
+        </div>
+
+        {/* Main visual */}
+        <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden">
+          <div className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border-b border-white/10">
+            <div className="flex gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-red-400/60" />
+              <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
+              <div className="w-2.5 h-2.5 rounded-full bg-green-400/60" />
+            </div>
+            <div className="flex-1 mx-8">
+              <div className="h-5 rounded bg-white/10 text-[10px] text-white/40 flex items-center justify-center font-mono">
+                nhs.uk/booking — behaviour overlay
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6">
+            <CursorVisualLarge />
+          </div>
+        </div>
+
+        {/* Metrics row */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: "Rage Clicks", value: "7", sub: "on calendar widget", color: "#FF6B6B" },
+            { label: "Hesitation Zones", value: "4", sub: "avg 8.2s pause", color: "#FBBF24" },
+            { label: "Scroll Depth", value: "62%", sub: "never reached footer", color: "#00D4AA" },
+            { label: "Tab-Away Events", value: "3", sub: "searching for help", color: "#A78BFA" },
+          ].map((metric) => (
+            <div key={metric.label} className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
+              <p className="text-2xl font-bold" style={{ color: metric.color }}>{metric.value}</p>
+              <p className="text-xs font-medium text-white/60 mt-1">{metric.label}</p>
+              <p className="text-[10px] text-white/30 mt-0.5">{metric.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Voice analysis */}
+        <div className="rounded-xl border border-white/10 bg-white/5 p-6 space-y-4">
+          <div className="flex items-center gap-2">
+            <AudioLines className="h-4 w-4 text-teal" />
+            <p className="text-xs font-medium text-white/40 uppercase tracking-wider">
+              Voice Analysis — synced with behaviour data
+            </p>
+          </div>
+          <AudioVisualLarge />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepAIAnalysis() {
+  const [visibleFindings, setVisibleFindings] = useState(0);
+  const [score, setScore] = useState(0);
+
+  useEffect(() => {
+    // Animate findings appearing one by one
+    const findingTimers = MOCK_FINDINGS.map((_, i) =>
+      setTimeout(() => setVisibleFindings(i + 1), 600 + i * 800)
+    );
+    // Animate score
+    const scoreTimer = setInterval(() => {
+      setScore((prev) => {
+        if (prev >= 62) {
+          clearInterval(scoreTimer);
+          return 62;
+        }
+        return prev + 1;
+      });
+    }, 30);
+    return () => {
+      findingTimers.forEach(clearTimeout);
+      clearInterval(scoreTimer);
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-6 py-10 overflow-y-auto">
+      <div className="max-w-5xl w-full space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <Badge variant="outline" className="text-teal border-teal/30 text-xs">
+            <Brain className="h-3 w-3 mr-1" />
+            AI-Powered Analysis
+          </Badge>
+          <h2 className="text-2xl md:text-3xl font-heading text-white">
+            Three data streams → one actionable report
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            Our AI cross-references facial expression, behaviour, and voice data against WCAG 2.2 guidelines to surface issues no scanner can find
+          </p>
+        </div>
+
+        {/* Flow visualization */}
+        <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
+          {/* Source badges */}
+          <div className="flex md:flex-col gap-3">
+            {[
+              { icon: ScanFace, label: "Face" },
+              { icon: MousePointerClick, label: "Cursor" },
+              { icon: AudioLines, label: "Voice" },
+            ].map((src) => (
+              <div key={src.label} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10">
+                <src.icon className="h-4 w-4 text-teal" />
+                <span className="text-xs text-white/60">{src.label}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Arrow */}
+          <div className="hidden md:flex items-center">
+            <div className="w-12 h-px bg-gradient-to-r from-teal/20 to-teal" />
+            <ArrowRight className="h-4 w-4 text-teal -ml-1" />
+          </div>
+          <div className="md:hidden">
+            <div className="h-6 w-px bg-gradient-to-b from-teal/20 to-teal mx-auto" />
+          </div>
+
+          {/* AI Engine */}
+          <div className="flex items-center gap-3 px-6 py-4 rounded-xl bg-teal/10 border border-teal/30">
+            <Brain className="h-6 w-6 text-teal" />
+            <div>
+              <p className="text-sm font-semibold text-teal">AI Analysis Engine</p>
+              <p className="text-[10px] text-teal/60 font-mono">WCAG 2.2 · Cross-referencing</p>
+            </div>
+            <Sparkles className="h-4 w-4 text-teal/60 animate-pulse" />
+          </div>
+
+          {/* Arrow */}
+          <div className="hidden md:flex items-center">
+            <div className="w-12 h-px bg-gradient-to-r from-teal to-teal/20" />
+            <ArrowRight className="h-4 w-4 text-teal/40 -ml-1" />
+          </div>
+          <div className="md:hidden">
+            <div className="h-6 w-px bg-gradient-to-b from-teal to-teal/20 mx-auto" />
+          </div>
+
+          {/* Score */}
+          <div className="flex flex-col items-center gap-2 p-5 rounded-xl bg-white/5 border border-white/10">
+            <div className="relative w-20 h-20">
+              <svg viewBox="0 0 36 36" className="w-20 h-20 -rotate-90">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2.5" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  fill="none"
+                  stroke={score < 50 ? "#FF6B6B" : score < 70 ? "#FBBF24" : "#00D4AA"}
+                  strokeWidth="2.5"
+                  strokeDasharray={`${score} ${100 - score}`}
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-xl font-bold text-white">
+                {score}
+              </span>
+            </div>
+            <p className="text-xs text-white/40">Accessibility Score</p>
+          </div>
+        </div>
+
+        {/* Findings list */}
+        <div className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
+          <div className="px-5 py-3 border-b border-white/10">
+            <p className="text-xs font-medium text-white/40 uppercase tracking-wider">
+              Findings ({visibleFindings}/{MOCK_FINDINGS.length})
+            </p>
+          </div>
+          <div className="divide-y divide-white/5">
+            {MOCK_FINDINGS.map((finding, i) => {
+              const Icon = finding.severity === "critical" ? AlertCircle : finding.severity === "major" ? AlertTriangle : Info;
+              return (
+                <div
+                  key={i}
+                  className={`px-5 py-4 transition-all duration-500 ${
+                    i < visibleFindings ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge
+                        variant={
+                          finding.severity === "critical"
+                            ? "destructive"
+                            : finding.severity === "major"
+                            ? "warning"
+                            : "secondary"
+                        }
+                        className="gap-1 text-[10px]"
+                      >
+                        <Icon className="h-3 w-3" />
+                        {finding.severity}
+                      </Badge>
+                      <span className="text-[10px] font-mono text-teal">WCAG {finding.wcag}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-white">{finding.title}</p>
+                      <p className="text-xs text-white/40 mt-1">{finding.description}</p>
+                    </div>
+                    {/* Data source icons */}
+                    <div className="flex items-center gap-1 shrink-0">
+                      {finding.sources.map((src, j) => {
+                        const SrcIcon = src === "face" ? ScanFace : src === "cursor" ? MousePointerClick : AudioLines;
+                        return <SrcIcon key={j} className="h-3.5 w-3.5 text-white/20" />;
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepGetStarted() {
+  return (
+    <div className="flex flex-col items-center justify-center h-full px-6 py-10 overflow-y-auto">
+      <div className="max-w-3xl w-full space-y-10">
+        {/* Header */}
+        <div className="text-center space-y-3">
+          <Badge variant="outline" className="text-teal border-teal/30 text-xs">
+            <Zap className="h-3 w-3 mr-1" />
+            No setup required
+          </Badge>
+          <h2 className="text-2xl md:text-3xl font-heading text-white">
+            From signup to insights in 48 hours
+          </h2>
+          <p className="text-sm text-white/50 max-w-lg mx-auto">
+            No SDK integration, no code changes, no plugin installs. Just describe what you want tested.
+          </p>
+        </div>
+
+        {/* Three steps */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            {
+              step: "01",
+              icon: Upload,
+              title: "Upload your brief",
+              desc: "Describe the user flows you want tested. Add your URL and any specific WCAG criteria.",
+            },
+            {
+              step: "02",
+              icon: Users,
+              title: "Testers evaluate",
+              desc: "Matched neurodivergent testers explore your product while our AI captures all three data streams.",
+            },
+            {
+              step: "03",
+              icon: FileBarChart,
+              title: "Get your report",
+              desc: "Receive a WCAG-mapped accessibility report with severity rankings, fix recommendations, and video clips.",
+            },
+          ].map((item, i) => (
+            <div key={item.step} className="relative p-6 rounded-xl bg-white/5 border border-white/10">
+              {/* Step number */}
+              <span className="text-4xl font-heading font-bold text-teal/10 absolute top-3 right-4">
+                {item.step}
+              </span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal/10 mb-4">
+                <item.icon className="h-5 w-5 text-teal" />
+              </div>
+              <h3 className="text-sm font-semibold text-white mb-2">{item.title}</h3>
+              <p className="text-xs text-white/50 leading-relaxed">{item.desc}</p>
+              {/* Connector line on desktop */}
+              {i < 2 && (
+                <div className="hidden md:block absolute top-1/2 -right-3 w-6 h-px bg-gradient-to-r from-teal/30 to-teal/10" />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* CTA buttons */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <Link href="/register">
+            <Button size="lg" className="bg-teal hover:bg-teal/90 text-white gap-2 text-base px-8 py-3">
+              Start Free
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+          <a href="mailto:hello@openscouter.com">
+            <Button variant="outline" size="lg" className="border-white/30 text-white hover:bg-white/10 text-base px-8 py-3">
+              Talk to Us
+            </Button>
+          </a>
+        </div>
+
+        {/* Trust signals */}
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-white/30 text-xs">
+          <span className="flex items-center gap-1.5">
+            <CheckCircle className="h-3.5 w-3.5" />
+            No credit card required
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CheckCircle className="h-3.5 w-3.5" />
+            WCAG 2.2 aligned
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CheckCircle className="h-3.5 w-3.5" />
+            Results in 48 hours
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MOCK DATA ────────────────────────────────────────────────
+
+const MOCK_FINDINGS = [
+  {
+    severity: "critical" as const,
+    wcag: "3.3.1",
+    title: "Form errors not announced to screen readers",
+    description: "Validation errors appear visually but aren't associated with fields via aria-describedby.",
+    sources: ["face", "voice"] as const,
+  },
+  {
+    severity: "critical" as const,
+    wcag: "2.4.7",
+    title: "Focus indicator missing on date picker",
+    description: "No visible focus ring on calendar cells — keyboard users can't track selection.",
+    sources: ["cursor", "face"] as const,
+  },
+  {
+    severity: "major" as const,
+    wcag: "1.4.3",
+    title: "Insufficient contrast on disabled dates",
+    description: "Disabled dates use 2.8:1 contrast ratio, below the 4.5:1 WCAG AA minimum.",
+    sources: ["cursor"] as const,
+  },
+  {
+    severity: "major" as const,
+    wcag: "3.2.2",
+    title: "Multi-step form lacks progress indicator",
+    description: "No step counter visible — testers with ADHD reported feeling lost in the flow.",
+    sources: ["face", "voice", "cursor"] as const,
+  },
+  {
+    severity: "minor" as const,
+    wcag: "3.1.5",
+    title: "Medical terminology without plain language",
+    description: "Terms like 'triage assessment' appear without explanation — confusing for testers with dyslexia.",
+    sources: ["voice"] as const,
+  },
+];
+
+// ─── MAIN DEMO PAGE ──────────────────────────────────────────
 
 export default function DemoPage() {
-  const [step, setStep] = useState<DemoStep>("dashboard");
+  const [step, setStep] = useState<DemoStep>("data-model");
   const stepIndex = STEP_ORDER.indexOf(step);
 
   return (
-    <div className="flex h-screen flex-col bg-background">
+    <div className="flex h-screen flex-col bg-deep-navy">
       {/* Top bar */}
-      <header className="flex h-12 items-center justify-between border-b border-border px-4">
+      <header className="flex h-14 items-center justify-between border-b border-white/10 px-4 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground font-semibold text-xs">
-            OS
-          </div>
-          <span className="text-xs font-semibold text-foreground">
-            OpenScouter
-          </span>
-          <Badge variant="outline" className="text-[10px] ml-2">
-            DEMO MODE
+          <Link href="/" className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal text-white font-semibold text-xs">
+              OS
+            </div>
+            <span className="text-xs font-semibold text-white">
+              OpenScouter
+            </span>
+          </Link>
+          <Badge variant="outline" className="text-[10px] border-teal/30 text-teal ml-2">
+            INTERACTIVE DEMO
           </Badge>
         </div>
 
         {/* Step navigation */}
-        <div className="flex items-center gap-1">
+        <div className="hidden md:flex items-center gap-0.5">
           {STEP_ORDER.map((s, i) => (
             <button
               key={s}
               type="button"
               onClick={() => setStep(s)}
-              className={`px-3 py-1 text-xs font-medium rounded-lg transition-colors ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
                 step === s
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-teal text-white"
+                  : i < stepIndex
+                  ? "text-teal/60 hover:text-teal"
+                  : "text-white/40 hover:text-white/70"
               }`}
             >
               {i + 1}. {STEP_LABELS[s]}
@@ -221,23 +954,33 @@ export default function DemoPage() {
           ))}
         </div>
 
+        {/* Mobile step indicator */}
+        <div className="md:hidden text-xs text-white/50">
+          {stepIndex + 1} / {STEP_ORDER.length}
+        </div>
+
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={stepIndex === 0}
-            onClick={() => { if (stepIndex > 0) setStep(STEP_ORDER[stepIndex - 1]); }}
-            className="inline-flex items-center gap-1 px-3 h-8 text-xs font-medium rounded-lg border border-border bg-transparent hover:bg-secondary disabled:opacity-50 disabled:pointer-events-none"
+            onClick={() => {
+              if (stepIndex > 0) setStep(STEP_ORDER[stepIndex - 1]);
+            }}
+            className="inline-flex items-center gap-1 px-3 h-8 text-xs font-medium rounded-lg border border-white/10 bg-transparent text-white/70 hover:text-white hover:border-white/20 disabled:opacity-30 disabled:pointer-events-none transition-colors"
           >
             <ArrowLeft className="h-3 w-3" />
-            Back
+            <span className="hidden sm:inline">Back</span>
           </button>
           <button
             type="button"
             disabled={stepIndex === STEP_ORDER.length - 1}
-            onClick={() => { if (stepIndex < STEP_ORDER.length - 1) setStep(STEP_ORDER[stepIndex + 1]); }}
-            className="inline-flex items-center gap-1 px-3 h-8 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
+            onClick={() => {
+              if (stepIndex < STEP_ORDER.length - 1)
+                setStep(STEP_ORDER[stepIndex + 1]);
+            }}
+            className="inline-flex items-center gap-1 px-3 h-8 text-xs font-medium rounded-lg bg-teal text-white hover:bg-teal/90 disabled:opacity-30 disabled:pointer-events-none transition-colors"
           >
-            Next
+            <span className="hidden sm:inline">Next</span>
             <ArrowRight className="h-3 w-3" />
           </button>
         </div>
@@ -245,708 +988,12 @@ export default function DemoPage() {
 
       {/* Content */}
       <div className="flex-1 overflow-hidden">
-        {step === "dashboard" && <DemoDashboard />}
-        {step === "jobs" && <DemoJobs />}
-        {step === "session" && <DemoSession />}
-        {step === "report" && <DemoReport />}
+        {step === "data-model" && <StepDataModel />}
+        {step === "emotion" && <StepEmotion />}
+        {step === "behaviour" && <StepBehaviour />}
+        {step === "ai-analysis" && <StepAIAnalysis />}
+        {step === "get-started" && <StepGetStarted />}
       </div>
-    </div>
-  );
-}
-
-// ─── STEP 1: DASHBOARD ───────────────────────────────────────
-
-function DemoDashboard() {
-  const stats = [
-    { label: "Open Jobs", value: 12, icon: Briefcase },
-    { label: "My Sessions", value: 3, icon: Video },
-    { label: "Reports", value: 7, icon: FileText },
-  ];
-
-  return (
-    <div className="max-w-4xl mx-auto p-8 space-y-6">
-      <div>
-        <h2 className="text-b2b-h2">
-          Welcome back, Alex
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Here&apos;s your testing overview
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <Card key={stat.label}>
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-bold text-foreground">
-                    {stat.value}
-                  </p>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                  <stat.icon className="h-5 w-5 text-primary" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {[
-              {
-                text: "Completed session for Barclays Mobile Banking",
-                badge: "Completed",
-                color: "bg-success",
-              },
-              {
-                text: "New report generated: Gov.uk Form Usability",
-                badge: "Report",
-                color: "bg-primary",
-              },
-              {
-                text: "Payment received: £55.00",
-                badge: "Payout",
-                color: "bg-accent",
-              },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between py-2 border-b border-border last:border-0"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`h-2 w-2 ${item.color}`} />
-                  <span className="text-sm">{item.text}</span>
-                </div>
-                <Badge variant="secondary">{item.badge}</Badge>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="latch-glow">
-        <CardContent className="p-6 flex items-center gap-4">
-          <Shield className="h-8 w-8 text-primary shrink-0" />
-          <div>
-            <p className="text-sm font-semibold">SDG 10 & SDG 8</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              OpenScouter creates paid opportunities for neurodivergent adults
-              (SDG 8) while improving digital accessibility for everyone (SDG
-              10).
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// ─── STEP 2: JOB BOARD ───────────────────────────────────────
-
-function DemoJobs() {
-  return (
-    <div className="max-w-4xl mx-auto p-8 space-y-6">
-      <div>
-        <h2 className="text-b2b-h2">
-          Job Board
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Available accessibility testing opportunities
-        </p>
-      </div>
-
-      <div className="space-y-3">
-        {MOCK_JOBS.map((job) => (
-          <Card
-            key={job.id}
-            className="hover:border-primary/50 transition-colors cursor-pointer"
-          >
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium">{job.title}</h3>
-                    <Badge variant="success">Open</Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {job.description}
-                  </p>
-                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Briefcase className="h-3 w-3" />
-                      {job.org}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Users className="h-3 w-3" />
-                      {job.maxTesters} testers needed
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {job.created}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {job.categories.map((cat) => (
-                      <Badge
-                        key={cat}
-                        variant="outline"
-                        className="text-[10px]"
-                      >
-                        {cat}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-right shrink-0 ml-4">
-                  <p className="text-lg font-bold text-primary">
-                    £{job.pay}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground uppercase">
-                    per session
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── STEP 3: LIVE SESSION ─────────────────────────────────────
-
-function DemoSession() {
-  const [isRecording, setIsRecording] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
-  const [showWebcam, setShowWebcam] = useState(true);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Tasks
-  const [tasks, setTasks] = useState(
-    MOCK_TASKS.map((t, i) => ({
-      ...t,
-      order: i + 1,
-      status: "pending" as "pending" | "in_progress" | "completed" | "skipped",
-    }))
-  );
-
-  // AI chat
-  const [messages, setMessages] = useState<
-    { role: "user" | "assistant"; content: string }[]
-  >([
-    {
-      role: "assistant",
-      content:
-        "Hi! I'm the Latch Guide, your AI companion for this testing session. I'll help you through each task and flag any accessibility issues I notice. Ready to begin?",
-    },
-  ]);
-  const [chatInput, setChatInput] = useState("");
-  const [aiResponseIndex, setAiResponseIndex] = useState(0);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Notes
-  const [notes, setNotes] = useState<
-    { content: string; author: string; severity?: string }[]
-  >([]);
-  const [noteInput, setNoteInput] = useState("");
-
-  // Timer
-  useEffect(() => {
-    if (isRecording && !isPaused) {
-      timerRef.current = setInterval(() => {
-        setElapsed((prev) => prev + 1);
-      }, 1000);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [isRecording, isPaused]);
-
-  // Auto-scroll chat
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  function handleSendChat() {
-    if (!chatInput.trim()) return;
-    setMessages((prev) => [
-      ...prev,
-      { role: "user" as const, content: chatInput.trim() },
-    ]);
-    setChatInput("");
-
-    // Simulate AI response
-    setTimeout(() => {
-      const response =
-        MOCK_AI_RESPONSES[aiResponseIndex % MOCK_AI_RESPONSES.length];
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant" as const, content: response },
-      ]);
-      setAiResponseIndex((i) => i + 1);
-    }, 1200);
-  }
-
-  function handleAddNote() {
-    if (!noteInput.trim()) return;
-    setNotes((prev) => [
-      ...prev,
-      { content: noteInput.trim(), author: "tester" },
-    ]);
-    setNoteInput("");
-  }
-
-  return (
-    <div className="flex h-full flex-col">
-      {/* Session controls bar */}
-      <div className="flex h-10 items-center justify-between border-b border-border px-4">
-        <span className="text-xs text-muted-foreground">
-          NHS Portal Accessibility Audit — nhs.uk/booking
-        </span>
-        <div className="flex items-center gap-3">
-          {isRecording && (
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" />
-              </span>
-              <span className="font-mono text-xs text-destructive">
-                REC {formatDuration(elapsed)}
-              </span>
-            </div>
-          )}
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={() => setIsMuted(!isMuted)}
-            className="h-7 w-7"
-          >
-            {isMuted ? (
-              <MicOff className="h-3.5 w-3.5 text-destructive" />
-            ) : (
-              <Mic className="h-3.5 w-3.5" />
-            )}
-          </Button>
-          {!isRecording ? (
-            <Button size="sm" className="h-7 text-xs" onClick={() => setIsRecording(true)}>
-              <Video className="h-3 w-3 mr-1" />
-              Start Session
-            </Button>
-          ) : (
-            <>
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => setIsPaused(!isPaused)}
-                className="h-7 w-7"
-              >
-                <Pause className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive"
-                className="h-7 text-xs"
-                onClick={() => {
-                  setIsRecording(false);
-                  if (timerRef.current) clearInterval(timerRef.current);
-                }}
-              >
-                <Square className="h-3 w-3 mr-1" />
-                End
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Resizable panels */}
-      <div className="flex-1 overflow-hidden">
-        <ResizablePanelGroup orientation="horizontal">
-          {/* Left: Screen + Tasks */}
-          <ResizablePanel defaultSize={65} minSize={40}>
-            <ResizablePanelGroup orientation="vertical">
-              {/* Screen area */}
-              <ResizablePanel defaultSize={65} minSize={30}>
-                <div className="relative h-full bg-black/50 flex items-center justify-center">
-                  {isRecording ? (
-                    <div className="flex flex-col items-center gap-3">
-                      <Monitor className="h-12 w-12 text-primary animate-pulse" />
-                      <p className="text-sm text-muted-foreground">
-                        Screen sharing active — testing nhs.uk/booking
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        (In production, the tester&apos;s screen would appear here)
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-4">
-                      <Monitor className="h-16 w-16 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">
-                        Click &quot;Start Session&quot; to begin testing
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Webcam PiP */}
-                  {showWebcam && (
-                    <div className="absolute bottom-4 right-4 h-28 w-40 border border-border bg-card flex items-center justify-center">
-                      <div className="text-center">
-                        <Camera className="h-6 w-6 text-muted-foreground mx-auto" />
-                        <p className="text-[10px] text-muted-foreground mt-1">
-                          Facial tracking
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    onClick={() => setShowWebcam(!showWebcam)}
-                    className="absolute bottom-4 right-48 flex h-7 w-7 items-center justify-center bg-background/80 text-foreground hover:bg-background transition-colors"
-                  >
-                    {showWebcam ? (
-                      <Camera className="h-3.5 w-3.5" />
-                    ) : (
-                      <CameraOff className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
-              </ResizablePanel>
-
-              <ResizableHandle />
-
-              {/* Task panel */}
-              <ResizablePanel defaultSize={35} minSize={20}>
-                <div className="flex h-full flex-col border-t border-border">
-                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider">
-                      Tasks
-                    </h3>
-                    <span className="text-xs text-muted-foreground">
-                      {tasks.filter((t) => t.status === "completed").length}/
-                      {tasks.length}
-                    </span>
-                  </div>
-                  <div className="h-1 bg-border">
-                    <div
-                      className="h-full bg-primary transition-all duration-300"
-                      style={{
-                        width: `${
-                          (tasks.filter((t) => t.status === "completed").length /
-                            tasks.length) *
-                          100
-                        }%`,
-                      }}
-                    />
-                  </div>
-                  <div className="flex-1 overflow-y-auto p-3 space-y-1">
-                    {tasks.map((task, i) => (
-                      <button
-                        key={i}
-                        className={`w-full flex items-start gap-3 px-3 py-2.5 text-left transition-colors ${
-                          task.status === "in_progress"
-                            ? "bg-primary/5 border border-primary/20"
-                            : task.status === "completed"
-                            ? "opacity-60"
-                            : "hover:bg-white/5"
-                        }`}
-                        onClick={() => {
-                          setTasks((prev) =>
-                            prev.map((t, j) =>
-                              j === i
-                                ? {
-                                    ...t,
-                                    status:
-                                      t.status === "pending"
-                                        ? "in_progress"
-                                        : t.status === "in_progress"
-                                        ? "completed"
-                                        : t.status,
-                                  }
-                                : t
-                            )
-                          );
-                        }}
-                      >
-                        <div className="mt-0.5 shrink-0">
-                          {task.status === "completed" ? (
-                            <CheckCircle className="h-4 w-4 text-success" />
-                          ) : task.status === "in_progress" ? (
-                            <Play className="h-4 w-4 text-primary" />
-                          ) : (
-                            <Circle className="h-4 w-4 text-muted-foreground" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-muted-foreground">
-                              {task.order}.
-                            </span>
-                            <span
-                              className={`text-sm ${
-                                task.status === "completed"
-                                  ? "line-through text-muted-foreground"
-                                  : ""
-                              }`}
-                            >
-                              {task.title}
-                            </span>
-                          </div>
-                          {task.description && (
-                            <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                              {task.description}
-                            </p>
-                          )}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          </ResizablePanel>
-
-          <ResizableHandle />
-
-          {/* Right: AI Chat + Notes */}
-          <ResizablePanel defaultSize={35} minSize={25}>
-            <ResizablePanelGroup orientation="vertical">
-              {/* Latch Guide */}
-              <ResizablePanel defaultSize={55} minSize={30}>
-                <div className="flex h-full flex-col border-t border-border">
-                  <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
-                    <div className="flex h-5 w-5 items-center justify-center rounded bg-accent text-accent-foreground text-[10px] font-bold">
-                      AI
-                    </div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wider">
-                      Latch Guide
-                    </h3>
-                    <Badge variant="outline" className="text-[10px] ml-auto">
-                      FLock AI
-                    </Badge>
-                  </div>
-                  <div
-                    className="flex-1 overflow-y-auto p-3 space-y-3"
-                    role="log"
-                  >
-                    {messages.map((msg, i) => (
-                      <div
-                        key={i}
-                        className={`flex gap-2 ${
-                          msg.role === "user" ? "flex-row-reverse" : ""
-                        }`}
-                      >
-                        <div className="shrink-0 mt-0.5">
-                          {msg.role === "assistant" ? (
-                            <div className="flex h-6 w-6 items-center justify-center bg-accent/20 text-accent">
-                              <Bot className="h-3.5 w-3.5" />
-                            </div>
-                          ) : (
-                            <div className="flex h-6 w-6 items-center justify-center bg-primary/20 text-primary">
-                              <User className="h-3.5 w-3.5" />
-                            </div>
-                          )}
-                        </div>
-                        <div
-                          className={`max-w-[85%] px-3 py-2 text-sm ${
-                            msg.role === "user"
-                              ? "bg-primary/10 text-foreground"
-                              : "bg-card text-foreground"
-                          }`}
-                        >
-                          {msg.content}
-                        </div>
-                      </div>
-                    ))}
-                    <div ref={messagesEndRef} />
-                  </div>
-                  <div className="flex gap-2 border-t border-border p-3">
-                    <Input
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) =>
-                        e.key === "Enter" && !e.shiftKey && handleSendChat()
-                      }
-                      placeholder="Ask the Latch Guide..."
-                      className="flex-1"
-                    />
-                    <Button
-                      size="icon"
-                      onClick={handleSendChat}
-                      disabled={!chatInput.trim()}
-                    >
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </ResizablePanel>
-
-              <ResizableHandle />
-
-              {/* Notes */}
-              <ResizablePanel defaultSize={45} minSize={20}>
-                <div className="flex h-full flex-col border-t border-border">
-                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider">
-                      Session Notes
-                    </h3>
-                    <span className="text-xs text-muted-foreground">
-                      {notes.length}
-                    </span>
-                  </div>
-                  <div className="flex-1 overflow-y-auto p-3 space-y-2">
-                    {notes.length === 0 ? (
-                      <p className="text-xs text-muted-foreground py-4 text-center">
-                        Notes will appear here as you test
-                      </p>
-                    ) : (
-                      notes.map((note, i) => (
-                        <div
-                          key={i}
-                          className="border-b border-border pb-2 last:border-0"
-                        >
-                          <div className="flex items-center gap-1.5 mb-1">
-                            <Badge
-                              variant="outline"
-                              className="text-[10px]"
-                            >
-                              {note.author}
-                            </Badge>
-                          </div>
-                          <p className="text-xs leading-relaxed">
-                            {note.content}
-                          </p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <div className="flex gap-2 border-t border-border p-3">
-                    <Input
-                      value={noteInput}
-                      onChange={(e) => setNoteInput(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleAddNote()}
-                      placeholder="Add a note..."
-                      className="flex-1 text-xs"
-                    />
-                    <Button
-                      size="icon"
-                      variant="outline"
-                      onClick={handleAddNote}
-                      className="h-9 w-9"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </ResizablePanel>
-            </ResizablePanelGroup>
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
-    </div>
-  );
-}
-
-// ─── STEP 4: REPORT ───────────────────────────────────────────
-
-function DemoReport() {
-  const r = MOCK_REPORT;
-  const severityIcon: Record<string, typeof AlertCircle> = {
-    critical: AlertCircle,
-    major: AlertTriangle,
-    minor: Info,
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto p-8 space-y-6">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>{r.org}</span>
-          <span>/</span>
-          <span>{r.job}</span>
-        </div>
-        <h2 className="text-b2b-h2">
-          {r.title}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Generated 3 March 2026
-        </p>
-      </div>
-
-      {/* Score */}
-      <Card className="latch-glow">
-        <CardContent className="p-6 flex items-center gap-6">
-          <div className="flex h-20 w-20 items-center justify-center rounded-lg text-3xl font-bold bg-warning/20 text-warning border border-warning/30">
-            {r.score}
-          </div>
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wider">
-              Accessibility Score
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">{r.summary}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Insights */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Findings ({r.insights.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {r.insights.map((insight, i) => {
-              const Icon = severityIcon[insight.severity] || Info;
-              return (
-                <div
-                  key={i}
-                  className="border-b border-border pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <Badge
-                      variant={
-                        insight.severity === "critical"
-                          ? "destructive"
-                          : insight.severity === "major"
-                          ? "warning"
-                          : "secondary"
-                      }
-                      className="gap-1"
-                    >
-                      <Icon className="h-3 w-3" />
-                      {insight.severity}
-                    </Badge>
-                    <span className="text-xs font-mono text-muted-foreground">
-                      {insight.category}
-                    </span>
-                    <span className="text-xs font-mono text-primary">
-                      WCAG {insight.wcag}
-                    </span>
-                  </div>
-                  <h4 className="font-medium text-sm">{insight.title}</h4>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {insight.description}
-                  </p>
-                  <p className="text-sm text-primary/80 mt-2">
-                    Recommendation: {insight.recommendation}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
