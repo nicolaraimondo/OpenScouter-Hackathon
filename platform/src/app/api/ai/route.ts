@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getChatProvider, type AIMessage } from "@/lib/ai/provider";
+import { runAgent, AGENTS } from "@/lib/ai/agent-runner";
+import type { AIMessage } from "@/lib/ai/provider";
 import { LATCH_GUIDE_SYSTEM } from "@/lib/ai/prompts";
 
 export async function POST(request: NextRequest) {
@@ -26,15 +27,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const provider = getChatProvider();
+  // Token saving: only keep last 10 messages to avoid bloating context
+  const recentMessages = messages.slice(-10);
 
-  // Prepend the Latch Guide system prompt
   const fullMessages: AIMessage[] = [
     { role: "system", content: LATCH_GUIDE_SYSTEM },
-    ...messages,
+    ...recentMessages,
   ];
 
-  const response = await provider.chat(fullMessages);
+  const response = await runAgent(AGENTS.chatGuide, fullMessages);
 
   // Store AI note if in a session
   if (sessionId && response.content) {
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     content: response.content,
     model: response.model,
-    provider: provider.name,
+    provider: "flock",
+    usedFallback: response.usedFallback,
   });
 }

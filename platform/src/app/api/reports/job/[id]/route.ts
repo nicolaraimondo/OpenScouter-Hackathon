@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAnalysisProvider, type AIMessage } from "@/lib/ai/provider";
+import { runAgent, AGENTS } from "@/lib/ai/agent-runner";
+import type { AIMessage } from "@/lib/ai/provider";
 import { JOB_REPORT_SYSTEM } from "@/lib/ai/prompts";
 
 /**
@@ -124,17 +125,16 @@ export async function POST(
     })),
   });
 
-  // Call AI
-  const provider = getAnalysisProvider();
+  // Call AI via agent runner (Agent 4: Synthesizer)
   const messages: AIMessage[] = [
     { role: "system", content: JOB_REPORT_SYSTEM },
     {
       role: "user",
-      content: `Synthesize these ${sessions.length} tester session reports into one aggregated job report:\n\n${aggregationData}`,
+      content: `Synthesize these ${sessions.length} tester session reports into one aggregated job report. Individual reports are already analyzed — just synthesize across testers:\n\n${aggregationData}`,
     },
   ];
 
-  const response = await provider.chat(messages, { max_tokens: 4096 });
+  const response = await runAgent(AGENTS.synthesizer, messages, { max_tokens: 4096 });
 
   // Parse AI response
   let parsed: {
@@ -216,5 +216,5 @@ export async function POST(
     await adminSupabase.from("job_report_findings").insert(findingsToInsert);
   }
 
-  return NextResponse.json({ report: jobReport });
+  return NextResponse.json({ report: jobReport, usedFallback: response.usedFallback });
 }

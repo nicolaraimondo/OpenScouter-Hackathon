@@ -300,7 +300,7 @@ function init() {
 
     // 6. Fallback: poll for notes (in case analyze didn't return them inline)
     console.log(`Latch: No inline notes after ${elapsed}s, falling back to polling`);
-    const MAX_ATTEMPTS = 8;
+    const MAX_ATTEMPTS = 12;
     const POLL_INTERVAL = 2000;
     let attempts = 0;
 

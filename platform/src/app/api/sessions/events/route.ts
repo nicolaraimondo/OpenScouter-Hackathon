@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * POST /api/sessions/events — Batch insert session events from the Latch extension.
@@ -7,11 +7,11 @@ import { createClient } from "@/lib/supabase/server";
  * Receives an array of events (cursor_move, click, rage_click, hover,
  * scroll, navigation, flag, etc.) and inserts them in a single batch.
  *
- * Each event includes element_selector for correlating user interactions
- * with specific page elements.
+ * Uses admin client (bypasses RLS) because the extension sends requests
+ * from a service worker without Supabase auth cookies.
  */
 export async function POST(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = createAdminClient();
   const body = await request.json();
   const { session_id, events } = body;
 

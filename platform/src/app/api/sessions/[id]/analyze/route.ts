@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getAnalysisProvider } from "@/lib/ai/provider";
+import { runAgent, AGENTS } from "@/lib/ai/agent-runner";
 
 /**
  * POST /api/sessions/{id}/analyze
@@ -16,9 +16,9 @@ import { getAnalysisProvider } from "@/lib/ai/provider";
  * Returns: 200 { status: "complete", notes: [...] }
  */
 
-const ANALYST_SYSTEM_PROMPT = `You are the OpenScouter Accessibility Analyst. You analyze complete accessibility testing session data from neurodivergent users.
+const ANALYST_SYSTEM_PROMPT = `You are the OpenScouter Accessibility Analyst (Agent 2). You analyze complete accessibility testing session data from neurodivergent users.
 
-You receive pre-correlated element profiles (interactions + emotions + speech grouped by element) and a session timeline. Identify accessibility issues.
+You receive pre-correlated element profiles (interactions + emotions + speech grouped by element), a session timeline, and any live chat notes from Agent 1 (Latch Guide). Agent 1's notes provide real-time observations — use them as additional signal but verify against the element profiles.
 
 Look for:
 - Rage clicks or repeated clicks on the same element (interaction frustration)
@@ -160,17 +160,26 @@ export async function POST(
   // --- Build element profiles + timeline + prompt ---
   const profiles = buildElementProfiles(events, facial, voice);
   const timeline = buildTimeline(events, facial, voice);
+
+  // --- Fetch Agent 1 (Chat Guide) notes for inter-agent context ---
+  const { data: chatNotes } = await supabase
+    .from("session_notes")
+    .select("content, severity")
+    .eq("session_id", sessionId)
+    .eq("author_type", "ai")
+    .order("created_at", { ascending: true })
+    .limit(10);
+
   const userMessage = buildPrompt(sessionId, profiles, timeline, {
     events: events.length,
     facial: facial.length,
     voice: voice.length,
-  });
+  }, chatNotes || []);
 
-  // --- Call AI via provider abstraction (FLock → Anthropic) ---
-  // max_tokens: 2000 to avoid Kimi 60s upstream timeout
+  // --- Call AI via agent runner (Gemini 3 Flash → Kimi K2 Thinking fallback) ---
   try {
-    const provider = getAnalysisProvider();
-    const aiResponse = await provider.chat(
+    const aiResponse = await runAgent(
+      AGENTS.analyst,
       [
         { role: "system", content: ANALYST_SYSTEM_PROMPT },
         { role: "user", content: userMessage },
@@ -187,7 +196,8 @@ export async function POST(
         notes: [],
         reason: "AI found no accessibility issues in this session",
         model: aiResponse.model,
-        provider: provider.name,
+        provider: "flock",
+        usedFallback: aiResponse.usedFallback,
       });
     }
 
@@ -217,7 +227,8 @@ export async function POST(
       status: "complete",
       notes: insertedNotes,
       model: aiResponse.model,
-      provider: provider.name,
+      provider: "flock",
+      usedFallback: aiResponse.usedFallback,
       data_summary: {
         events: events.length,
         facial_snapshots: facial.length,
@@ -354,7 +365,7 @@ function buildElementProfiles(
       selectors.push(String(v.element_selector_end));
     }
 
-    const transcript = String(v.transcript || "").trim();
+    const transcript = String(v.transcript || "").trim().slice(0, 200);
     if (!transcript) continue;
 
     const confidence = Number(v.confidence || 0);
@@ -490,18 +501,29 @@ function buildPrompt(
   sessionId: string,
   profiles: ElementProfile[],
   timeline: string,
-  stats: { events: number; facial: number; voice: number }
+  stats: { events: number; facial: number; voice: number },
+  chatNotes: Array<{ content: string; severity: string | null }>
 ): string {
   const lines: string[] = [];
 
   lines.push(`Analyze accessibility testing session ${sessionId}.`);
   lines.push("");
 
-  // --- Element Profiles (top 15 most problematic) ---
+  // --- Agent 1 Chat Notes (inter-agent context) ---
+  if (chatNotes.length > 0) {
+    lines.push(`## Agent 1 (Latch Guide) Live Chat Notes`);
+    lines.push("These are real-time observations from the chat guide during the session:");
+    for (const note of chatNotes) {
+      lines.push(`- [${note.severity || "info"}] ${note.content}`);
+    }
+    lines.push("");
+  }
+
+  // --- Element Profiles (top 10 most problematic — token saving) ---
   lines.push(`## Element Accessibility Profiles (sorted by issue signals)`);
   lines.push("");
 
-  const topProfiles = profiles.slice(0, 15);
+  const topProfiles = profiles.slice(0, 10);
   for (let i = 0; i < topProfiles.length; i++) {
     const p = topProfiles[i];
     const heading = `### ${i + 1}. ${p.selector}${p.tag ? ` (${p.tag}` : ""}${p.text ? `: "${p.text}"` : ""}${p.tag ? ")" : ""} — ${p.page || "unknown page"}`;
