@@ -36,14 +36,13 @@ export default function LandingPage() {
       <section id="pricing" className="px-6 py-section md:px-12 bg-deep-navy">
         <div className="max-w-content mx-auto">
           <h2 className="text-h2 md:text-h1 font-heading text-white text-center mb-4">
-            You&apos;ve seen the £38K enterprise quotes
+            Plans that scale with your accessibility goals
           </h2>
           <p className="text-center text-white/70 mb-4 max-w-2xl mx-auto">
-            You&apos;ve been told to &ldquo;talk to sales&rdquo; before seeing a number.
-            Here&apos;s what testing with real neurodivergent users actually costs.
+            Whether you&apos;re validating a single product or scaling across your portfolio, there&apos;s a plan for your team.
           </p>
           <p className="text-center text-white/60 text-sm mb-12 max-w-xl mx-auto">
-            No contracts. Cancel anytime. Your first report in 48 hours.
+            No long-term contracts. Your first report in 48 hours.
           </p>
 
           <div className="grid grid-cols-1 gap-card-gap md:grid-cols-3">
@@ -52,11 +51,8 @@ export default function LandingPage() {
               <CardHeader>
                 <CardDescription>Starter</CardDescription>
                 <CardTitle>
-                  <span className="text-2xl md:text-3xl font-bold">
-                    £2,000
-                  </span>
-                  <span className="text-sm font-normal text-muted-foreground">
-                    /mo
+                  <span className="text-lg md:text-xl font-bold">
+                    Perfect for teams just starting
                   </span>
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
@@ -83,7 +79,7 @@ export default function LandingPage() {
               </CardContent>
               <CardFooter>
                 <Link href="/register" className={buttonVariants({ variant: "outline", className: "w-full" })}>
-                  Start with 5 tests
+                  Get Early Access
                 </Link>
               </CardFooter>
             </Card>
@@ -96,11 +92,8 @@ export default function LandingPage() {
               <CardHeader>
                 <CardDescription>Growth <span className="sr-only">(Most popular plan)</span></CardDescription>
                 <CardTitle>
-                  <span className="text-2xl md:text-3xl font-bold">
-                    £4,000
-                  </span>
-                  <span className="text-sm font-normal text-muted-foreground">
-                    /mo
+                  <span className="text-lg md:text-xl font-bold">
+                    For growing teams
                   </span>
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
@@ -127,10 +120,10 @@ export default function LandingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Link href="/register" className={buttonVariants({ className: "w-full gap-2" })}>
-                  Start with 12 tests
+                <a href="mailto:hello@openscouter.com" className={buttonVariants({ className: "w-full gap-2" })}>
+                  Book a Demo
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                </a>
               </CardFooter>
             </Card>
 
@@ -168,7 +161,7 @@ export default function LandingPage() {
               </CardContent>
               <CardFooter>
                 <a href="mailto:hello@openscouter.com" className={buttonVariants({ variant: "outline", className: "w-full" })}>
-                  Contact sales
+                  Talk to Us
                 </a>
               </CardFooter>
             </Card>

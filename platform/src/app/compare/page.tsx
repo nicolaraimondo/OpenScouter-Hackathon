@@ -24,7 +24,7 @@ const COMPETITORS = [
       "Enterprise accessibility platform for broad disability testing",
     weaknesses: [
       "Targets broad disability (physical, visual, auditory) rather than neurodivergent-specific conditions like ADHD, dyslexia, and autism",
-      "Average annual cost around $38,000 with enterprise contracts — prohibitive for startups and SMEs",
+      "Enterprise-only contracts with lengthy sales cycles — prohibitive for startups and SMEs",
       "No free Chrome extension or consumer-facing product to acquire testers organically",
       "Manual recruitment and scheduling through their managed community — no self-serve marketplace",
       "No real-time behavioural data collection; relies on scheduled sessions and video recordings only",
@@ -37,10 +37,10 @@ const COMPETITORS = [
       "General-purpose UX research platform with a massive tester panel",
     weaknesses: [
       "Zero accessibility or neurodivergent specialisation — it's a general UX panel with demographic filtering only",
-      "Pricing starts around $25,000–$50,000/year for even small team plans with limited session credits",
+      "Enterprise-tier pricing with limited session credits — even small teams face high annual commitments",
       "Tester quality is frequently criticised in reviews — participants vary widely and lack specialist expertise",
       "No assistive technology profiling, neurodivergent screening, or cognitive accessibility insights",
-      "Enterprise sales cycle with opaque pricing — you must speak to sales before seeing any numbers",
+      "Enterprise sales cycle with opaque pricing — you must speak to sales before accessing the platform",
       "No companion tool for users — purely a B2B research platform with no consumer value proposition",
     ],
   },
@@ -51,7 +51,7 @@ const COMPETITORS = [
     weaknesses: [
       "Designed for general prototype testing and surveys — has no accessibility testing capabilities whatsoever",
       "Panel of 5M+ participants has no neurodivergent or disability filtering options",
-      "Paid plans start at $75–99/month but quickly escalate — AI features were removed from lower tiers",
+      "Paid plans quickly escalate in cost — advanced features were removed from lower tiers",
       "Prototype crashes and reliability issues frequently mentioned in user reviews",
       "Quantitative-heavy approach (click paths, task completion) misses the qualitative nuance of cognitive accessibility",
       "No real-world behavioural data — testing is limited to prototype environments, not live products",
@@ -62,7 +62,7 @@ const COMPETITORS = [
     tagline:
       "UK charity offering consultancy-based accessibility audits and training",
     weaknesses: [
-      "Traditional consultancy model — projects start at £4,950+ with multi-week lead times for even basic reviews",
+      "Traditional consultancy model — projects require multi-week lead times and significant budgets for even basic reviews",
       "No self-serve platform or marketplace; everything requires scoping calls, NDAs, and manual coordination",
       "Not a technology product — it's a services firm, so there's no scalable on-demand testing capability",
       "Network of 350 disabled testers is managed, not a marketplace — you can't browse or select testers yourself",
@@ -77,7 +77,7 @@ const COMPETITORS = [
     weaknesses: [
       "Not a testing platform at all — it's a research analysis and repository tool for processing existing recordings",
       "No tester panel, no participant recruitment, and no accessibility specialisation of any kind",
-      "Priced at $395/month for teams — purely for analysis, not for conducting or sourcing user tests",
+      "Purely for analysis, not for conducting or sourcing user tests — no testing capabilities",
       "Doesn't address accessibility, neurodivergence, or WCAG compliance in any capacity",
       "Useful only post-research — it cannot help you find, screen, or manage neurodivergent testers",
       "Complementary tool at best; cannot replace an actual testing marketplace or accessibility platform",
@@ -165,9 +165,9 @@ const FEATURES: Record<string, FeatureData> = {
       Loopanel: "none",
     },
   },
-  "Startup-Friendly Pricing": {
+  "Startup-Friendly Access": {
     tooltip:
-      "Transparent, affordable pricing accessible to early-stage startups and SMEs — not gated behind enterprise sales cycles or $25K+ annual contracts",
+      "Accessible plans for early-stage startups and SMEs — not gated behind enterprise sales cycles or long-term contracts",
     scores: {
       OpenScouter: "full",
       Fable: "none",
@@ -248,7 +248,7 @@ const CATEGORIES: Record<string, string[]> = {
   "Platform & Marketplace": [
     "Self-Serve Marketplace",
     "Free Consumer Tool",
-    "Startup-Friendly Pricing",
+    "Startup-Friendly Access",
   ],
   "Data & Intelligence": [
     "Real-Time Behavioural Data",
@@ -373,8 +373,8 @@ export default function ComparePage() {
           </h1>
           <p className="mt-6 text-body-lg text-white/60 max-w-xl mx-auto">
             Automated scanners catch 30–50% of issues. General user panels
-            don&apos;t test for cognitive accessibility. Consultancies charge
-            £15K+ for a PDF. Here&apos;s what testing with real neurodivergent
+            don&apos;t test for cognitive accessibility. Consultancies take
+            weeks for a single PDF. Here&apos;s what testing with real neurodivergent
             users looks like instead.
           </p>
           <div className="mt-8">
@@ -620,7 +620,7 @@ export default function ComparePage() {
           </h2>
           <p className="text-body text-white/60 max-w-lg mx-auto mb-8">
             Your first report in 48 hours. No enterprise sales cycle, no
-            six-figure contract.
+            long-term commitment.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link href="/register">

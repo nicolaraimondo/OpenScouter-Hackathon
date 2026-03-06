@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowRight,
+  ArrowDown,
   ScanFace,
   MousePointerClick,
   AudioLines,
@@ -516,7 +517,7 @@ export default function DemoPage() {
           if (entry.isIntersecting) setActiveStep(entry.target.id as DemoStep);
         }
       },
-      { rootMargin: "-25% 0px -65% 0px" }
+      { rootMargin: "-10% 0px -80% 0px" }
     );
     sectionRefs.current.forEach((el) => { if (el) observer.observe(el); });
     return () => observer.disconnect();
@@ -525,7 +526,10 @@ export default function DemoPage() {
   const scrollToStep = useCallback((stepId: DemoStep) => {
     const index = STEP_ORDER.indexOf(stepId);
     const el = sectionRefs.current[index];
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el) {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+    }
   }, []);
 
   useEffect(() => {
@@ -568,34 +572,58 @@ export default function DemoPage() {
         </div>
       </header>
 
-      {/* Scrollable content — each step is a card */}
-      <main className="max-w-6xl mx-auto px-4 md:px-8 py-10 md:py-16">
+      {/* Scroll-stack content — cards stick and stack as you scroll */}
+      <main className="max-w-6xl mx-auto px-4 md:px-8 pt-6 md:pt-10 pb-[20vh]">
         {STEP_ORDER.map((stepId, i) => {
           const StepComponent = STEP_COMPONENTS[stepId];
           return (
-            <section key={stepId} id={stepId} ref={(el) => { sectionRefs.current[i] = el; }} className="scroll-mt-16 mb-6 last:mb-0">
-              <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-transparent overflow-hidden">
+            <section
+              key={stepId}
+              id={stepId}
+              ref={(el) => { sectionRefs.current[i] = el; }}
+              className="scroll-stack-card scroll-mt-16"
+              style={{
+                top: `calc(var(--stack-top) + var(--stack-gap) * ${i})`,
+                zIndex: 10 + i,
+                minHeight: "max(80vh, 600px)",
+              }}
+            >
+              <div
+                className="rounded-2xl border border-white/10 overflow-hidden"
+                style={{
+                  backgroundColor: "#0A0E1A",
+                  boxShadow: "0 -4px 20px rgba(0,0,0,0.3)",
+                }}
+              >
                 <div className="flex items-center gap-3 px-6 py-3 border-b border-white/5">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal/10 text-teal text-xs font-bold">{i + 1}</span>
                   <span className="text-xs font-medium text-white/40 uppercase tracking-wider">{STEP_LABELS[stepId]}</span>
+                  <span className="flex-1" />
+                  {i < STEP_ORDER.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => scrollToStep(STEP_ORDER[i + 1])}
+                      className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal/10 text-teal text-[11px] font-medium hover:bg-teal/20 transition-colors"
+                      aria-label={`Next: ${STEP_LABELS[STEP_ORDER[i + 1]]}`}
+                    >
+                      Next <ArrowDown className="h-3 w-3" />
+                    </button>
+                  )}
+                  {i < STEP_ORDER.length - 1 && (
+                    <span className="text-[10px] text-white/20 hidden sm:inline" aria-hidden="true">or scroll ↓</span>
+                  )}
                 </div>
-                <div className="p-6 md:p-10">
+                <div className="p-6 md:p-10 max-h-[70vh] overflow-y-auto no-scrollbar">
                   <StepComponent />
                 </div>
               </div>
-
-              {i < STEP_ORDER.length - 1 && (
-                <div className="flex flex-col items-center py-4" aria-hidden="true">
-                  <div className="w-px h-5 bg-gradient-to-b from-white/10 to-transparent" />
-                  <button type="button" onClick={() => scrollToStep(STEP_ORDER[i + 1])} className="flex items-center gap-2 mt-1.5 text-xs text-white/30 hover:text-teal/70 transition-colors">
-                    Continue: {STEP_LABELS[STEP_ORDER[i + 1]]}<ArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-              )}
             </section>
           );
         })}
       </main>
+
+
+
     </div>
   );
 }

@@ -270,6 +270,23 @@
   transform: translateY(0) !important;
 }
 
+/* Scroll-stack card deck */
+:root {
+  --stack-top: 3.5rem;
+  --stack-gap: 0.75rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --stack-gap: 1.25rem;
+  }
+}
+
+.scroll-stack-card {
+  position: sticky;
+  will-change: transform;
+  transition: box-shadow 0.3s ease;
+}
+
 /* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
