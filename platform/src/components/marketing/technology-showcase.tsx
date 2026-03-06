@@ -1,7 +1,7 @@
 "use client";
 
 import { useInView } from "@/hooks/use-in-view";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 
 function FaceVisual() {
@@ -237,7 +237,7 @@ export function TechnologyShowcase() {
               </span>
 
               {/* Bottom label */}
-              <p className="text-xs text-medium-grey/60 mt-auto">
+              <p className="text-xs text-warm-slate mt-auto">
                 {card.bottomLabel}
               </p>
             </div>
@@ -267,13 +267,11 @@ export function TechnologyShowcase() {
               fix recommendations, and video timestamps.
             </p>
             <div className="mt-4">
-              <Link href="/platform/ai-reports">
-                <Button
-                  variant="outline"
-                  className="border-teal text-teal hover:bg-teal/10"
-                >
-                  See a Sample Report
-                </Button>
+              <Link
+                href="/platform/ai-reports"
+                className={buttonVariants({ variant: "outline", className: "border-teal text-teal hover:bg-teal/10" })}
+              >
+                See a Sample Report
               </Link>
             </div>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { useInView } from "@/hooks/use-in-view";
 import { AlertTriangle, Building2, Users, Scale } from "lucide-react";
 
@@ -71,13 +71,11 @@ export function EAAUrgency() {
         </div>
 
         <div className="mt-10">
-          <Link href="/use-cases/eaa-readiness">
-            <Button
-              size="lg"
-              className="bg-coral hover:bg-coral/90 text-white gap-2"
-            >
-              Check Your EAA Readiness
-            </Button>
+          <Link
+            href="/use-cases/eaa-readiness"
+            className={buttonVariants({ size: "lg", className: "bg-coral hover:bg-coral/90 text-white gap-2" })}
+          >
+            Check Your EAA Readiness
           </Link>
         </div>
       </div>

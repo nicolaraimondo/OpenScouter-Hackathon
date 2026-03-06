@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardHeader,
@@ -23,6 +23,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
+      <main id="main-content">
       <HeroSection />
       <StatsRow />
       <CanaryResearch />
@@ -37,7 +38,7 @@ export default function LandingPage() {
           <h2 className="text-h2 md:text-h1 font-heading text-white text-center mb-4">
             Simple, transparent pricing
           </h2>
-          <p className="text-center text-white/60 mb-12 max-w-xl mx-auto">
+          <p className="text-center text-white/70 mb-12 max-w-xl mx-auto">
             Choose the plan that fits your accessibility testing needs. All
             plans include real neurodivergent testers and AI-powered analysis.
           </p>
@@ -78,21 +79,19 @@ export default function LandingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Link href="/register" className="w-full">
-                  <Button variant="outline" className="w-full">
-                    Get started
-                  </Button>
+                <Link href="/register" className={buttonVariants({ variant: "outline", className: "w-full" })}>
+                  Get started
                 </Link>
               </CardFooter>
             </Card>
 
             {/* Growth (highlighted) */}
             <Card className="flex flex-col border-2 border-primary relative">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-white text-xs font-medium">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-primary text-white text-xs font-medium" aria-hidden="true">
                 Most popular
               </div>
               <CardHeader>
-                <CardDescription>Growth</CardDescription>
+                <CardDescription>Growth <span className="sr-only">(Most popular plan)</span></CardDescription>
                 <CardTitle>
                   <span className="text-2xl md:text-3xl font-bold">
                     £4,000
@@ -125,11 +124,9 @@ export default function LandingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <Link href="/register" className="w-full">
-                  <Button className="w-full gap-2">
-                    Get started
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link href="/register" className={buttonVariants({ className: "w-full gap-2" })}>
+                  Get started
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </CardFooter>
             </Card>
@@ -167,16 +164,15 @@ export default function LandingPage() {
                 </ul>
               </CardContent>
               <CardFooter>
-                <a href="mailto:hello@openscouter.com" className="w-full">
-                  <Button variant="outline" className="w-full">
-                    Contact sales
-                  </Button>
+                <a href="mailto:hello@openscouter.com" className={buttonVariants({ variant: "outline", className: "w-full" })}>
+                  Contact sales
                 </a>
               </CardFooter>
             </Card>
           </div>
         </div>
       </section>
+      </main>
 
       <Footer />
     </div>

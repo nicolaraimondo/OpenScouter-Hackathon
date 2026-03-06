@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield, Award, CheckCircle } from "lucide-react";
 
 function DashboardMockup() {
   return (
-    <div className="relative w-full max-w-md mx-auto">
+    <div
+      className="relative w-full max-w-md mx-auto"
+      role="img"
+      aria-label="Dashboard mockup showing emotion analysis gauges, a behaviour heatmap, and a WCAG violation alert"
+    >
       {/* Browser chrome */}
-      <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden shadow-2xl">
+      <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm overflow-hidden shadow-2xl" aria-hidden="true">
         {/* Title bar */}
         <div className="flex items-center gap-2 px-4 py-2.5 bg-white/5 border-b border-white/10">
           <div className="flex gap-1.5">
@@ -17,7 +20,7 @@ function DashboardMockup() {
             <div className="w-2.5 h-2.5 rounded-full bg-green-400/60" />
           </div>
           <div className="flex-1 mx-8">
-            <div className="h-5 rounded bg-white/10 text-[10px] text-white/40 flex items-center justify-center">
+            <div className="h-5 rounded bg-white/10 text-[10px] text-white/70 flex items-center justify-center">
               openscouter.com/session/live
             </div>
           </div>
@@ -27,7 +30,7 @@ function DashboardMockup() {
         <div className="p-4 space-y-4">
           {/* Emotion gauges */}
           <div className="space-y-2">
-            <p className="text-[10px] font-medium text-white/50 uppercase tracking-wider">
+            <p className="text-[10px] font-medium text-white/70 uppercase tracking-wider">
               Emotion Analysis
             </p>
             <div className="grid grid-cols-4 gap-2">
@@ -71,7 +74,7 @@ function DashboardMockup() {
                       {emotion.value}%
                     </span>
                   </div>
-                  <p className="text-[8px] text-white/40">{emotion.label}</p>
+                  <p className="text-[8px] text-white/70">{emotion.label}</p>
                 </div>
               ))}
             </div>
@@ -79,7 +82,7 @@ function DashboardMockup() {
 
           {/* Heatmap area */}
           <div className="space-y-2">
-            <p className="text-[10px] font-medium text-white/50 uppercase tracking-wider">
+            <p className="text-[10px] font-medium text-white/70 uppercase tracking-wider">
               Behaviour Heatmap
             </p>
             <div className="relative h-24 rounded bg-white/5 border border-white/10 overflow-hidden">
@@ -119,7 +122,7 @@ function DashboardMockup() {
             <span className="px-2 py-0.5 rounded-full bg-coral/20 text-coral text-[9px] font-medium">
               Critical
             </span>
-            <span className="text-[9px] text-white/40">
+            <span className="text-[9px] text-white/70">
               WCAG 4.1.2 — Button missing accessible label
             </span>
           </div>
@@ -131,7 +134,7 @@ function DashboardMockup() {
 
 export function HeroSection() {
   return (
-    <section id="main-content" className="relative min-h-screen flex items-center bg-deep-navy overflow-hidden">
+    <section className="relative min-h-screen flex items-center bg-deep-navy overflow-hidden">
       {/* Gradient mesh background */}
       <div
         className="absolute top-0 right-0 w-[600px] h-[600px] animate-gradient-drift pointer-events-none"
@@ -170,37 +173,23 @@ export function HeroSection() {
 
             {/* CTAs */}
             <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link href="/register">
-                <Button
-                  size="lg"
-                  className="bg-teal hover:bg-teal/90 text-white gap-2 text-base px-8 py-3"
-                >
-                  Get Started
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href="/register"
+                className="inline-flex items-center justify-center gap-2 h-12 bg-teal hover:bg-teal/90 text-white font-semibold text-base px-8 py-3 rounded-lg transition-colors"
+              >
+                Get Started
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/demo">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="border-white/30 text-white hover:bg-white/10 text-base px-8 py-3"
-                >
-                  See how it works
-                </Button>
-              </Link>
-              <Link href="/compare" className="hidden sm:inline-flex">
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  className="text-white/60 hover:text-white hover:bg-white/5 text-base px-6 py-3"
-                >
-                  See why we&apos;re different
-                </Button>
+              <Link
+                href="/demo"
+                className="inline-flex items-center justify-center h-12 border-2 border-white/30 text-white hover:bg-white/10 font-semibold text-base px-8 py-3 rounded-lg transition-colors"
+              >
+                See how it works
               </Link>
             </div>
 
             {/* Trust bar */}
-            <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 text-white/40 text-sm">
+            <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 text-white/70 text-sm">
               <span className="flex items-center gap-1.5">
                 <Award className="h-4 w-4" />
                 Built at Imperial College London

@@ -50,14 +50,14 @@ function FooterColumn({
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-white/50 hover:text-white/80 transition-colors"
+                className="text-sm text-white/70 hover:text-white/80 transition-colors"
               >
                 {link.label}
               </a>
             ) : (
               <Link
                 href={link.href}
-                className="text-sm text-white/50 hover:text-white/80 transition-colors"
+                className="text-sm text-white/70 hover:text-white/80 transition-colors"
               >
                 {link.label}
               </Link>
@@ -83,10 +83,10 @@ export function Footer() {
                 OpenScouter
               </span>
             </div>
-            <p className="text-sm text-white/50 leading-relaxed mb-3">
+            <p className="text-sm text-white/70 leading-relaxed mb-3">
               Accessibility testing powered by neurodivergent experts
             </p>
-            <p className="text-xs text-white/30">
+            <p className="text-xs text-white/60">
               Built at Imperial College London
             </p>
           </div>
@@ -105,10 +105,10 @@ export function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-white/10">
         <div className="max-w-content mx-auto px-6 md:px-12 py-5 flex flex-col md:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-white/70">
             © {new Date().getFullYear()} OpenScouter. All rights reserved.
           </p>
-          <p className="text-xs text-white/30">
+          <p className="text-xs text-white/60">
             Made with care by neurodivergent minds and allies
           </p>
           <div className="flex items-center gap-4">
@@ -116,7 +116,7 @@ export function Footer() {
               href="https://linkedin.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white/30 hover:text-white/60 transition-colors"
+              className="text-white/60 hover:text-white/60 transition-colors"
               aria-label="OpenScouter on LinkedIn"
             >
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -127,7 +127,7 @@ export function Footer() {
               href="https://x.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-white/30 hover:text-white/60 transition-colors"
+              className="text-white/60 hover:text-white/60 transition-colors"
               aria-label="OpenScouter on X"
             >
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">

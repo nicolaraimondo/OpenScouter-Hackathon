@@ -70,7 +70,7 @@ const config: Config = {
         // Additional neutrals for marketing pages
         "off-white": "#F7F8FA",
         "light-grey": "#E8ECF0",
-        "medium-grey": "#6B7B8D",
+        "medium-grey": "#566574",
       },
       borderRadius: {
         lg: "var(--radius)",

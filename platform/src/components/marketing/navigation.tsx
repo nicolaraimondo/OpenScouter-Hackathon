@@ -72,6 +72,7 @@ const navGroups: NavGroup[] = [
       { label: "Government & Public Sector", href: "/industries/government", icon: Building2, description: "Services that work for every citizen" },
     ],
   },
+  { label: "Compare us", href: "/compare" },
   { label: "Research", href: "/research" },
   { label: "For Testers", href: "/for-testers" },
 ];
@@ -104,9 +105,16 @@ export function Navigation() {
     return () => document.removeEventListener("click", handleClick);
   }, []);
 
-  // Lock body scroll when mobile menu is open
+  // Lock body scroll when mobile menu is open + focus trap
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
+    if (mobileOpen) {
+      const mobileMenu = document.getElementById('mobile-menu');
+      const firstFocusable = mobileMenu?.querySelector<HTMLElement>(
+        'a, button, [tabindex]:not([tabindex="-1"])'
+      );
+      firstFocusable?.focus();
+    }
     return () => { document.body.style.overflow = ""; };
   }, [mobileOpen]);
 
@@ -169,7 +177,6 @@ export function Navigation() {
           ? "bg-deep-navy/95 backdrop-blur-md py-3"
           : "bg-deep-navy py-5"
       }`}
-      role="navigation"
       aria-label="Main navigation"
     >
       <div className="max-w-content mx-auto px-6 md:px-8 flex items-center justify-between">
@@ -273,10 +280,11 @@ export function Navigation() {
 
           {/* Mobile hamburger */}
           <button
-            className="lg:hidden p-2 text-white/80 hover:text-white"
+            className="lg:hidden p-3 text-white/80 hover:text-white min-w-[44px] min-h-[44px]"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
           >
             {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -285,7 +293,13 @@ export function Navigation() {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 top-[60px] bg-deep-navy overflow-y-auto">
+        <div
+          id="mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="lg:hidden fixed inset-0 top-[60px] bg-deep-navy overflow-y-auto"
+        >
           <div className="px-6 py-6 space-y-2">
             {navGroups.map((group) => (
               <div key={group.label}>
@@ -315,7 +329,7 @@ export function Navigation() {
                             <item.icon className="h-4 w-4 text-teal shrink-0" />
                             <div>
                               <p className="text-sm text-white/90">{item.label}</p>
-                              <p className="text-xs text-white/40">{item.description}</p>
+                              <p className="text-xs text-white/70">{item.description}</p>
                             </div>
                           </Link>
                         ))}
