@@ -192,7 +192,7 @@ export function HeroSection() {
               What if you could see
             </h1>
 
-            <div className="relative h-[9rem] md:h-[8.125rem] overflow-hidden max-w-2xl mt-1">
+            <div className="relative h-[12rem] md:h-[8.125rem] overflow-hidden max-w-2xl mt-1">
               <div
                 className={`ticker-track ${
                   animationState === "sliding"

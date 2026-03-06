@@ -242,7 +242,7 @@
 
 .ticker-item {
   flex-shrink: 0;
-  height: 9rem;
+  height: 12rem;
   display: flex;
   align-items: flex-start;
 }
