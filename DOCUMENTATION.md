@@ -1,6 +1,6 @@
 # OpenScouter Documentation Index
 
-**Last Updated:** March 5, 2026
+**Last Updated:** March 7, 2026
 
 This document provides a roadmap through all OpenScouter documentation for developers, operators, and stakeholders.
 
@@ -33,7 +33,7 @@ This document provides a roadmap through all OpenScouter documentation for devel
 | [QUICKSTART.md](./QUICKSTART.md) | Setup and first test run | Developers, testers |
 | [CHANGELOG.md](./CHANGELOG.md) | Recent changes and security fixes | Developers, ops |
 | [DOCUMENTATION.md](./DOCUMENTATION.md) | This file | Everyone |
-| [README.md](./README.md) | Project overview | Public, stakeholders |
+| [README.md](./README.md) | Project overview (hackathon showcase) | Public, stakeholders, judges |
 
 ### Platform (`platform/`)
 
@@ -45,6 +45,14 @@ This document provides a roadmap through all OpenScouter documentation for devel
 | [platform/docs/API.md](./platform/docs/API.md) | Complete API reference | Developers, API consumers |
 | [platform/docs/SECURITY.md](./platform/docs/SECURITY.md) | Security architecture | Security team, developers |
 | `platform/.env.local.example` | Environment template | Developers |
+
+### Project Docs (`docs/`)
+
+| File | Purpose | Audience |
+|---|---|---|
+| [docs/flock-multi-agent-architecture.md](./docs/flock-multi-agent-architecture.md) | 4-agent AI pipeline architecture | Judges, developers |
+| [docs/CODEMAP.md](./docs/CODEMAP.md) | Directory tree, API routes, module reference | Developers |
+| [docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md) | OpenClaw, FLock, Telegram, Supabase, Stripe | Developers, integrators |
 
 ### Extension (`extension/`)
 
@@ -103,6 +111,13 @@ These files contain architectural decisions and setup details:
 2. **[Memory: extension.md](https://claude.ai)** — Extension message types
 3. **[Memory: telegram-integration.md](https://claude.ai)** — Telegram flows
 
+### For Hackathon Judges
+
+1. **[README.md](./README.md)** — Project overview and narrative
+2. **[docs/flock-multi-agent-architecture.md](./docs/flock-multi-agent-architecture.md)** — 4-agent AI pipeline
+3. **[docs/INTEGRATIONS.md](./docs/INTEGRATIONS.md)** — OpenClaw story, FLock integration
+4. **[CHANGELOG.md](./CHANGELOG.md)** — Complete development timeline
+
 ### For Product/Stakeholders
 
 1. **[README.md](./README.md)** — Product overview
@@ -111,20 +126,27 @@ These files contain architectural decisions and setup details:
 
 ---
 
-## Recent Changes (March 5, 2026)
+## Recent Changes (March 7, 2026)
 
-**Security Fixes:**
+**FLock Multi-Agent Architecture (March 6-7):**
+- 4-agent AI pipeline with primary/fallback model strategy
+- MiniMax M2.1 primary, Kimi K2 Thinking fallback via FLock API
+- Report pipeline gated behind tester confirmation (human-in-the-loop)
+- Auto-trigger chain: notes confirmed → Agent 3 → Agent 4
+- OpenClaw auth retained for API route protection
+- WhatsApp job queue for OpenClaw + Composio integration
+
+**Security Fixes (March 5):**
 - Token validation added to session completion endpoint
 - User authentication required for job notification endpoint
 - Middleware narrowed to exclude static assets
 - Session tokens now threaded through extension lifecycle
 
-**Documentation:**
-- `platform/docs/API.md` — Comprehensive endpoint reference
-- `platform/docs/SECURITY.md` — Security architecture guide
-- `QUICKSTART.md` — Getting started guide
-- `CHANGELOG.md` — Full changelog with migration steps
-- Memory files updated with recent changes
+**New Documentation:**
+- `docs/flock-multi-agent-architecture.md` — 4-agent pipeline architecture
+- `docs/CODEMAP.md` — Directory tree, API routes, module reference
+- `docs/INTEGRATIONS.md` — OpenClaw, FLock, Telegram, Supabase, Stripe
+- `README.md` — Complete hackathon showcase rewrite
 
 See [CHANGELOG.md](./CHANGELOG.md) for complete details.
 
@@ -232,9 +254,13 @@ When updating code:
 
 | File | Last Updated | Status |
 |---|---|---|
-| DOCUMENTATION.md | Mar 5, 2026 | Current |
+| README.md | Mar 7, 2026 | Current |
+| DOCUMENTATION.md | Mar 7, 2026 | Current |
+| CHANGELOG.md | Mar 7, 2026 | Current |
 | QUICKSTART.md | Mar 5, 2026 | Current |
-| CHANGELOG.md | Mar 5, 2026 | Current |
+| docs/flock-multi-agent-architecture.md | Mar 7, 2026 | Current |
+| docs/CODEMAP.md | Mar 7, 2026 | Current |
+| docs/INTEGRATIONS.md | Mar 7, 2026 | Current |
 | platform/docs/API.md | Mar 5, 2026 | Current |
 | platform/docs/SECURITY.md | Mar 5, 2026 | Current |
 | Memory: MEMORY.md | Mar 5, 2026 | Current |
@@ -247,4 +273,4 @@ When updating code:
 
 ---
 
-**Generated with Claude Code Documentation Specialist | Last Updated: March 5, 2026**
+**Generated with Claude Code Documentation Specialist | Last Updated: March 7, 2026**

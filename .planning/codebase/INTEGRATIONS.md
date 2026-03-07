@@ -1,44 +1,33 @@
 # External Integrations
 
-**Analysis Date:** 2026-03-06
+**Analysis Date:** 2026-03-07
 
 ## APIs & External Services
 
-**AI Providers (Swappable at Runtime):**
-- FLock API (Hackathon primary)
-  - SDK/Client: OpenAI-compatible REST API
-  - Auth: `FLOCK_API_KEY` env var
-  - URL: `FLOCK_API_URL` (default: `https://rag-chat-ml-backend-prod.flock.io`)
-  - Default model: `kimi-k2.5`
-  - Purpose: Live session chat, session analysis (if FLock key set)
-  - Implementation: `src/lib/ai/provider.ts` (OpenAICompatibleProvider class)
+**AI Provider — FLock (Sole Provider):**
+- Endpoint: `https://api.flock.io/v1/chat/completions`
+- Auth: `FLOCK_API_KEY` via `x-litellm-api-key` header
+- Protocol: OpenAI Chat Completions API (compatible)
+- Implementation: `src/lib/ai/provider.ts` (FlockProvider singleton class)
+- All AI calls routed through FLock — no other providers active
 
-- Anthropic Claude (Production fallback)
-  - SDK/Client: `node` package (not listed in dependencies - direct fetch)
-  - Auth: `ANTHROPIC_API_KEY` env var
-  - Endpoint: `https://api.anthropic.com/v1/messages`
-  - Default model: `claude-sonnet-4-6`
-  - Purpose: Session analysis, post-session AI notes
-  - Implementation: `src/lib/ai/provider.ts` (AnthropicProvider class)
-  - Provider getter: `getAnalysisProvider()`
+**Agent Runner — Primary/Fallback Strategy:**
+- Implementation: `src/lib/ai/agent-runner.ts`
+- Primary model: `MiniMax/MiniMax M2.1` (230B MoE, 10B activated)
+- Fallback model: `kimi-k2-thinking` (Kimi K2 Thinking — reasoning-heavy)
+- 4 agents configured:
+  - `chatGuide` — Live session companion (Agent 1)
+  - `analyst` — Post-session element correlator (Agent 2)
+  - `reportWriter` — Individual session report (Agent 3)
+  - `synthesizer` — Cross-tester aggregation (Agent 4)
+- Tracks `usedFallback: boolean` for observability
+- System prompts: `src/lib/ai/prompts.ts`
 
-- OpenAI GPT-4o (Production fallback)
-  - SDK/Client: OpenAI-compatible REST API
-  - Auth: `OPENAI_API_KEY` env var
-  - Endpoint: `https://api.openai.com`
-  - Default model: `gpt-4o`
-  - Purpose: Live chat with Latch Guide
-  - Implementation: `src/lib/ai/provider.ts` (OpenAICompatibleProvider class)
-  - Provider getter: `getChatProvider()`
-
-**Provider Selection Logic:**
-```
-Priority chain (at `src/lib/ai/provider.ts`):
-1. If FLOCK_API_KEY set → Use FLock for all tasks (hackathon)
-2. Otherwise:
-   - Chat → OpenAI GPT-4o
-   - Analysis → Anthropic Claude
-```
+**OpenClaw Auth (Agent-to-Platform):**
+- Implementation: `src/lib/auth/openclaw.ts`
+- Function: `validateOpenClawToken()` — validates Bearer token against `OPENCLAW_API_TOKEN`
+- Used as fallback auth in: `/api/ai`, `/api/reports`, `/api/reports/job/[id]`
+- Purpose: Allows internal API calls (auto-trigger pipeline) without Supabase session
 
 **Telegram Bot API:**
 - Service: Telegram Bot API (HTTP-based, no SDK)
@@ -59,22 +48,25 @@ Priority chain (at `src/lib/ai/provider.ts`):
 - Provider: Supabase (PostgreSQL)
   - URL: `NEXT_PUBLIC_SUPABASE_URL` env var
   - Connection: Supabase auto-manages connection pooling
-  - Schema: `supabase/schema.sql` (16+ tables)
+  - Schema: `supabase/schema.sql` (19 tables)
   - Key tables:
     - `profiles` - User accounts (extends `auth.users`)
-    - `tester_profiles` - Tester metadata (ND categories, hourly rate, Stripe account)
+    - `tester_profiles` - Tester metadata (ND categories, hourly rate, Stripe account, whatsapp_number)
     - `organizations` - Client organizations
     - `jobs` - Testing jobs
-    - `sessions` - Testing sessions (with status, task list)
+    - `sessions` - Testing sessions (with status, notes_confirmed, notes_confirmed_at)
     - `session_events` - Raw events from extension (click, scroll, keyboard, errors, navigation)
-    - `session_notes` - AI-generated and facilitator notes
+    - `session_notes` - AI-generated and tester notes
     - `session_feedback` - Post-session feedback from testers
-    - `reports` - Accessibility reports
+    - `reports` - Individual session reports (Agent 3)
+    - `report_insights` - Parsed findings from individual reports
+    - `job_reports` - Master job reports (Agent 4)
+    - `job_report_findings` - Aggregated findings across testers
     - `payouts` - Stripe Connect payouts
-    - `job_notifications` - Telegram job offers (status: sent/accepted/declined)
+    - `whatsapp_job_queue` - OpenClaw WhatsApp message queue
   - RLS: Enabled on all tables (policies control row access by role/user)
   - Realtime: Subscriptions for live updates
-  - Migrations: `supabase/migrations/` (incrementally applied)
+  - Migrations: `supabase/migrations/` (8 files, March 4-7)
 
 **Client Initialization:**
 - Server: `src/lib/supabase/server.ts` (`createClient()`)
@@ -85,7 +77,9 @@ Priority chain (at `src/lib/ai/provider.ts`):
   - Session persistence via browser storage
 - Admin (Webhooks/Cron): `src/lib/supabase/admin.ts` (`createAdminClient()`)
   - Uses `SUPABASE_SERVICE_ROLE_KEY` (bypasses RLS)
-  - Called from Telegram webhook, Stripe webhook
+  - Called from Telegram webhook, Stripe webhook, report pipeline
+- Middleware: `src/lib/supabase/middleware.ts`
+  - Session refresh in Next.js middleware
 
 **File Storage:**
 - Facial snapshots: Supabase Storage bucket (references in `facial_snapshots` table)
@@ -114,9 +108,14 @@ Priority chain (at `src/lib/ai/provider.ts`):
 **Session Tokens (Testing):**
 - Separate from auth tokens for tester session management
 - Stored in `session_tokens` table (UUID + token string)
-- Used in extension to authenticate `/api/sessions` events
+- Used in extension to authenticate session API calls
 - Bearer token in `Authorization` header
-- Validated in `src/app/api/sessions/[id]/complete/route.ts`
+- Validated in `src/app/api/sessions/[id]/complete/route.ts` and `notes/route.ts`
+
+**OpenClaw Agent Auth:**
+- Validates `Authorization: Bearer {OPENCLAW_API_TOKEN}` header
+- Used when Supabase cookie auth fails (internal API calls)
+- Implementation: `src/lib/auth/openclaw.ts`
 
 **User Roles:**
 - Enum: `user_role` (admin, tester, client)
@@ -129,6 +128,7 @@ Priority chain (at `src/lib/ai/provider.ts`):
 - No explicit Sentry/Rollbar detected
 - Console errors logged via `console.error()` in handlers
 - Telegram webhook errors logged in `src/app/api/telegram/webhook/route.ts`
+- Agent runner logs fallback usage: `console.warn()` on primary model failure
 
 **Logs:**
 - Console-based (stdout/stderr)
@@ -156,7 +156,8 @@ Priority chain (at `src/lib/ai/provider.ts`):
 
 **Database Migrations:**
 - Supabase handles schema with `supabase/migrations/` directory
-- Applied via Supabase CLI on deployment
+- 8 migrations (March 4-7, 2026)
+- Applied via Supabase CLI or SQL editor on deployment
 - schema.sql contains cumulative database definition
 
 ## Environment Configuration
@@ -173,11 +174,12 @@ Priority chain (at `src/lib/ai/provider.ts`):
 - `STRIPE_SECRET_KEY` - Server-side API key (secret)
 - `STRIPE_WEBHOOK_SECRET` - Webhook signature verification (secret)
 
-**AI Providers:**
-- `FLOCK_API_KEY` (optional) - If set, FLock is used for all AI tasks
-- `FLOCK_API_URL` (optional) - FLock endpoint (defaults to prod)
-- `ANTHROPIC_API_KEY` - Claude API key (used if FLOCK not set)
-- `OPENAI_API_KEY` - GPT-4o API key (used if FLOCK not set)
+**AI (FLock):**
+- `FLOCK_API_KEY` (required) - FLock API key for all AI agent calls
+- `FLOCK_API_URL` (optional) - FLock endpoint (default: `https://api.flock.io`)
+
+**OpenClaw:**
+- `OPENCLAW_API_TOKEN` - Bearer token for agent-to-platform API auth
 
 **Telegram:**
 - `TELEGRAM_BOT_TOKEN` - Bot token from BotFather
@@ -188,7 +190,6 @@ Priority chain (at `src/lib/ai/provider.ts`):
 **Secrets location:**
 - `.env.local` (not committed, local development only)
 - Vercel Environment Variables (production secrets via dashboard)
-- GitHub Secrets (not applicable - no CI pipelines in repo)
 
 **Example file:**
 - `platform/.env.local.example` - Template for required vars
@@ -206,51 +207,67 @@ Priority chain (at `src/lib/ai/provider.ts`):
   - Handles: Connect account status, payout processing, payout completion
   - Signature verified with `STRIPE_WEBHOOK_SECRET`
 
-**Outgoing Webhooks:**
-- None detected (platform doesn't register webhooks with external services)
-
 **Extension → Platform API:**
 - `POST /api/sessions` - Session events from extension (click, scroll, keyboard, errors, nav)
-  - Called on every user interaction
-  - Extension includes session ID in body, optional Bearer token
-  - FK validation ensures session exists (returns 404 if not)
-
+- `POST /api/sessions/events` - Browser event batch upload
+- `POST /api/sessions/facial` - Facial snapshot upload
+- `POST /api/sessions/voice` - Voice segment upload
+- `POST /api/sessions/[id]/complete` - Mark session complete (token validated)
 - `POST /api/sessions/[id]/feedback` - Tester post-session feedback
-  - Called after session completion
-  - Contains accessibility findings and notes
-
-- `POST /api/sessions/[id]/complete` - Mark session complete
-  - Extension calls with session ID + token
-  - Validates token from `session_tokens` table
-  - Triggers payout creation and Telegram notification
+- `GET /api/sessions/[id]/notes` - Fetch AI-generated notes for review
+- `PATCH /api/sessions/[id]/notes` - Confirm/edit notes → triggers report pipeline
 
 ## API Routes Summary
 
-**Session Management:**
-- `GET /api/sessions/[id]/details` - Fetch session details (user auth required)
-- `POST /api/sessions/[id]/complete` - Mark session complete (token validated)
-- `POST /api/sessions/[id]/notes` - AI-generated notes (admin only)
-- `POST /api/sessions/[id]/analyze` - Trigger session analysis (admin only)
-- `POST /api/sessions/[id]/feedback` - Submit post-session feedback
-- `POST /api/sessions` - Insert session events (hot path from extension)
-- `GET /api/sessions/events` - Stream session events (SSE or polling)
+**AI Agents:**
+- `POST /api/ai` - Agent 1: Chat Guide (User or OpenClaw auth)
+- `POST /api/sessions/[id]/analyze` - Agent 2: Session Analyst (Token auth)
+- `POST /api/reports` - Agent 3: Report Writer (User or OpenClaw auth)
+- `POST /api/reports/job/[id]` - Agent 4: Synthesizer (User or OpenClaw auth)
 
-**AI Chat:**
-- `POST /api/ai` - Call AI provider (chat completions)
+**Session Management:**
+- `POST /api/sessions` - Create session / ingest events
+- `GET /api/sessions/[id]/details` - Fetch session details (token auth)
+- `POST /api/sessions/[id]/complete` - Mark session complete (token validated)
+- `GET /api/sessions/[id]/notes` - Fetch session notes (token auth)
+- `PATCH /api/sessions/[id]/notes` - Confirm/edit notes + auto-trigger pipeline (token auth)
+- `POST /api/sessions/[id]/feedback` - Submit post-session feedback (token auth)
+- `POST /api/sessions/events` - Browser event batch upload
+- `POST /api/sessions/facial` - Facial snapshot upload
+- `POST /api/sessions/voice` - Voice segment upload
+
+**Jobs:**
+- `POST /api/jobs` - Create job (User auth)
 
 **Telegram Integration:**
-- `POST /api/telegram/webhook` - Receive bot updates
-- `POST /api/telegram/send-job` - Send job offer (manual trigger)
-- `POST /api/telegram/setup` - Set webhook URL (admin setup)
-- `GET /api/telegram/check-connection` - Verify bot connection
+- `POST /api/telegram/webhook` - Receive bot updates (webhook signature)
+- `POST /api/telegram/job-notify` - Match testers + send offers (User auth)
+- `POST /api/telegram/send-job` - Send individual job offer (User auth)
+- `POST /api/telegram/setup` - Set webhook URL (User auth)
+- `GET /api/telegram/check-connection` - Verify bot connection (User auth)
 
-**Data Capture (Extension):**
+**WhatsApp (OpenClaw):**
+- `POST /api/whatsapp/send-job` - Queue job for WhatsApp (OpenClaw auth)
+- `POST /api/whatsapp/accept` - Tester accepts (OpenClaw auth)
+- `POST /api/whatsapp/decline` - Tester declines (OpenClaw auth)
+- `POST /api/whatsapp/mark-sent` - Mark message as sent (OpenClaw auth)
+- `GET /api/whatsapp/pending-jobs` - Poll pending queue items (OpenClaw auth)
+
+**Data Capture:**
 - `POST /api/sessions/facial` - Upload facial snapshots
 - `POST /api/sessions/voice` - Upload voice segments
 
 **Auth:**
-- `POST /api/auth/callback` - Supabase callback after login
+- `GET /api/auth/callback` - Supabase callback after login
+
+**Payments:**
+- `POST /api/webhooks/stripe` - Stripe webhook handler
+
+**Proxy:**
+- `POST /api/proxy` - URL proxy
+- `GET /api/proxy/asset` - Asset proxy
+- `POST /api/proxy/deepface` - DeepFace API proxy
 
 ---
 
-*Integration audit: 2026-03-06*
+*Integration audit: 2026-03-07*

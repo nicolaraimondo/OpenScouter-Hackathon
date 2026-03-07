@@ -41,7 +41,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # AI Provider (choose one for hackathon)
 FLOCK_API_KEY=your-flock-api-key
-FLOCK_API_URL=https://rag-chat-ml-backend-prod.flock.io
+FLOCK_API_URL=https://api.flock.io
 
 # For production (optional)
 ANTHROPIC_API_KEY=sk-ant-...

@@ -176,7 +176,7 @@ export async function POST(
     voice: voice.length,
   }, chatNotes || []);
 
-  // --- Call AI via agent runner (Gemini 3 Flash → Kimi K2 Thinking fallback) ---
+  // --- Call AI via agent runner (MiniMax M2.1 → Kimi K2 Thinking fallback) ---
   try {
     const aiResponse = await runAgent(
       AGENTS.analyst,

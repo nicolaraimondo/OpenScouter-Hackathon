@@ -1,6 +1,116 @@
 # OpenScouter Changelog
 
-## [Unreleased - March 5, 2026]
+## [v0.3.0 - March 6-7, 2026]
+
+### FLock Multi-Agent Architecture
+
+#### AI Provider — Direct FLock Integration
+**Files:** `platform/src/lib/ai/provider.ts`, `platform/src/lib/ai/agent-runner.ts`
+
+- Replaced swappable provider abstraction with FLock-only singleton provider
+- All AI calls go direct to `api.flock.io/v1/chat/completions`
+- Auth via `x-litellm-api-key` header (OpenAI-compatible)
+- Default model: MiniMax/MiniMax M2.1 (230B MoE, 10B activated)
+
+**Context:** OpenClaw's LLM layer experienced server errors and timeouts when routing AI requests. After trying multiple models through OpenClaw, the decision was made to bypass the LLM routing layer and connect directly to FLock API. OpenClaw Bearer token auth is still used for internal API calls.
+
+#### Agent Runner with Primary/Fallback Strategy
+**File:** `platform/src/lib/ai/agent-runner.ts`
+
+- New `runAgent()` function with primary/fallback model pattern
+- Primary: MiniMax/MiniMax M2.1 (agentic/coding optimised, low latency, ~$0.30/$1.20 per M tokens)
+- Fallback: Kimi K2 Thinking (reasoning-heavy backup)
+- 4 agents configured: chatGuide, analyst, reportWriter, synthesizer
+- Tracks `usedFallback: boolean` for observability
+- Both models served through FLock's unified API — no provider switching needed
+
+#### 4-Agent System Prompts
+**File:** `platform/src/lib/ai/prompts.ts`
+
+- Agent 1 (`LATCH_GUIDE_SYSTEM`): Live session accessibility companion
+- Agent 2 (`SESSION_NOTE_SYSTEM`): Post-session element correlation and note generation
+- Agent 3 (`REPORT_ANALYSIS_SYSTEM`): Technical report from confirmed tester notes
+- Agent 4 (`JOB_REPORT_SYSTEM`): Cross-tester synthesis and master aggregation
+- All prompts output structured JSON for downstream parsing
+- "In Plain English" fields for non-technical stakeholders
+
+#### Model Exploration Journey
+
+1. Started with Gemini 3 Flash Preview (FLock recommended)
+2. FLock team confirmed Gemini had issues on their platform
+3. Tried various models through FLock marketplace
+4. Settled on MiniMax M2.1 as primary (agentic optimised)
+5. Kimi K2 Thinking as reasoning-heavy fallback
+
+### Report Pipeline Gating (Human-in-the-Loop)
+
+#### Notes Confirmation Gate
+**Files:**
+- `platform/src/app/api/sessions/[id]/notes/route.ts`
+- `platform/src/app/api/reports/route.ts`
+- `platform/src/app/api/reports/job/[id]/route.ts`
+- `supabase/migrations/20260307_notes_confirmed.sql`
+
+- Added `notes_confirmed` boolean + `notes_confirmed_at` timestamp to sessions table
+- Agent 3 (Report Writer) returns 409 if tester has not confirmed notes
+- Agent 4 (Synthesizer) returns 409 with progress if any testers still unconfirmed
+- Human-in-the-loop checkpoint: no report generates without tester sign-off
+
+#### Auto-Trigger Chain
+**File:** `platform/src/app/api/sessions/[id]/notes/route.ts`
+
+- Tester confirms notes (PATCH) → automatically triggers Agent 3 report generation
+- After Agent 3 completes → checks if all sessions for job are confirmed
+- All confirmed → automatically triggers Agent 4 master aggregation
+- Non-blocking: trigger failures don't break notes confirmation
+
+### OpenClaw Integration
+
+#### Auth Module
+**File:** `platform/src/lib/auth/openclaw.ts`
+
+- `validateOpenClawToken()` validates Bearer token against `OPENCLAW_API_TOKEN`
+- Used as fallback auth in `/api/ai`, `/api/reports`, `/api/reports/job/[id]`
+- Allows OpenClaw agent to call platform endpoints without Supabase session
+
+#### WhatsApp Job Queue (OpenClaw + Composio)
+**Files:**
+- `supabase/migrations/20260306_whatsapp_job_queue.sql`
+- `platform/src/app/api/whatsapp/*` (5 routes: send-job, accept, decline, mark-sent, pending-jobs)
+
+- `whatsapp_job_queue` table for async job delivery
+- `whatsapp_number` column on tester_profiles
+- Queue-based architecture: OpenClaw agent polls via Composio's Supabase MCP tools
+- Status lifecycle: pending → sent → accepted/declined/expired
+
+### Session Analysis (Agent 2)
+
+#### 3-Stream Element Correlation Engine
+**File:** `platform/src/app/api/sessions/[id]/analyze/route.ts`
+
+- Correlates browser events + facial snapshots + voice transcripts by element selector
+- Builds element profiles: rage clicks, emotions, speech, ARIA attributes
+- Scores elements by issue signal strength (rage clicks weighted 10x)
+- 30-second timeline buckets for activity visualisation
+- Inter-agent context: Agent 1 chat notes passed to Agent 2
+- Idempotent: returns existing AI notes if already analysed
+
+### Documentation
+
+- New `docs/flock-multi-agent-architecture.md` — 4-agent pipeline architecture for hackathon judges
+
+### Database Changes
+
+- `20260306_whatsapp_job_queue.sql` — WhatsApp job queue table + tester WhatsApp number
+- `20260307_notes_confirmed.sql` — `sessions.notes_confirmed` boolean + timestamp + partial index
+
+### Dependencies
+
+No new npm dependencies added. All integrations use native fetch.
+
+---
+
+## [v0.2.0 - March 5, 2026]
 
 ### Security Fixes
 
