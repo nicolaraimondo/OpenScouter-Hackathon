@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, ExternalLink as ExternalLinkIcon, Loader2 } from "lucide-react";
-import { useTelegramPoll } from "@/hooks/use-telegram-poll";
+// useTelegramPoll removed — using simple check-on-demand approach
 import type { NdCategory, UserJourney } from "@/types/database";
 
 // ── Tester constants ────────────────────────────────────────────────
@@ -87,13 +87,27 @@ export default function OnboardingPage() {
   const [notifInApp, setNotifInApp] = useState(true);
   const [notifSms, setNotifSms] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
-  const { isConnected: telegramConnected, isPolling: telegramPolling, hasTimedOut: telegramTimedOut, startPolling: startTelegramPoll } = useTelegramPoll({ userId });
-  const [pollingElapsed, setPollingElapsed] = useState(0);
+  const [telegramConnected, setTelegramConnected] = useState(false);
+  const [checkingTelegram, setCheckingTelegram] = useState(false);
+
+  // Check Telegram connection on mount and when userId loads
   useEffect(() => {
-    if (!telegramPolling) { setPollingElapsed(0); return; }
-    const t = setInterval(() => setPollingElapsed(s => s + 1), 1000);
-    return () => clearInterval(t);
-  }, [telegramPolling]);
+    if (!userId) return;
+    fetch("/api/telegram/check-connection")
+      .then((r) => r.json())
+      .then((j) => { if (j.connected) setTelegramConnected(true); })
+      .catch(() => {});
+  }, [userId]);
+
+  async function checkTelegramConnection() {
+    setCheckingTelegram(true);
+    try {
+      const res = await fetch("/api/telegram/check-connection");
+      const json = await res.json();
+      if (json.connected) setTelegramConnected(true);
+    } catch {}
+    setCheckingTelegram(false);
+  }
 
   // Client state
   const [clientStep, setClientStep] = useState(1);
@@ -492,71 +506,44 @@ export default function OnboardingPage() {
                   <span className="text-green-500 text-sm">✓</span>
                   <p className="text-sm text-green-500">Telegram connected</p>
                 </div>
-              ) : telegramPolling ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2">
-                    <Loader2 className="h-4 w-4 text-amber-500 animate-spin" />
-                    <p className="text-sm text-amber-600">
-                      Waiting for connection — tap Start in the bot
-                    </p>
-                  </div>
-                  <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-[#2AABEE] text-[#2AABEE] text-sm font-medium hover:bg-[#2AABEE]/10 transition-colors"
-                  >
-                    <ExternalLinkIcon className="h-4 w-4" />
-                    Re-open Telegram
-                  </a>
-                  {pollingElapsed > 10 && (
-                    <div className="rounded-lg bg-muted/50 border border-border px-3 py-2 space-y-1.5">
-                      <p className="text-xs text-muted-foreground">Not connecting? Copy and send this in the bot chat:</p>
-                      <button
-                        type="button"
-                        onClick={() => navigator.clipboard.writeText(`/start ${userId}`)}
-                        className="block w-full text-left bg-muted px-2 py-1 rounded text-xs font-mono select-all cursor-pointer hover:bg-muted/80 transition-colors"
-                      >
-                        /start {userId}
-                      </button>
-                      <p className="text-xs text-muted-foreground">Tap to copy, then paste in the Telegram bot chat.</p>
-                    </div>
-                  )}
-                </div>
-              ) : telegramTimedOut ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2">
-                    <p className="text-sm text-red-600">
-                      Connection timed out. Make sure you tapped <strong>Start</strong> in the Telegram bot, then try again.
-                    </p>
-                  </div>
-                  <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={startTelegramPoll}
-                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
-                  >
-                    <ExternalLinkIcon className="h-4 w-4" />
-                    Try again — Open Telegram
-                  </a>
-                </div>
               ) : (
-                <>
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    1. Open our bot in Telegram, then send it the command below:
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard.writeText(`/start ${userId}`)}
+                    className="flex items-center gap-2 w-full bg-muted px-3 py-2 rounded-lg text-sm font-mono cursor-pointer hover:bg-muted/80 transition-colors"
+                  >
+                    <span className="flex-1 text-left truncate">/start {userId}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">tap to copy</span>
+                  </button>
                   <a
-                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}?start=${userId || ""}`}
+                    href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={startTelegramPoll}
                     className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
                   >
                     <ExternalLinkIcon className="h-4 w-4" />
-                    Open Telegram to connect
+                    Open Telegram Bot
                   </a>
-                  <p className="text-xs text-muted-foreground text-center">
-                    Telegram is required to receive job offers.
+                  <p className="text-sm text-muted-foreground">
+                    2. After the bot replies &quot;Connected&quot;, come back here and tap:
                   </p>
-                </>
+                  <button
+                    type="button"
+                    onClick={checkTelegramConnection}
+                    disabled={checkingTelegram}
+                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-primary text-primary text-sm font-medium hover:bg-primary/10 transition-colors disabled:opacity-50"
+                  >
+                    {checkingTelegram ? (
+                      <><Loader2 className="h-4 w-4 animate-spin" /> Checking...</>
+                    ) : (
+                      "Check connection"
+                    )}
+                  </button>
+                </div>
               )}
             </div>
 
