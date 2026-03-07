@@ -71,6 +71,7 @@ export default async function TestDetailPage({
   const testersCompleted = (sessions || []).filter(
     (s) => s.status === "completed"
   ).length;
+  const allDone = testersCompleted >= job.max_testers && job.max_testers > 0;
 
   const estCompletion = job.deadline
     ? formatDate(job.deadline)
@@ -190,9 +191,9 @@ export default async function TestDetailPage({
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={allDone ? "border-emerald-500/50" : ""}>
           <CardContent className="p-4 text-center">
-            <p className="text-xl font-bold">{testersCompleted}</p>
+            <p className={`text-xl font-bold ${allDone ? "text-emerald-500" : ""}`}>{testersCompleted}</p>
             <p className="text-[10px] text-muted-foreground uppercase mt-1">
               Sessions Completed
             </p>
@@ -207,6 +208,23 @@ export default async function TestDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {/* All done banner */}
+      {allDone && (
+        <Card className="border-emerald-500/50 bg-emerald-500/5">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500 shrink-0">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-emerald-500">All testing complete</p>
+              <p className="text-xs text-muted-foreground">Reports are ready to review</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tester progress section */}
       <Card>

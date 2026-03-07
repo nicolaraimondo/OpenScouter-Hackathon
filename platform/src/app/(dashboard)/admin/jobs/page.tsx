@@ -108,8 +108,8 @@ export default async function AdminJobsPage() {
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {completed}/{job.max_testers}
+                        <span className={`text-xs whitespace-nowrap ${completed >= job.max_testers && job.max_testers > 0 ? "text-emerald-500 font-medium" : "text-muted-foreground"}`}>
+                          {completed >= job.max_testers && job.max_testers > 0 ? "✓ " : ""}{completed}/{job.max_testers}
                         </span>
                       </div>
                       {total > completed && (

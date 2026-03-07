@@ -65,17 +65,23 @@ export default async function TestsPage() {
       {/* Test list */}
       <div className="space-y-3">
         {jobs && jobs.length > 0 ? (
-          jobs.map((job, i) => (
+          jobs.map((job, i) => {
+            const allDone = sessionCounts[i].completed >= job.max_testers && job.max_testers > 0;
+            return (
             <Link key={job.id} href={`/tests/${job.id}`}>
-              <Card className="hover:border-primary/50 transition-colors cursor-pointer">
+              <Card className={`hover:border-primary/50 transition-colors cursor-pointer ${allDone ? "border-emerald-500/50" : ""}`}>
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <h3 className="font-medium">{job.title}</h3>
-                        <Badge variant={TEST_STATUS_VARIANT[job.status]}>
-                          {humanize(job.status)}
-                        </Badge>
+                        {allDone ? (
+                          <Badge variant="success">All Complete</Badge>
+                        ) : (
+                          <Badge variant={TEST_STATUS_VARIANT[job.status]}>
+                            {humanize(job.status)}
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground line-clamp-2">
                         {job.description}
@@ -105,7 +111,7 @@ export default async function TestsPage() {
                       )}
                     </div>
                     <div className="text-right shrink-0 ml-4">
-                      <p className="text-lg font-bold text-primary">
+                      <p className={`text-lg font-bold ${allDone ? "text-emerald-500" : "text-primary"}`}>
                         {sessionCounts[i].completed}/{job.max_testers}
                       </p>
                       <p className="text-xs text-muted-foreground uppercase">
@@ -116,7 +122,8 @@ export default async function TestsPage() {
                 </CardContent>
               </Card>
             </Link>
-          ))
+            );
+          })
         ) : (
           <EmptyState
             icon={ClipboardList}
