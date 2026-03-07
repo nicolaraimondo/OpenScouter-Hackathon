@@ -414,15 +414,36 @@ async function handleMessage(message, sender, sendResponse) {
 
     case 'FETCH_SESSION_DETAILS': {
       const { sessionId: detailsId, token, apiUrl: detailsApiUrl } = message;
-      fetch(`${detailsApiUrl}/api/sessions/${detailsId}/details?token=${encodeURIComponent(token)}`, {
-        headers: { 'Content-Type': 'application/json' },
-      })
-        .then((res) => {
+      const detailsUrl = `${detailsApiUrl}/api/sessions/${detailsId}/details?token=${encodeURIComponent(token)}`;
+
+      const fetchDetails = () =>
+        fetch(detailsUrl, {
+          headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(10000),
+        }).then((res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.json();
+        });
+
+      fetchDetails()
+        .catch((err) => {
+          // Retry once on network failure
+          if (err instanceof TypeError || err.name === 'AbortError') {
+            console.warn('Latch: Session fetch failed, retrying...', err.message);
+            return new Promise((r) => setTimeout(r, 1000)).then(fetchDetails);
+          }
+          throw err;
         })
         .then((data) => sendResponse({ success: true, data }))
-        .catch((err) => sendResponse({ success: false, error: err.message }));
+        .catch((err) => {
+          console.error('Latch: Session fetch error:', err.message, detailsUrl);
+          const userMsg = err instanceof TypeError
+            ? `Cannot reach API server (${detailsApiUrl})`
+            : err.name === 'AbortError'
+              ? 'Request timed out — server may be down'
+              : err.message;
+          sendResponse({ success: false, error: userMsg });
+        });
       break;
     }
 

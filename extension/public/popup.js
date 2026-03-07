@@ -128,7 +128,11 @@ function startSession(sessionId, token) {
         return;
       }
       if (!response || !response.success) {
-        showError((response && response.error) || 'Could not load session');
+        var errMsg = (response && response.error) || 'Could not load session';
+        if (errMsg === 'Failed to fetch') {
+          errMsg = 'Cannot reach API server — check your connection';
+        }
+        showError(errMsg);
         document.getElementById('btn-start').disabled = false;
         return;
       }

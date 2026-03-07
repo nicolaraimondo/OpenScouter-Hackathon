@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: corsHeaders });
+}
+
 /**
  * GET /api/sessions/{id}/details?token={token}
  *
@@ -20,7 +30,7 @@ export async function GET(
   if (!token) {
     return NextResponse.json(
       { error: "Token required" },
-      { status: 401 }
+      { status: 401, headers: corsHeaders }
     );
   }
 
@@ -37,14 +47,14 @@ export async function GET(
   if (tokenError || !tokenRow) {
     return NextResponse.json(
       { error: "Invalid or expired token" },
-      { status: 401 }
+      { status: 401, headers: corsHeaders }
     );
   }
 
   if (new Date(tokenRow.expires_at) < new Date()) {
     return NextResponse.json(
       { error: "Token expired" },
-      { status: 401 }
+      { status: 401, headers: corsHeaders }
     );
   }
 
@@ -80,7 +90,7 @@ export async function GET(
   if (sessionError || !session) {
     return NextResponse.json(
       { error: "Session not found" },
-      { status: 404 }
+      { status: 404, headers: corsHeaders }
     );
   }
 
@@ -99,5 +109,5 @@ export async function GET(
     organization_name: ((job?.organizations as unknown as Record<string, unknown>)?.name as string) || "",
     tester_name: (tester?.full_name as string) || "",
     status: session.status,
-  });
+  }, { headers: corsHeaders });
 }
