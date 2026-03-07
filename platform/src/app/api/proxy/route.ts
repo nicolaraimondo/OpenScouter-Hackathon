@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { rewriteHtml } from "@/lib/proxy/html-rewriter";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+function getSupabaseAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
 
 /**
  * GET /api/proxy?url=<encoded_url>&session_id=<id>&token=<token>
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Validate session token
-  const { data: tokenRow, error: tokenError } = await supabaseAdmin
+  const { data: tokenRow, error: tokenError } = await getSupabaseAdmin()
     .from("session_tokens")
     .select("session_id, expires_at")
     .eq("token", token)
@@ -49,7 +51,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Fetch the session to get the allowed target domain
-  const { data: session } = await supabaseAdmin
+  const { data: session } = await getSupabaseAdmin()
     .from("sessions")
     .select("target_url, job_id, jobs(target_url)")
     .eq("id", sessionId)

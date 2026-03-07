@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { rewriteCss } from "@/lib/proxy/html-rewriter";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+function getSupabaseAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
 
 // Simple in-memory cache for static assets (cleared on server restart)
 const assetCache = new Map<string, { body: ArrayBuffer; contentType: string; timestamp: number }>();
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Validate session token
-  const { data: tokenRow, error: tokenError } = await supabaseAdmin
+  const { data: tokenRow, error: tokenError } = await getSupabaseAdmin()
     .from("session_tokens")
     .select("session_id, expires_at")
     .eq("token", token)

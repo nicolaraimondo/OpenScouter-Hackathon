@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+function getSupabaseAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
 
 const DEEPFACE_API_URL = process.env.DEEPFACE_API_URL || "http://localhost:5005";
 
@@ -32,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate session token
-    const { data: tokenRow, error: tokenError } = await supabaseAdmin
+    const { data: tokenRow, error: tokenError } = await getSupabaseAdmin()
       .from("session_tokens")
       .select("session_id, expires_at")
       .eq("token", token)
