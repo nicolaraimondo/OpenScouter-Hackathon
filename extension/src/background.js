@@ -622,7 +622,7 @@ async function handleMessage(message, sender, sendResponse) {
 
     case 'DEEPFACE_PING': {
       // Pre-flight check routed through background (content scripts can't fetch localhost)
-      const DEFAULT_DEEPFACE_PING = 'https://deepface.openscouter.com';
+      const DEFAULT_DEEPFACE_PING = 'https://deepface-hosting-openscouter-production.up.railway.app';
       const pingConfig = await chrome.storage.local.get('latch_deepface_url');
       const pingUrl = (pingConfig.latch_deepface_url || DEFAULT_DEEPFACE_PING).replace(/\/analyze\/?$/, '');
       fetch(pingUrl, { method: 'GET', signal: AbortSignal.timeout(5000) })
@@ -635,7 +635,7 @@ async function handleMessage(message, sender, sendResponse) {
     }
 
     case 'DEEPFACE_ANALYZE': {
-      const DEFAULT_DEEPFACE_ANALYZE = 'https://deepface.openscouter.com/analyze';
+      const DEFAULT_DEEPFACE_ANALYZE = 'https://deepface-hosting-openscouter-production.up.railway.app/analyze';
       const config = await chrome.storage.local.get('latch_deepface_url');
       const rawUrl = config.latch_deepface_url || DEFAULT_DEEPFACE_ANALYZE;
 
