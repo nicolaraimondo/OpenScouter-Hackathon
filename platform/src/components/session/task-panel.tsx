@@ -43,10 +43,18 @@ export function TaskPanel({ tasks, onTaskUpdate }: TaskPanelProps) {
       </div>
 
       {/* Task list */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-1">
+      <div className="flex-1 overflow-y-auto p-3 space-y-1" role="list" aria-label="Testing tasks">
+        {tasks.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <Circle className="h-6 w-6 text-muted-foreground/50 mb-2" />
+            <p className="text-xs text-muted-foreground">
+              No tasks assigned for this session
+            </p>
+          </div>
+        )}
         {tasks.map((task, i) => (
+          <div key={task.id || i} role="listitem">
           <button
-            key={task.id || i}
             className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-md text-left transition-colors ${
               task.status === "in_progress"
                 ? "bg-primary/5 border border-primary/20"
@@ -76,7 +84,7 @@ export function TaskPanel({ tasks, onTaskUpdate }: TaskPanelProps) {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {task.order}.
                 </span>
                 <span
@@ -96,6 +104,7 @@ export function TaskPanel({ tasks, onTaskUpdate }: TaskPanelProps) {
               )}
             </div>
           </button>
+          </div>
         ))}
       </div>
     </div>
