@@ -7,10 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, ExternalLink as ExternalLinkIcon, Loader2 } from "lucide-react";
 // useTelegramPoll removed — using simple check-on-demand approach
-import type { NdCategory, UserJourney } from "@/types/database";
+import type { NdCategory } from "@/types/database";
 
 // ── Tester constants ────────────────────────────────────────────────
 
@@ -57,10 +56,6 @@ const PRIMARY_GOAL_OPTIONS = [
   "Just exploring",
 ];
 const TEAM_SIZE_OPTIONS = ["Just me", "2-5", "6-10", "10+"];
-
-function createEmptyJourney(): UserJourney {
-  return { title: "", url: "", steps: [], successCriteria: "" };
-}
 
 // ── Component ───────────────────────────────────────────────────────
 
@@ -128,13 +123,11 @@ export default function OnboardingPage() {
   }
 
   // Client state
-  const [clientStep, setClientStep] = useState(1);
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [industry, setIndustry] = useState("");
   const [companySize, setCompanySize] = useState("");
   const [primaryGoal, setPrimaryGoal] = useState("");
   const [teamSize, setTeamSize] = useState("");
-  const [journeys, setJourneys] = useState<UserJourney[]>([createEmptyJourney()]);
 
   useEffect(() => {
     async function fetchRole() {
@@ -218,28 +211,6 @@ export default function OnboardingPage() {
 
   // ── Client helpers ────────────────────────────────────────────────
 
-  function updateJourney(index: number, field: keyof UserJourney, value: string | string[]) {
-    setJourneys((prev) => {
-      const copy = [...prev];
-      copy[index] = { ...copy[index], [field]: value };
-      return copy;
-    });
-  }
-
-  function addJourney() {
-    setJourneys((prev) => [...prev, createEmptyJourney()]);
-  }
-
-  function removeJourney(index: number) {
-    setJourneys((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  function parseSteps(raw: string): string[] {
-    return raw.split("\n").map((line) => line.replace(/^\d+\.\s*/, ""));
-  }
-
-  const hasValidJourneys = journeys.length >= 1 && journeys.every((j) => j.title.trim() && j.url.trim());
-
   async function handleClientSubmit() {
     setLoading(true);
     try {
@@ -259,7 +230,6 @@ export default function OnboardingPage() {
           industry: industry || null,
           company_size: companySize || null,
           primary_goal: primaryGoal || null,
-          journeys,
         })
         .select("id")
         .single();
@@ -275,40 +245,6 @@ export default function OnboardingPage() {
       }
     } catch (err) {
       console.warn("Onboarding DB error (continuing to dashboard):", err);
-    }
-
-    // Persist journeys to localStorage so they appear on the Tests page
-    if (typeof window !== "undefined" && journeys.length > 0) {
-      const existing = JSON.parse(localStorage.getItem("os_user_tests") ?? "[]");
-      const companyName = (await supabase.auth.getUser()).data.user?.user_metadata?.company_name ?? "My Company";
-      const newTests = journeys
-        .filter((j) => j.title.trim())
-        .map((j, i) => ({
-          id: `user-test-${Date.now()}-${i}`,
-          organization_id: "user-org",
-          title: j.title,
-          target_url: j.url,
-          description: j.steps.filter(Boolean).join(". ") || "User-created test",
-          success_criteria: j.successCriteria || "",
-          credentials: null,
-          tasks: j.steps.filter(Boolean).map((s, idx) => ({
-            id: `ut-${Date.now()}-${idx}`,
-            title: s,
-            description: s,
-            order: idx + 1,
-          })),
-          required_nd_categories: [],
-          focus_areas: [],
-          max_testers: 5,
-          pay_per_session: 2500,
-          status: "recruiting",
-          created_at: new Date().toISOString(),
-          deadline: null,
-          testers_assigned: 0,
-          testers_completed: 0,
-          organizations: { name: companyName },
-        }));
-      localStorage.setItem("os_user_tests", JSON.stringify([...existing, ...newTests]));
     }
 
     router.push("/dashboard");
@@ -331,102 +267,51 @@ export default function OnboardingPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="w-full max-w-lg space-y-6 p-6">
-          <div className="flex items-center gap-2">
-            {[1, 2].map((s) => (
-              <div key={s} className={`h-1 flex-1 transition-colors ${s <= clientStep ? "bg-primary" : "bg-border"}`} />
-            ))}
-          </div>
           <div className="space-y-1">
-            <h1 className="text-lg font-semibold">
-              {clientStep === 1 ? "Company Details" : "User Journeys & Success Criteria"}
-            </h1>
+            <h1 className="text-lg font-semibold">Company Details</h1>
             <p className="text-sm text-muted-foreground">
-              {clientStep === 1 ? "Tell us about your organization" : "Describe the flows you want testers to evaluate."}
+              Tell us about your organization
             </p>
           </div>
 
-          {clientStep === 1 && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="companyWebsite" className="text-sm font-medium text-muted-foreground">Company Website</label>
-                <Input id="companyWebsite" type="url" placeholder="https://yourcompany.com" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} required />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="industry" className="text-sm font-medium text-muted-foreground">Industry</label>
-                <Select id="industry" value={industry} onChange={(e) => setIndustry(e.target.value)} required>
-                  <option value="" disabled>Select industry</option>
-                  {INDUSTRY_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="companySize" className="text-sm font-medium text-muted-foreground">Company Size</label>
-                <Select id="companySize" value={companySize} onChange={(e) => setCompanySize(e.target.value)} required>
-                  <option value="" disabled>Select company size</option>
-                  {COMPANY_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="primaryGoal" className="text-sm font-medium text-muted-foreground">Primary Goal</label>
-                <Select id="primaryGoal" value={primaryGoal} onChange={(e) => setPrimaryGoal(e.target.value)} required>
-                  <option value="" disabled>Select your goal</option>
-                  {PRIMARY_GOAL_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="teamSize" className="text-sm font-medium text-muted-foreground">Team Size</label>
-                <Select id="teamSize" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} required>
-                  <option value="" disabled>Select team size</option>
-                  {TEAM_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                </Select>
-              </div>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="companyWebsite" className="text-sm font-medium text-muted-foreground">Company Website</label>
+              <Input id="companyWebsite" type="url" placeholder="https://yourcompany.com" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} required />
             </div>
-          )}
-
-          {clientStep === 2 && (
-            <div className="space-y-4">
-              <p className="text-sm font-medium text-muted-foreground">What user journeys do you want tested?</p>
-              {journeys.map((journey, idx) => (
-                <Card key={idx}>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle className="text-sm">Journey {idx + 1}</CardTitle>
-                    {journeys.length > 1 && (
-                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => removeJourney(idx)}>Remove</Button>
-                    )}
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-title`} className="text-sm font-medium text-muted-foreground">Journey Title</label>
-                      <Input id={`journey-${idx}-title`} placeholder="e.g. Checkout flow" value={journey.title} onChange={(e) => updateJourney(idx, "title", e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-url`} className="text-sm font-medium text-muted-foreground">Starting URL</label>
-                      <Input id={`journey-${idx}-url`} type="url" placeholder="https://yoursite.com/checkout" value={journey.url} onChange={(e) => updateJourney(idx, "url", e.target.value)} required />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-steps`} className="text-sm font-medium text-muted-foreground">Step-by-step Instructions</label>
-                      <Textarea id={`journey-${idx}-steps`} placeholder={"1. Go to the homepage\n2. Add an item to cart\n3. Proceed to checkout"} value={journey.steps.join("\n")} onChange={(e) => updateJourney(idx, "steps", parseSteps(e.target.value))} rows={4} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-criteria`} className="text-sm font-medium text-muted-foreground">Success Criteria</label>
-                      <Textarea id={`journey-${idx}-criteria`} placeholder="User completes purchase without confusion" value={journey.successCriteria} onChange={(e) => updateJourney(idx, "successCriteria", e.target.value)} rows={2} />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-              <Button variant="outline" className="w-full" onClick={addJourney}>+ Add another journey</Button>
+            <div className="space-y-2">
+              <label htmlFor="industry" className="text-sm font-medium text-muted-foreground">Industry</label>
+              <Select id="industry" value={industry} onChange={(e) => setIndustry(e.target.value)} required>
+                <option value="" disabled>Select industry</option>
+                {INDUSTRY_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              </Select>
             </div>
-          )}
-
-          <div className="flex gap-3">
-            {clientStep > 1 && <Button variant="outline" onClick={() => setClientStep(clientStep - 1)}>Back</Button>}
-            {clientStep < 2 ? (
-              <Button className="flex-1" onClick={() => setClientStep(clientStep + 1)} disabled={!companyWebsite || !industry || !companySize || !primaryGoal || !teamSize}>Continue</Button>
-            ) : (
-              <Button className="flex-1" onClick={handleClientSubmit} disabled={loading || !hasValidJourneys}>
-                {loading ? "Setting up..." : "Launch Dashboard"}
-              </Button>
-            )}
+            <div className="space-y-2">
+              <label htmlFor="companySize" className="text-sm font-medium text-muted-foreground">Company Size</label>
+              <Select id="companySize" value={companySize} onChange={(e) => setCompanySize(e.target.value)} required>
+                <option value="" disabled>Select company size</option>
+                {COMPANY_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="primaryGoal" className="text-sm font-medium text-muted-foreground">Primary Goal</label>
+              <Select id="primaryGoal" value={primaryGoal} onChange={(e) => setPrimaryGoal(e.target.value)} required>
+                <option value="" disabled>Select your goal</option>
+                {PRIMARY_GOAL_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="teamSize" className="text-sm font-medium text-muted-foreground">Team Size</label>
+              <Select id="teamSize" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} required>
+                <option value="" disabled>Select team size</option>
+                {TEAM_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+              </Select>
+            </div>
           </div>
+
+          <Button className="w-full" onClick={handleClientSubmit} disabled={loading}>
+            {loading ? "Setting up..." : "Launch Dashboard"}
+          </Button>
         </div>
       </div>
     );

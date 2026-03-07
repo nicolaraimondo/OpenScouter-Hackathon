@@ -161,6 +161,13 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   // --- Re-inject on navigation during active session ---
   const session = await getSession();
   if (!session) return;
+
+  // Session was completed (user ended it) — clean up and don't re-inject
+  if (session.completed) {
+    await clearSession();
+    return;
+  }
+
   if (session.activeTabId && tabId === session.activeTabId) {
     await injectContentScript(tabId);
     const elapsedMs = session.startedAt ? Date.now() - session.startedAt : 0;
@@ -177,6 +184,14 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       browseMode: session.browseMode || false,
       elapsedMs,
     }).catch(() => {});
+  }
+});
+
+// Clean up session if the active tab is closed (e.g., during notes review)
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const session = await getSession();
+  if (session && session.activeTabId === tabId) {
+    await clearSession();
   }
 });
 
@@ -267,7 +282,8 @@ async function handleMessage(message, sender, sendResponse) {
 
     case 'GET_SESSION': {
       const session = await getSession();
-      sendResponse({ session });
+      // Don't expose completed sessions — prevents toolbar remount
+      sendResponse({ session: session?.completed ? null : session });
       break;
     }
 
@@ -455,6 +471,17 @@ async function handleMessage(message, sender, sendResponse) {
         sendResponse({ success: false, error: 'No active session' });
         break;
       }
+
+      // Idempotent: second call from content.js after toolbar already sent one
+      if (session.completed) {
+        sendResponse({ success: true });
+        break;
+      }
+
+      // Mark completed BEFORE the API call so navigation handlers see it immediately
+      session.completed = true;
+      await setSession(session);
+
       const durationSeconds = message.durationSeconds || Math.round((Date.now() - session.startedAt) / 1000);
       fetch(`${session.apiUrl}/api/sessions/${session.sessionId}/complete`, {
         method: 'POST',
