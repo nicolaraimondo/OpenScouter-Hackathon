@@ -18,11 +18,12 @@ import {
   Search,
 } from "lucide-react";
 import { formatDate, humanize } from "@/lib/utils";
-import { MOCK_TESTS } from "@/lib/mock-data";
-import type { TestCommission } from "@/types/database";
+import { createClient } from "@/lib/supabase/client";
+import type { JobWithOrg, JobTask } from "@/types/database";
 
 export default function JobsPage() {
-  const [jobs, setJobs] = useState<TestCommission[]>([]);
+  const [jobs, setJobs] = useState<JobWithOrg[]>([]);
+  const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
@@ -31,22 +32,18 @@ export default function JobsPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    const mockJobs = MOCK_TESTS.filter(
-      (t) => t.status === "recruiting" || t.status === "in_progress"
-    );
+    async function fetchJobs() {
+      const supabase = createClient();
+      const { data } = await supabase
+        .from("jobs")
+        .select("*, organizations(name)")
+        .in("status", ["open", "in_progress"])
+        .order("created_at", { ascending: false });
 
-    try {
-      const stored = localStorage.getItem("os_user_tests");
-      if (stored) {
-        const userTests = JSON.parse(stored) as TestCommission[];
-        setJobs([...userTests, ...mockJobs]);
-        return;
-      }
-    } catch {
-      // ignore
+      setJobs((data as JobWithOrg[]) || []);
+      setLoading(false);
     }
-
-    setJobs(mockJobs);
+    fetchJobs();
   }, []);
 
   async function handleSendToTelegram(jobId: string) {
@@ -115,7 +112,7 @@ export default function JobsPage() {
         />
       </div>
 
-      {/* How it works — 3 clear steps */}
+      {/* How it works */}
       <Card className="border-primary/30 bg-primary/5">
         <CardContent className="p-5">
           <p className="text-sm font-medium mb-3">How it works</p>
@@ -150,13 +147,19 @@ export default function JobsPage() {
 
       {/* Job cards */}
       <div className="space-y-3">
-        {filteredJobs.length > 0 ? (
+        {loading ? (
+          <Card>
+            <CardContent className="flex items-center justify-center py-12">
+              <p className="text-sm text-muted-foreground">Loading jobs...</p>
+            </CardContent>
+          </Card>
+        ) : filteredJobs.length > 0 ? (
           filteredJobs.map((job) => {
             const isExpanded = expandedId === job.id;
             const isSending = sendingId === job.id;
             const isSent = sentIds.has(job.id);
             const hasError = errorId === job.id;
-            const tasks = job.tasks ?? [];
+            const tasks = (job.tasks as JobTask[]) ?? [];
 
             return (
               <Card

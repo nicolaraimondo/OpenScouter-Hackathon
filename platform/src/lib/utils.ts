@@ -84,9 +84,12 @@ export const SEVERITY_VARIANT: Record<string, BadgeVariant> = {
 export const TEST_STATUS_VARIANT: Record<string, BadgeVariant> = {
   draft: "outline",
   recruiting: "default",
+  open: "default",
   in_progress: "warning",
   analysis: "secondary",
   complete: "success",
+  completed: "success",
+  closed: "secondary",
 };
 
 export function formatCurrency(pence: number): string {

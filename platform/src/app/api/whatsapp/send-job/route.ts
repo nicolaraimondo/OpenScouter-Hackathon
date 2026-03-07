@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { MOCK_TESTS } from "@/lib/mock-data";
 
 /**
  * POST /api/whatsapp/send-job
@@ -51,14 +50,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Look up job from mock data (hackathon — no real DB jobs yet)
-  const job = MOCK_TESTS.find((t) => t.id === job_id);
+  // Look up job from database
+  const admin = createAdminClient();
+  const { data: job } = await admin
+    .from("jobs")
+    .select("*, organizations(name)")
+    .eq("id", job_id)
+    .single();
 
   if (!job) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  const tasks = job.tasks || [];
+  const tasks = (job.tasks as { id: string; title: string; description: string }[]) || [];
   const estimatedDuration = Math.ceil(tasks.length * 2.5) || 20;
 
   try {
@@ -83,7 +87,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert into whatsapp_job_queue — OpenClaw agent picks this up via Composio
-    const admin = createAdminClient();
     const { error: queueError } = await admin
       .from("whatsapp_job_queue")
       .insert({

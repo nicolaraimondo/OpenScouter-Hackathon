@@ -1,0 +1,7 @@
+[build]
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "gunicorn server:app --bind 0.0.0.0:$PORT --timeout 30 --workers 2"
+healthcheckPath = "/"
+healthcheckTimeout = 10

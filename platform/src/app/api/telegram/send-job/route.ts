@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendJobOffer } from "@/lib/telegram/bot";
-import { MOCK_TESTS } from "@/lib/mock-data";
 import { randomBytes } from "crypto";
 
 /**
@@ -50,14 +49,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // Look up job from mock data (hackathon — no real DB jobs yet)
-  const job = MOCK_TESTS.find((t) => t.id === job_id);
+  // Look up job from database
+  const { data: job } = await admin
+    .from("jobs")
+    .select("*, organizations(name)")
+    .eq("id", job_id)
+    .single();
 
   if (!job) {
     return NextResponse.json({ error: "Job not found" }, { status: 404 });
   }
 
-  const tasks = job.tasks || [];
+  const tasks = (job.tasks as { id: string; title: string; description: string }[]) || [];
   const estimatedDuration = Math.ceil(tasks.length * 2.5) || 20;
   const ndCats = (testerProfile.nd_categories as string[]) || [];
 

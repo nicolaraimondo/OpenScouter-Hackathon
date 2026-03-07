@@ -618,18 +618,14 @@ async function handleMessage(message, sender, sendResponse) {
       break;
     }
 
-    // --- DeepFace Proxy (configurable, disabled by default) ---
+    // --- DeepFace Proxy (cloud-hosted by default, configurable override) ---
 
     case 'DEEPFACE_PING': {
       // Pre-flight check routed through background (content scripts can't fetch localhost)
+      const DEFAULT_DEEPFACE_PING = 'https://deepface.openscouter.com';
       const pingConfig = await chrome.storage.local.get('latch_deepface_url');
-      const pingUrl = pingConfig.latch_deepface_url;
-      if (!pingUrl) {
-        sendResponse({ success: false, error: 'DeepFace not configured' });
-        break;
-      }
-      const baseUrl = pingUrl.replace(/\/analyze\/?$/, '');
-      fetch(baseUrl, { method: 'GET', signal: AbortSignal.timeout(3000) })
+      const pingUrl = (pingConfig.latch_deepface_url || DEFAULT_DEEPFACE_PING).replace(/\/analyze\/?$/, '');
+      fetch(pingUrl, { method: 'GET', signal: AbortSignal.timeout(5000) })
         .then((res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           sendResponse({ success: true });
@@ -639,17 +635,12 @@ async function handleMessage(message, sender, sendResponse) {
     }
 
     case 'DEEPFACE_ANALYZE': {
-      // Check if DeepFace endpoint is configured
+      const DEFAULT_DEEPFACE_ANALYZE = 'https://deepface.openscouter.com/analyze';
       const config = await chrome.storage.local.get('latch_deepface_url');
-      const deepfaceUrl = config.latch_deepface_url;
-
-      if (!deepfaceUrl) {
-        sendResponse({ success: false, error: 'DeepFace not configured' });
-        break;
-      }
+      const rawUrl = config.latch_deepface_url || DEFAULT_DEEPFACE_ANALYZE;
 
       // Ensure URL ends with /analyze
-      const analyzeUrl = deepfaceUrl.endsWith('/analyze') ? deepfaceUrl : deepfaceUrl.replace(/\/$/, '') + '/analyze';
+      const analyzeUrl = rawUrl.endsWith('/analyze') ? rawUrl : rawUrl.replace(/\/$/, '') + '/analyze';
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);

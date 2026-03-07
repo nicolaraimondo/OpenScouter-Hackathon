@@ -20,20 +20,48 @@ export default async function DashboardPage() {
 
   if (isClient) {
     /* ───── Client Dashboard ───── */
+    const { data: orgMembership } = await supabase
+      .from("org_members")
+      .select("organization_id")
+      .eq("user_id", user!.id)
+      .single();
+
+    const orgId = orgMembership?.organization_id ?? "";
+
+    const [
+      { count: activeTestCount },
+      { count: reportCount },
+      { count: teamCount },
+    ] = await Promise.all([
+      supabase
+        .from("jobs")
+        .select("*", { count: "exact", head: true })
+        .eq("organization_id", orgId)
+        .in("status", ["open", "in_progress"]),
+      supabase
+        .from("job_reports")
+        .select("*", { count: "exact", head: true })
+        .eq("organization_id", orgId),
+      supabase
+        .from("org_members")
+        .select("*", { count: "exact", head: true })
+        .eq("organization_id", orgId),
+    ]);
+
     const clientStats = [
       {
         label: "Active Tests",
-        value: 3,
+        value: activeTestCount ?? 0,
         icon: FlaskConical,
       },
       {
         label: "Reports Ready",
-        value: 2,
+        value: reportCount ?? 0,
         icon: FileText,
       },
       {
         label: "Team Members",
-        value: 4,
+        value: teamCount ?? 0,
         icon: Users,
       },
     ];

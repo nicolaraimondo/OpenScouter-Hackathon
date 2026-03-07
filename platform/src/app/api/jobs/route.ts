@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       target_demographics: target_demographics || null,
       max_testers: max_testers || 5,
       pay_per_session: pay_per_session || 2500,
-      status: "draft",
+      status: "open",
       deadline: deadline || null,
     })
     .select()

@@ -2,13 +2,14 @@
  * FaceTracker — Stream 3: Facial emotion analysis via DeepFace API.
  *
  * Captures webcam frames every 2 seconds, encodes as base64 JPEG,
- * and POSTs to the local DeepFace server at localhost:5005/analyze.
+ * and POSTs to the cloud DeepFace server (default: deepface.openscouter.com/analyze).
+ * Override with chrome.storage.local `latch_deepface_url` for local dev.
  *
  * Returns 7 emotion scores (angry, disgust, fear, happy, sad, surprise, neutral)
  * plus the dominant emotion. Each signal is tagged with the DOM element
  * under the cursor for element-level correlation.
  *
- * Raw webcam frames are sent to localhost for processing but never stored.
+ * Raw webcam frames are sent for processing but never stored.
  */
 
 import { getElementSelector } from './element-context.js';

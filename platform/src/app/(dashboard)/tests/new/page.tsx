@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ProgressSteps } from "@/components/ui/progress-steps";
-import { MOCK_ND_PROFILES, FOCUS_AREAS, MOCK_TESTS } from "@/lib/mock-data";
+import { MOCK_ND_PROFILES, FOCUS_AREAS } from "@/lib/mock-data";
 import { cn, formatCurrency } from "@/lib/utils";
 import {
   ChevronUp,
@@ -34,15 +34,8 @@ const ASSISTIVE_TECH_OPTIONS = [
   { id: "eye_tracker", label: "Eye tracker" },
 ];
 
-// Mock saved journeys derived from existing test data
-const MOCK_JOURNEYS = MOCK_TESTS.filter((t) => t.status === "complete" || t.status === "analysis").map((t) => ({
-  id: t.id,
-  title: t.title,
-  url: t.target_url,
-  description: t.description,
-  successCriteria: t.success_criteria,
-  instructions: t.tasks.map((task, i) => `${i + 1}. ${task.title}: ${task.description}`).join("\n"),
-}));
+// Saved journeys — will be populated from completed jobs in a future iteration
+const SAVED_JOURNEYS: { id: string; title: string; url: string; description: string; successCriteria: string; instructions: string }[] = [];
 
 interface FormState {
   title: string;
@@ -140,7 +133,7 @@ export default function NewTestPage() {
   };
 
   const loadJourney = (journeyId: string) => {
-    const journey = MOCK_JOURNEYS.find((j) => j.id === journeyId);
+    const journey = SAVED_JOURNEYS.find((j) => j.id === journeyId);
     if (!journey) return;
     setForm((prev) => ({
       ...prev,
@@ -303,7 +296,7 @@ function StepDescribeFlow({
       </CardHeader>
       <CardContent className="space-y-5">
         {/* Journey selector */}
-        {MOCK_JOURNEYS.length > 0 && (
+        {SAVED_JOURNEYS.length > 0 && (
           <div>
             <label htmlFor="journey-selector" className="text-sm font-medium text-foreground mb-1.5 block">
               Load from saved journey
@@ -317,7 +310,7 @@ function StepDescribeFlow({
               }}
             >
               <option value="">Select a journey...</option>
-              {MOCK_JOURNEYS.map((j) => (
+              {SAVED_JOURNEYS.map((j) => (
                 <option key={j.id} value={j.id}>
                   {j.title}
                 </option>
