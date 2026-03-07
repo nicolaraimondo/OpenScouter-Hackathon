@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import Link from "next/link";
 import { OpenScouterIcon } from "@/components/marketing/logo";
 import { useRouter } from "next/navigation";
@@ -17,6 +18,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
+  const [captchaToken, setCaptchaToken] = useState<string>();
+  const captchaRef = useRef<HCaptcha>(null);
 
   async function handleGoogleOAuth() {
     const { error } = await supabase.auth.signInWithOAuth({
@@ -40,7 +43,10 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
+      options: { captchaToken },
     });
+
+    captchaRef.current?.resetCaptcha();
 
     if (error) {
       setError(error.message);
@@ -159,6 +165,12 @@ export default function LoginPage() {
               {error}
             </div>
           )}
+
+          <HCaptcha
+            ref={captchaRef}
+            sitekey="f91811e6-d73a-4790-b46e-6c345cd0deb4"
+            onVerify={(token) => setCaptchaToken(token)}
+          />
 
           <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
             {loading ? "Signing in..." : "Sign in"}
