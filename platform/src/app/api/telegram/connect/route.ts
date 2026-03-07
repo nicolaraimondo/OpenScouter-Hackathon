@@ -31,22 +31,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid Telegram ID" }, { status: 400 });
   }
 
-  // Verify the userId maps to a real tester_profiles row before updating
   const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("tester_profiles")
-    .select("id")
-    .eq("user_id", authenticatedUserId)
-    .maybeSingle();
 
-  if (!profile) {
-    return NextResponse.json({ error: "Tester profile not found" }, { status: 404 });
-  }
-
+  // Upsert: create tester_profiles row if it doesn't exist, or update telegram_chat_id
   const { error } = await admin
     .from("tester_profiles")
-    .update({ telegram_chat_id: chatId.trim() })
-    .eq("user_id", authenticatedUserId);
+    .upsert(
+      { user_id: authenticatedUserId, telegram_chat_id: chatId.trim() },
+      { onConflict: "user_id", ignoreDuplicates: false }
+    );
 
   if (error) {
     console.error("[telegram/connect] DB error:", error.message);
