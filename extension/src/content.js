@@ -41,14 +41,18 @@ function init() {
   let isActive = false;
   let sessionConfig = null;
 
-  // --- Self-detect _os_session URL params (most reliable path) ---
-  detectSessionParams();
-
-  // Check for existing active session (e.g., navigating between pages during a test)
+  // Check for existing active session first (e.g., navigating between pages during a test)
+  // Only detect URL params if NO session is already running — prevents briefing overlay re-trigger
   chrome.runtime.sendMessage({ type: 'GET_SESSION' }, (response) => {
-    if (chrome.runtime.lastError) return;
+    if (chrome.runtime.lastError) {
+      // No active session, try URL param detection
+      detectSessionParams();
+      return;
+    }
     if (response?.session) {
       startTesterMode({ ...response.session, currentStep: response.session.currentStep || 0 });
+    } else {
+      detectSessionParams();
     }
   });
 
