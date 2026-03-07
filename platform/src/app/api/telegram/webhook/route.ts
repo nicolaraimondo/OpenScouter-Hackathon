@@ -101,9 +101,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Handle /start <userId> — links Telegram to OpenScouter account
-    if (text.startsWith("/start ")) {
-      const userId = text.replace("/start ", "").trim();
+    // Also handle when user copies command from fallback UI (may include extra whitespace)
+    const startMatch = text.match(/^\/start\s+(.+)/);
+    if (startMatch) {
+      const userId = startMatch[1].trim();
       if (userId) {
+        console.log(`[Telegram webhook] /start received: chatId=${chatId}, userId=${userId}`);
         const supabase = createAdminClient();
 
         // Try upsert first (works if tester_profiles row already exists)
@@ -134,6 +137,7 @@ export async function POST(request: NextRequest) {
           }
         }
 
+        console.log(`[Telegram webhook] Successfully linked chatId=${chatId} to userId=${userId}`);
         await sendTextMessage(
           chatId,
           "✅ *Connected!*\n\nYou'll receive job offers here. " +
