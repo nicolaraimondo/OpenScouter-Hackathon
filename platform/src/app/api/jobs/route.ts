@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * POST /api/jobs — Create a new job for the authenticated user's organization.
@@ -15,8 +16,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Verify user is an org member
-  const { data: membership } = await supabase
+  // Verify user is an org member (use admin client to bypass RLS on org_members)
+  const admin = createAdminClient();
+
+  const { data: membership } = await admin
     .from("org_members")
     .select("organization_id, role")
     .eq("user_id", user.id)
@@ -24,7 +27,7 @@ export async function POST(request: NextRequest) {
 
   if (!membership) {
     // Also allow admins
-    const { data: profile } = await supabase
+    const { data: profile } = await admin
       .from("profiles")
       .select("role")
       .eq("id", user.id)
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { data: job, error } = await supabase
+  const { data: job, error } = await admin
     .from("jobs")
     .insert({
       organization_id: organizationId,

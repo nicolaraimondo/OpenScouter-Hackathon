@@ -214,37 +214,29 @@ export default function OnboardingPage() {
   async function handleClientSubmit() {
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/dashboard");
+      const res = await fetch("/api/onboarding/client", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyWebsite: companyWebsite || null,
+          industry: industry || null,
+          companySize: companySize || null,
+          primaryGoal: primaryGoal || null,
+        }),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        alert(`Setup failed: ${json.error || "Unknown error"}. Please try again.`);
+        setLoading(false);
         return;
       }
-
-      const companyName = user.user_metadata?.company_name ?? "My Company";
-
-      const { data: org, error: orgError } = await supabase
-        .from("organizations")
-        .insert({
-          name: companyName,
-          website: companyWebsite || null,
-          industry: industry || null,
-          company_size: companySize || null,
-          primary_goal: primaryGoal || null,
-        })
-        .select("id")
-        .single();
-
-      if (!orgError && org) {
-        await supabase.from("org_members").insert({
-          user_id: user.id,
-          organization_id: org.id,
-          role: "admin",
-        });
-      } else {
-        console.warn("Org creation skipped (table may not exist yet):", orgError?.message);
-      }
     } catch (err) {
-      console.warn("Onboarding DB error (continuing to dashboard):", err);
+      console.error("Onboarding error:", err);
+      alert("Something went wrong during setup. Please try again.");
+      setLoading(false);
+      return;
     }
 
     router.push("/dashboard");
