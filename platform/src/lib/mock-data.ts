@@ -10,8 +10,8 @@ import type {
 
 export const MOCK_TESTS: TestCommission[] = [
   {
-    id: "test-1",
-    organization_id: "org-1",
+    id: "475f4da3-6964-4df6-8425-5a66285f15b2",
+    organization_id: "4d580aa9-68f0-44a9-8c18-54a08e2ae966",
     title: "Checkout flow for mobile banking app",
     target_url: "https://demo.fintech.co/checkout",
     description: "Test the end-to-end checkout process including card entry, address form, and confirmation.",
@@ -58,8 +58,8 @@ export const MOCK_TESTS: TestCommission[] = [
     organizations: { name: "FintechCo" },
   },
   {
-    id: "test-3",
-    organization_id: "org-1",
+    id: "395b5c9e-d79e-461d-a3b8-da5edb0ae86d",
+    organization_id: "4d580aa9-68f0-44a9-8c18-54a08e2ae966",
     title: "Search and filter products",
     target_url: "https://demo.fintech.co/products",
     description: "Test how users search for and filter products in the catalogue.",
