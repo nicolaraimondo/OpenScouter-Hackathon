@@ -64,17 +64,17 @@ export function SessionNotes({ notes, sessionId }: SessionNotesProps) {
                 {note.severity && (
                   <Badge
                     variant={SEVERITY_VARIANT[note.severity]}
-                    className="text-[10px] gap-1"
+                    className="text-xs gap-1"
                   >
                     <Icon className="h-2.5 w-2.5" />
                     {note.severity}
                   </Badge>
                 )}
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-xs">
                   {note.author_type}
                 </Badge>
                 {note.wcag_criterion && (
-                  <span className="text-[10px] font-mono text-primary">
+                  <span className="text-xs font-mono text-primary">
                     {note.wcag_criterion}
                   </span>
                 )}
@@ -100,7 +100,7 @@ export function SessionNotes({ notes, sessionId }: SessionNotesProps) {
           className="flex-1 text-xs"
           aria-label="Add session note"
         />
-        <Button size="icon" variant="outline" onClick={addNote} className="h-10 w-10" aria-label="Add note">
+        <Button size="icon" variant="outline" onClick={addNote} className="h-11 w-11 shrink-0" aria-label="Add note">
           <Plus className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>

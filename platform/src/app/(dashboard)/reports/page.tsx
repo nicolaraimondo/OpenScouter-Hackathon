@@ -88,7 +88,7 @@ export default async function ReportsPage() {
                           <div className="flex items-center gap-3 text-xs text-muted-foreground">
                             <span>{report.organizations?.name}</span>
                             <span>{formatDate(report.created_at)}</span>
-                            <Badge variant="secondary" className="text-[10px] h-5">
+                            <Badge variant="secondary" className="text-xs h-5">
                               {report.tester_count} tester{report.tester_count !== 1 ? "s" : ""}
                             </Badge>
                           </div>

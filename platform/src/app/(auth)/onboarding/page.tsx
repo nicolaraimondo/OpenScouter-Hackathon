@@ -559,7 +559,10 @@ export default function OnboardingPage() {
         {activeTab === "brain" && (
           <div className="space-y-4" role="tabpanel" id="panel-brain" aria-labelledby="tab-brain">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-muted-foreground">Select all that apply (no verification required)</p>
+              <p className="text-sm font-medium text-muted-foreground">Select all that apply</p>
+              <p className="text-xs text-muted-foreground">
+                No diagnosis or proof needed. This helps us match you with relevant tests. Your selections are never shared with clients.
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {ND_OPTIONS.map((option) => (
                   <button

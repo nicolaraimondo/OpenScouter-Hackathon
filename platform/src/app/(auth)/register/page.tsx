@@ -263,14 +263,14 @@ export default function RegisterPage() {
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Min 8 characters"
+                placeholder="Enter a password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={8}
                 autoComplete="new-password"
                 className="pr-10"
-                aria-describedby={error ? "register-error" : undefined}
+                aria-describedby="password-requirements"
               />
               <button
                 type="button"
@@ -281,6 +281,9 @@ export default function RegisterPage() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            <p id="password-requirements" className="text-xs text-muted-foreground">
+              Minimum 8 characters. Mix uppercase, lowercase, numbers and symbols for a stronger password.
+            </p>
             {/* Strength indicator */}
             {password.length > 0 && (
               <div className="space-y-1">
@@ -309,7 +312,7 @@ export default function RegisterPage() {
                 type="checkbox"
                 checked={ageConfirmed}
                 onChange={(e) => setAgeConfirmed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                className="mt-0.5 h-5 w-5 rounded border-input accent-primary"
                 required
               />
               <span className="text-sm text-muted-foreground">
