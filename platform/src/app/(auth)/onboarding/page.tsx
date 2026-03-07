@@ -113,7 +113,7 @@ export default function OnboardingPage() {
       const res = await fetch("/api/telegram/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chatId: id }),
+        body: JSON.stringify({ chatId: id, userId }),
       });
       const json = await res.json();
       if (json.connected) {
@@ -536,7 +536,7 @@ export default function OnboardingPage() {
                     1. Open Telegram Bot
                   </a>
                   <p className="text-sm text-muted-foreground">
-                    2. Send anything to the bot. It will reply with your Telegram ID.
+                    2. Send /start to the bot. It will reply with your Telegram ID.
                   </p>
                   <p className="text-sm text-muted-foreground">
                     3. Paste your Telegram ID below:
