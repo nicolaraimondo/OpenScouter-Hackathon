@@ -88,6 +88,12 @@ export default function OnboardingPage() {
   const [notifSms, setNotifSms] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const { isConnected: telegramConnected, isPolling: telegramPolling, hasTimedOut: telegramTimedOut, startPolling: startTelegramPoll } = useTelegramPoll({ userId });
+  const [pollingElapsed, setPollingElapsed] = useState(0);
+  useEffect(() => {
+    if (!telegramPolling) { setPollingElapsed(0); return; }
+    const t = setInterval(() => setPollingElapsed(s => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [telegramPolling]);
 
   // Client state
   const [clientStep, setClientStep] = useState(1);
@@ -503,6 +509,19 @@ export default function OnboardingPage() {
                     <ExternalLinkIcon className="h-4 w-4" />
                     Re-open Telegram
                   </a>
+                  {pollingElapsed > 10 && (
+                    <div className="rounded-lg bg-muted/50 border border-border px-3 py-2 space-y-1.5">
+                      <p className="text-xs text-muted-foreground">Not connecting? Copy and send this in the bot chat:</p>
+                      <button
+                        type="button"
+                        onClick={() => navigator.clipboard.writeText(`/start ${userId}`)}
+                        className="block w-full text-left bg-muted px-2 py-1 rounded text-xs font-mono select-all cursor-pointer hover:bg-muted/80 transition-colors"
+                      >
+                        /start {userId}
+                      </button>
+                      <p className="text-xs text-muted-foreground">Tap to copy, then paste in the Telegram bot chat.</p>
+                    </div>
+                  )}
                 </div>
               ) : telegramTimedOut ? (
                 <div className="space-y-3">

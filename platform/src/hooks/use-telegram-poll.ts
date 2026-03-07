@@ -42,6 +42,15 @@ export function useTelegramPoll({
     }
   }, [initialConnected]);
 
+  // Check connection on mount — detects if user already connected in a previous session
+  useEffect(() => {
+    if (userId && !initialConnected) {
+      poll().then((connected) => {
+        if (connected) setIsConnected(true);
+      });
+    }
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const poll = useCallback(async () => {
     try {
       const res = await fetch("/api/telegram/check-connection");
