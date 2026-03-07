@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkJobSlots } from "@/lib/jobs/slots";
 
 /**
  * POST /api/whatsapp/send-job
@@ -64,6 +65,15 @@ export async function POST(request: NextRequest) {
 
   const tasks = (job.tasks as { id: string; title: string; description: string }[]) || [];
   const estimatedDuration = Math.ceil(tasks.length * 2.5) || 20;
+
+  // Check if job still has available slots
+  const { available } = await checkJobSlots(admin, job_id);
+  if (!available) {
+    return NextResponse.json(
+      { error: "All tester slots for this job are filled." },
+      { status: 409 }
+    );
+  }
 
   try {
     // Create a real session in the database

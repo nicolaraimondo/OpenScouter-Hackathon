@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendJobOffer } from "@/lib/telegram/bot";
+import { checkJobSlots } from "@/lib/jobs/slots";
 import { randomBytes } from "crypto";
 
 /**
@@ -80,6 +81,13 @@ export async function POST(request: NextRequest) {
     if (existing) {
       results.push({ tester_id: testerId, status: "already_notified" });
       continue;
+    }
+
+    // Check if job still has available slots
+    const { available } = await checkJobSlots(supabase, job_id);
+    if (!available) {
+      results.push({ tester_id: testerId, status: "slots_full" });
+      break;
     }
 
     // Create a session for this tester
