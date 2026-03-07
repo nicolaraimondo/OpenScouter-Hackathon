@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * GET /api/sessions/{id}/details?token={token}
@@ -24,7 +24,7 @@ export async function GET(
     );
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
 
   // Validate token
   const { data: tokenRow, error: tokenError } = await supabase
