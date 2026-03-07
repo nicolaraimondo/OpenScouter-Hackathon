@@ -92,21 +92,20 @@ export async function sendSessionLink(options: {
   sessionId: string;
   token: string;
   jobTitle: string;
+  targetUrl?: string;
 }): Promise<TelegramResponse> {
   const appUrl = getAppUrl();
-  const extensionUrl = `${appUrl}/latch-extension.zip`;
-  const sessionLink = `${appUrl}/go/${options.sessionId}?token=${options.token}`;
+  const targetUrl = options.targetUrl || `${appUrl}/go/${options.sessionId}?token=${options.token}`;
+  // Extension auto-fill link: opens target site with session params
+  const extensionLink = `${targetUrl}${targetUrl.includes("?") ? "&" : "?"}_os_session=${options.sessionId}&_os_token=${options.token}`;
 
   const text =
     `Great! Here's your test link:\n\n` +
-    `🔗 [Start testing: ${options.jobTitle}](${sessionLink})\n\n` +
-    `*Need the Latch extension?*\n` +
-    `📦 [Download Latch Extension](${extensionUrl})\n` +
-    `Unzip → chrome://extensions → Developer Mode ON → Load unpacked\n\n` +
-    `*Extension credentials (copy-paste):*\n` +
+    `🔗 [Start testing: ${options.jobTitle}](${extensionLink})\n\n` +
+    `Open this link with the Latch extension enabled.\n\n` +
+    `*Session credentials (if needed):*\n` +
     `\`Session ID:\` \`${options.sessionId}\`\n` +
     `\`Token:\` \`${options.token}\`\n\n` +
-    `When you click the link, you'll see a briefing card explaining each step.\n\n` +
     `Tips:\n` +
     `• Think aloud — say what you notice\n` +
     `• Tap "Flag" if something feels off\n` +

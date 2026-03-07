@@ -30,8 +30,9 @@ export async function POST(request: NextRequest) {
       const jobTitle = titleMatch?.[1] || "Accessibility Test";
 
       if (chatId) {
-        // Look up the session token from DB
         const supabaseAdmin = createAdminClient();
+
+        // Look up session token and target URL
         const { data: tokenRow } = await supabaseAdmin
           .from("session_tokens")
           .select("token")
@@ -40,8 +41,15 @@ export async function POST(request: NextRequest) {
           .limit(1)
           .single();
 
+        const { data: sessionRow } = await supabaseAdmin
+          .from("sessions")
+          .select("target_url")
+          .eq("id", sessionId)
+          .single();
+
         const token = tokenRow?.token || "";
-        await sendSessionLink({ chatId, sessionId, token, jobTitle });
+        const targetUrl = sessionRow?.target_url || undefined;
+        await sendSessionLink({ chatId, sessionId, token, jobTitle, targetUrl });
       }
 
       // Update notification status
