@@ -87,15 +87,13 @@ export async function POST(request: NextRequest) {
     const chatId = update.message.chat.id.toString();
     const text = update.message.text;
 
-    // Handle bare /start (no userId) — deep link param was dropped by Telegram
+    // Handle bare /start — reply with chat ID for manual connection
     if (text === "/start") {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.openscouter.com";
       await sendTextMessage(
         chatId,
-        "Welcome to OpenScouter! 👋\n\n" +
-          "To connect your account, go back to the onboarding page and use the " +
-          "connection link provided there.\n\n" +
-          `🔗 [Open Onboarding](${appUrl}/onboarding)`
+        `Welcome to OpenScouter! 👋\n\n` +
+          `Your Telegram ID: \`${chatId}\`\n\n` +
+          `Copy the number above and paste it on the OpenScouter onboarding page to connect your account.`
       );
       return NextResponse.json({ ok: true });
     }
@@ -140,9 +138,9 @@ export async function POST(request: NextRequest) {
         console.log(`[Telegram webhook] Successfully linked chatId=${chatId} to userId=${userId}`);
         await sendTextMessage(
           chatId,
-          "✅ *Connected!*\n\nYou'll receive job offers here. " +
-            "Browse jobs on OpenScouter, tap \"Send to my Telegram\", " +
-            "then accept and start testing right from this chat."
+          `✅ *Connected!*\n\nYou'll receive job offers here.\n\n` +
+            `If the onboarding page doesn't update, your Telegram ID is: \`${chatId}\`\n` +
+            `Paste it on the onboarding page to connect manually.`
         );
       }
     }

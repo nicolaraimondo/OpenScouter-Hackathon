@@ -88,9 +88,11 @@ export default function OnboardingPage() {
   const [notifSms, setNotifSms] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [telegramConnected, setTelegramConnected] = useState(false);
-  const [checkingTelegram, setCheckingTelegram] = useState(false);
+  const [telegramId, setTelegramId] = useState("");
+  const [connectingTelegram, setConnectingTelegram] = useState(false);
+  const [telegramError, setTelegramError] = useState("");
 
-  // Check Telegram connection on mount and when userId loads
+  // Check Telegram connection on mount
   useEffect(() => {
     if (!userId) return;
     fetch("/api/telegram/check-connection")
@@ -99,14 +101,30 @@ export default function OnboardingPage() {
       .catch(() => {});
   }, [userId]);
 
-  async function checkTelegramConnection() {
-    setCheckingTelegram(true);
+  async function connectTelegram() {
+    const id = telegramId.trim();
+    if (!id || !/^\d+$/.test(id)) {
+      setTelegramError("Enter a valid Telegram ID (numbers only)");
+      return;
+    }
+    setTelegramError("");
+    setConnectingTelegram(true);
     try {
-      const res = await fetch("/api/telegram/check-connection");
+      const res = await fetch("/api/telegram/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chatId: id }),
+      });
       const json = await res.json();
-      if (json.connected) setTelegramConnected(true);
-    } catch {}
-    setCheckingTelegram(false);
+      if (json.connected) {
+        setTelegramConnected(true);
+      } else {
+        setTelegramError(json.error || "Connection failed. Try again.");
+      }
+    } catch {
+      setTelegramError("Network error. Try again.");
+    }
+    setConnectingTelegram(false);
   }
 
   // Client state
@@ -508,17 +526,6 @@ export default function OnboardingPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    1. Open our bot in Telegram, then send it the command below:
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigator.clipboard.writeText(`/start ${userId}`)}
-                    className="flex items-center gap-2 w-full bg-muted px-3 py-2 rounded-lg text-sm font-mono cursor-pointer hover:bg-muted/80 transition-colors"
-                  >
-                    <span className="flex-1 text-left truncate">/start {userId}</span>
-                    <span className="text-xs text-muted-foreground shrink-0">tap to copy</span>
-                  </button>
                   <a
                     href={`https://t.me/${process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || "openscouter_jobs_bot"}`}
                     target="_blank"
@@ -526,23 +533,33 @@ export default function OnboardingPage() {
                     className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-[#2AABEE] text-white text-sm font-medium hover:bg-[#229ED9] transition-colors"
                   >
                     <ExternalLinkIcon className="h-4 w-4" />
-                    Open Telegram Bot
+                    1. Open Telegram Bot
                   </a>
                   <p className="text-sm text-muted-foreground">
-                    2. After the bot replies &quot;Connected&quot;, come back here and tap:
+                    2. Send anything to the bot. It will reply with your Telegram ID.
                   </p>
-                  <button
-                    type="button"
-                    onClick={checkTelegramConnection}
-                    disabled={checkingTelegram}
-                    className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg border border-primary text-primary text-sm font-medium hover:bg-primary/10 transition-colors disabled:opacity-50"
-                  >
-                    {checkingTelegram ? (
-                      <><Loader2 className="h-4 w-4 animate-spin" /> Checking...</>
-                    ) : (
-                      "Check connection"
-                    )}
-                  </button>
+                  <p className="text-sm text-muted-foreground">
+                    3. Paste your Telegram ID below:
+                  </p>
+                  <div className="flex gap-2">
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="e.g. 123456789"
+                      value={telegramId}
+                      onChange={(e) => { setTelegramId(e.target.value); setTelegramError(""); }}
+                    />
+                    <Button
+                      type="button"
+                      onClick={connectTelegram}
+                      disabled={connectingTelegram || !telegramId.trim()}
+                    >
+                      {connectingTelegram ? <Loader2 className="h-4 w-4 animate-spin" /> : "Connect"}
+                    </Button>
+                  </div>
+                  {telegramError && (
+                    <p className="text-xs text-destructive">{telegramError}</p>
+                  )}
                 </div>
               )}
             </div>
