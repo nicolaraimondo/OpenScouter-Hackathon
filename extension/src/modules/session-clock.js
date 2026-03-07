@@ -15,6 +15,13 @@ export function startClock() {
   pauseOffset = 0;
 }
 
+/** Resume clock with a known elapsed time (for re-injection after navigation) */
+export function resumeClock(elapsedMs) {
+  sessionStartPerf = performance.now() - elapsedMs;
+  paused = false;
+  pauseOffset = 0;
+}
+
 /** Returns session-relative time in milliseconds */
 export function sessionTime() {
   if (paused) {

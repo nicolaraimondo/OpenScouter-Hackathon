@@ -21,29 +21,37 @@
 
   if (!sessionId || !token) return;
 
-  // Ask background to fetch session details
-  chrome.runtime.sendMessage(
-    {
-      type: 'FETCH_SESSION_DETAILS',
-      sessionId: sessionId,
-      token: token,
-      apiUrl: 'https://www.openscouter.com',
-    },
-    function (response) {
-      if (chrome.runtime.lastError) {
-        console.error('[Latch] BG error:', chrome.runtime.lastError.message);
-        showError(chrome.runtime.lastError.message);
-        return;
-      }
-      if (!response || !response.success) {
-        console.error('[Latch] API error:', response && response.error);
-        showError((response && response.error) || 'Could not load session');
-        return;
-      }
-      console.log('[Latch] Got session details, showing briefing');
-      showBriefing(response.data, sessionId, token);
+  // Read API URL from storage (supports localhost during dev)
+  chrome.storage.local.get('latch_api_url', function (result) {
+    if (chrome.runtime.lastError) {
+      console.error('[Latch] Storage error:', chrome.runtime.lastError.message);
     }
-  );
+    var apiUrl = (result && result.latch_api_url) || 'https://www.openscouter.com';
+    console.log('[Latch] Using API URL:', apiUrl);
+
+    chrome.runtime.sendMessage(
+      {
+        type: 'FETCH_SESSION_DETAILS',
+        sessionId: sessionId,
+        token: token,
+        apiUrl: apiUrl,
+      },
+      function (response) {
+        if (chrome.runtime.lastError) {
+          console.error('[Latch] BG error:', chrome.runtime.lastError.message);
+          showError(chrome.runtime.lastError.message);
+          return;
+        }
+        if (!response || !response.success) {
+          console.error('[Latch] API error:', response && response.error);
+          showError((response && response.error) || 'Could not load session');
+          return;
+        }
+        console.log('[Latch] Got session details, showing briefing');
+        showBriefing(response.data, sessionId, token);
+      }
+    );
+  });
 
   function showBriefing(data, sid, tok) {
     var host = document.createElement('div');
@@ -91,7 +99,7 @@
       '<div class="card" role="dialog" aria-label="Testing session briefing">' +
       '<div class="logo">LATCH</div>' +
       '<h2>' +
-      escapeHtml(data.job_title || 'Accessibility Test') +
+      escapeHtml((data.job_title || 'Accessibility Test').replace(/\s*[-\u2014\u2013]\s*.*OpenClaw.*/i, '').trim() || 'Accessibility Test') +
       '</h2>' +
       '<div class="meta">' +
       '<span>&#9202; ~<b>' +

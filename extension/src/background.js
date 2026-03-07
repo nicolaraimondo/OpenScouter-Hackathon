@@ -24,6 +24,7 @@ async function getSession() {
 }
 
 async function setSession(session) {
+  if (!session.startedAt) session.startedAt = Date.now();
   await chrome.storage.session.set({ activeSession: session });
 }
 
@@ -61,79 +62,99 @@ async function injectContentScript(tabId) {
   }
 }
 
+// --- Capture _os_session params BEFORE redirects strip them ---
+// webNavigation fires before the server redirect, so we stash params in storage.
+chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
+  if (details.frameId !== 0) return; // Only top-level navigations
+  try {
+    // Don't capture params if a session is already active
+    const activeSession = await getSession();
+    if (activeSession) return;
+
+    const url = new URL(details.url);
+    const sessionId = url.searchParams.get('_os_session');
+    const token = url.searchParams.get('_os_token');
+    if (sessionId && token) {
+      console.log('Latch: Captured session params before redirect:', sessionId.slice(0, 8) + '...');
+      await chrome.storage.session.set({
+        pendingSessionParams: { sessionId, token, tabId: details.tabId, capturedAt: Date.now() },
+      });
+    }
+  } catch {
+    // Not a valid URL, ignore
+  }
+});
+
+// --- Helper: initiate session from captured params ---
+async function initiateSessionFromParams(tabId, sessionId, token) {
+  // Don't double-trigger if we already have this session active
+  const existing = await getSession();
+  if (existing?.sessionId === sessionId) return;
+
+  const stored = await chrome.storage.local.get('latch_api_url');
+  const apiUrl = stored.latch_api_url || 'https://www.openscouter.com';
+
+  try {
+    const res = await fetch(
+      `${apiUrl}/api/sessions/${sessionId}/details?token=${encodeURIComponent(token)}`,
+      { headers: { 'Content-Type': 'application/json' } }
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    await injectContentScript(tabId);
+    await new Promise((r) => setTimeout(r, 300));
+
+    try {
+      await chrome.tabs.sendMessage(tabId, {
+        type: 'INIT_FROM_BACKGROUND',
+        sessionId,
+        token,
+        apiUrl,
+        sessionDetails: { ...data, apiUrl },
+      });
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+      chrome.tabs.sendMessage(tabId, {
+        type: 'INIT_FROM_BACKGROUND',
+        sessionId,
+        token,
+        apiUrl,
+        sessionDetails: { ...data, apiUrl },
+      }).catch((retryErr) => {
+        console.error('Latch: Failed to send session details to content script:', retryErr);
+        chrome.action.setBadgeText({ text: '!' });
+        chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+      });
+    }
+  } catch (err) {
+    console.error('Latch: Session init failed:', err);
+    chrome.action.setBadgeText({ text: '!' });
+    chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
+    chrome.action.setTitle({ title: `Latch: Session load failed (${err.message})` });
+  }
+}
+
 // Re-inject content script on navigation during active session,
 // AND detect _os_session params for new session initiation.
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status !== 'complete') return;
 
-  // --- Detect _os_session URL params (new session from /go/ redirect) ---
-  if (tab.url) {
-    try {
-      const url = new URL(tab.url);
-      const sessionId = url.searchParams.get('_os_session');
-      const token = url.searchParams.get('_os_token');
-
-      if (sessionId && token) {
-        // Don't double-trigger if we already have this session active
-        const existing = await getSession();
-        if (existing?.sessionId === sessionId) return;
-
-        // Determine API URL from storage or use default
-        const stored = await chrome.storage.local.get('latch_api_url');
-        const apiUrl = stored.latch_api_url || 'https://www.openscouter.com';
-
-        // Note: chrome.permissions.request() requires a user gesture and cannot
-        // be called from tabs.onUpdated. We rely on the scripting permission
-        // (declared in manifest) for content script injection instead.
-
-        // Fetch session details and inject content script with briefing
-        try {
-          const res = await fetch(
-            `${apiUrl}/api/sessions/${sessionId}/details?token=${encodeURIComponent(token)}`,
-            { headers: { 'Content-Type': 'application/json' } }
-          );
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-
-          await injectContentScript(tabId);
-
-          // Small delay to ensure content script is ready before sending message
-          await new Promise((r) => setTimeout(r, 200));
-
-          try {
-            await chrome.tabs.sendMessage(tabId, {
-              type: 'INIT_FROM_BACKGROUND',
-              sessionId,
-              token,
-              apiUrl,
-              sessionDetails: { ...data, apiUrl },
-            });
-          } catch {
-            // Retry once after another short delay
-            await new Promise((r) => setTimeout(r, 500));
-            chrome.tabs.sendMessage(tabId, {
-              type: 'INIT_FROM_BACKGROUND',
-              sessionId,
-              token,
-              apiUrl,
-              sessionDetails: { ...data, apiUrl },
-            }).catch((retryErr) => {
-              console.error('Latch: Failed to send session details to content script:', retryErr);
-              chrome.action.setBadgeText({ text: '!' });
-              chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
-              chrome.action.setTitle({ title: 'Latch: Could not start session on this page' });
-            });
-          }
-        } catch (err) {
-          console.error('Latch: Session init from URL params failed:', err);
-          chrome.action.setBadgeText({ text: '!' });
-          chrome.action.setBadgeBackgroundColor({ color: '#FF4444' });
-          chrome.action.setTitle({ title: `Latch: Session load failed (${err.message})` });
-        }
-        return; // Don't fall through to the active-session re-inject
-      }
-    } catch {
-      // Not a valid URL, ignore
+  // --- Check for pending session params (captured before redirect) ---
+  const { pendingSessionParams } = await chrome.storage.session.get('pendingSessionParams');
+  if (pendingSessionParams && pendingSessionParams.tabId === tabId) {
+    const existingSession = await getSession();
+    if (existingSession) {
+      // Session already active — don't re-initiate, clear stale params
+      await chrome.storage.session.remove('pendingSessionParams');
+    } else if (Date.now() - pendingSessionParams.capturedAt < 30000) {
+      // No active session — initiate from captured params
+      console.log('Latch: Initiating session from captured params');
+      await chrome.storage.session.remove('pendingSessionParams');
+      await initiateSessionFromParams(tabId, pendingSessionParams.sessionId, pendingSessionParams.token);
+      return;
+    } else {
+      await chrome.storage.session.remove('pendingSessionParams');
     }
   }
 
@@ -142,8 +163,9 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (!session) return;
   if (session.activeTabId && tabId === session.activeTabId) {
     await injectContentScript(tabId);
+    const elapsedMs = session.startedAt ? Date.now() - session.startedAt : 0;
     chrome.tabs.sendMessage(tabId, {
-      type: 'SESSION_STARTED',
+      type: 'SESSION_CONTINUE',
       sessionId: session.sessionId,
       apiUrl: session.apiUrl,
       steps: session.steps || [],
@@ -153,6 +175,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
       sessionToken: session.sessionToken,
       currentStep: session.currentStep || 0,
       browseMode: session.browseMode || false,
+      elapsedMs,
     }).catch(() => {});
   }
 });
@@ -567,6 +590,24 @@ async function handleMessage(message, sender, sendResponse) {
 
     // --- DeepFace Proxy (configurable, disabled by default) ---
 
+    case 'DEEPFACE_PING': {
+      // Pre-flight check routed through background (content scripts can't fetch localhost)
+      const pingConfig = await chrome.storage.local.get('latch_deepface_url');
+      const pingUrl = pingConfig.latch_deepface_url;
+      if (!pingUrl) {
+        sendResponse({ success: false, error: 'DeepFace not configured' });
+        break;
+      }
+      const baseUrl = pingUrl.replace(/\/analyze\/?$/, '');
+      fetch(baseUrl, { method: 'GET', signal: AbortSignal.timeout(3000) })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          sendResponse({ success: true });
+        })
+        .catch((err) => sendResponse({ success: false, error: err.message }));
+      break;
+    }
+
     case 'DEEPFACE_ANALYZE': {
       // Check if DeepFace endpoint is configured
       const config = await chrome.storage.local.get('latch_deepface_url');
@@ -577,10 +618,13 @@ async function handleMessage(message, sender, sendResponse) {
         break;
       }
 
+      // Ensure URL ends with /analyze
+      const analyzeUrl = deepfaceUrl.endsWith('/analyze') ? deepfaceUrl : deepfaceUrl.replace(/\/$/, '') + '/analyze';
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
-      fetch(deepfaceUrl, {
+      fetch(analyzeUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ img: message.img, actions: ['emotion'], enforce_detection: false }),
@@ -641,6 +685,7 @@ async function handleMessage(message, sender, sendResponse) {
             faceEnabled: message.faceEnabled !== false,
           };
           await setSession(session);
+          await chrome.storage.session.remove('pendingSessionParams');
 
           // Inject full content script bundle
           await injectContentScript(detectedTabId);

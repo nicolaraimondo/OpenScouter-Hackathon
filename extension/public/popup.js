@@ -1,5 +1,10 @@
 var API_URL = 'https://www.openscouter.com';
 
+// Read API URL from storage (supports localhost during dev)
+chrome.storage.local.get('latch_api_url', function (result) {
+  if (result && result.latch_api_url) API_URL = result.latch_api_url;
+});
+
 var statusEl = document.getElementById('status');
 var idleView = document.getElementById('idle-view');
 var activeView = document.getElementById('active-view');
@@ -15,6 +20,37 @@ chrome.runtime.sendMessage({ type: 'GET_SESSION' }, function (response) {
     } else {
       showActiveSession(response.session);
     }
+  }
+});
+
+// Auto-fill session ID & token from active tab URL params or pending params
+chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+  var filled = false;
+  if (tabs && tabs[0] && tabs[0].url) {
+    try {
+      var tabUrl = new URL(tabs[0].url);
+      var sid = tabUrl.searchParams.get('_os_session');
+      var tok = tabUrl.searchParams.get('_os_token');
+      if (sid && tok) {
+        document.getElementById('session-id').value = sid;
+        document.getElementById('session-token').value = tok;
+        filled = true;
+      }
+    } catch (e) {
+      // Not a valid URL, ignore
+    }
+  }
+  // Fallback: check pending params (captured before redirect stripped them)
+  if (!filled) {
+    chrome.storage.session.get('pendingSessionParams', function (result) {
+      if (result && result.pendingSessionParams) {
+        var p = result.pendingSessionParams;
+        if (p.sessionId && p.token) {
+          document.getElementById('session-id').value = p.sessionId;
+          document.getElementById('session-token').value = p.token;
+        }
+      }
+    });
   }
 });
 
@@ -140,7 +176,7 @@ function startSession(sessionId, token) {
                   document.getElementById('btn-start').disabled = false;
                   return;
                 }
-                showActiveSession({ jobTitle: data.job_title, steps: data.tasks });
+                showActiveSession({ jobTitle: (data.job_title || '').replace(/\s*[-\u2014\u2013]\s*.*OpenClaw.*/i, '').trim(), steps: data.tasks });
                 window.close();
               }
             );
@@ -230,7 +266,7 @@ function showBriefingOnPage(data, sessionId, token, apiUrl) {
     '</style>' +
     '<div class="overlay"><div class="card" role="dialog">' +
     '<div class="logo">LATCH</div>' +
-    '<h2>' + (data.job_title || 'Accessibility Test') + '</h2>' +
+    '<h2>' + ((data.job_title || 'Accessibility Test').replace(/\s*[-\u2014\u2013]\s*.*OpenClaw.*/i, '').trim() || 'Accessibility Test') + '</h2>' +
     '<div class="meta">' +
     '<span>&#9202; ~<b>' + (data.estimated_duration || 20) + '</b> min</span>' +
     '<span>&#163; <b>' + (data.pay_amount || '\u2014') + '</b></span>' +

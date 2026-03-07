@@ -22,7 +22,6 @@ import * as VoiceCapture from './modules/voice-capture.js';
 import * as FaceTracker from './modules/face-tracker.js';
 import * as Toolbar from './modules/toolbar.js';
 import * as BriefingOverlay from './modules/briefing-overlay.js';
-import * as FeedbackOverlay from './modules/feedback-overlay.js';
 import * as NotesReviewOverlay from './modules/notes-review-overlay.js';
 
 // --- Error Boundary: wrap all runtime logic ---
@@ -67,6 +66,19 @@ function init() {
           sessionToken: message.sessionToken || null,
           currentStep: message.currentStep || 0,
           browseMode: message.browseMode || false,
+        });
+      } else if (message.type === 'SESSION_CONTINUE') {
+        resumeTesterMode({
+          sessionId: message.sessionId,
+          steps: message.steps || [],
+          targetUrl: message.targetUrl,
+          apiUrl: message.apiUrl,
+          voiceEnabled: message.voiceEnabled,
+          faceEnabled: message.faceEnabled,
+          sessionToken: message.sessionToken || null,
+          currentStep: message.currentStep || 0,
+          browseMode: message.browseMode || false,
+          elapsedMs: message.elapsedMs || 0,
         });
       } else if (message.type === 'SESSION_STOPPED') {
         stopTesterMode();
@@ -170,6 +182,8 @@ function init() {
    * Fallback path — primary detection is now in detectSessionParams().
    */
   function initFromBackground(message) {
+    // Skip if session already active or briefing already shown by session-detect.js
+    if (isActive || document.getElementById('latch-briefing-root')) return;
     const { sessionId, token, apiUrl, sessionDetails } = message;
     showBriefing(sessionId, token, apiUrl, sessionDetails);
   }
@@ -219,11 +233,53 @@ function init() {
         voice: VoiceCapture.isActive(),
         face: FaceTracker.isActive(),
       },
+      page_url: window.location.href,
       user_agent: navigator.userAgent,
       viewport: {
         width: window.innerWidth,
         height: window.innerHeight,
       },
+      timestamp_ms: SessionClock.sessionTime(),
+    });
+  }
+
+  async function resumeTesterMode(session) {
+    // Re-activate capture modules after navigation without resetting clock/toolbar
+    isActive = true;
+    sessionConfig = session;
+
+    SessionClock.resumeClock(session.elapsedMs || 0);
+    EventBuffer.startBuffering();
+    CursorTracker.start();
+
+    Toolbar.mount({
+      totalSteps: session.steps?.length || 0,
+      currentStep: session.currentStep || 0,
+      tasks: session.steps || [],
+      browseMode: session.browseMode || false,
+      onEnd: () => {
+        stopTesterMode();
+      },
+    });
+
+    if (session.voiceEnabled !== false) {
+      try {
+        await VoiceCapture.start();
+      } catch (err) {
+        console.warn('Latch: Voice capture unavailable:', err.message);
+      }
+    }
+
+    if (session.faceEnabled !== false) {
+      try {
+        await FaceTracker.start();
+      } catch (err) {
+        console.warn('Latch: Face tracking unavailable:', err.message);
+      }
+    }
+
+    EventBuffer.pushEvent('navigation', {
+      page_url: window.location.href,
       timestamp_ms: SessionClock.sessionTime(),
     });
   }
@@ -328,9 +384,9 @@ function init() {
           } else if (++attempts < MAX_ATTEMPTS) {
             setTimeout(pollForNotes, POLL_INTERVAL);
           } else {
-            console.log('Latch: AI notes timeout, skipping to feedback');
+            console.log('Latch: AI notes timeout, ending session');
             NotesReviewOverlay.unmount();
-            showFeedback(finishedSession);
+            chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
           }
         }
       );
@@ -347,10 +403,9 @@ function init() {
   function showNotesReview(aiNotes, finishedSession) {
     NotesReviewOverlay.show(
       aiNotes,
-      // onConfirm: save any edits/additions, then show feedback
+      // onConfirm: save any edits/additions, then end session
       (changes) => {
         if (changes.updates.length > 0 || changes.additions.length > 0) {
-          // Fire-and-forget: save in background, don't block feedback
           chrome.runtime.sendMessage({
             type: 'UPDATE_SESSION_NOTES',
             sessionId: finishedSession.sessionId,
@@ -360,33 +415,13 @@ function init() {
             additions: changes.additions,
           });
         }
-        showFeedback(finishedSession);
+        chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
       },
-      // onSkip: proceed to feedback without saving changes
+      // onSkip: end session without saving changes
       () => {
-        showFeedback(finishedSession);
+        chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
       }
     );
-  }
-
-  /**
-   * Show the post-session feedback overlay (emoji rating, comments, would-repeat).
-   * Extracted so it can be called from both notes-confirm and notes-skip paths.
-   * After feedback is submitted (or overlay auto-dismisses), cleans up background session.
-   */
-  function showFeedback(finishedSession) {
-    FeedbackOverlay.show(finishedSession, (feedback) => {
-      chrome.runtime.sendMessage({
-        type: 'SUBMIT_FEEDBACK',
-        sessionId: finishedSession.sessionId,
-        apiUrl: finishedSession.apiUrl,
-        feedback,
-      });
-
-      // Clean up background session state AFTER feedback is submitted
-      // (deferred from onEnd to prevent race condition with notes fetch)
-      chrome.runtime.sendMessage({ type: 'STOP_SESSION' });
-    });
   }
 
   // --- SPA Navigation Tracking ---

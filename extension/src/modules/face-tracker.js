@@ -26,21 +26,22 @@ let isRunning = false;
 let isAnalyzing = false;
 
 export async function start() {
-  // Pre-flight: check if DeepFace is configured and reachable
-  const config = await chrome.storage.local.get('latch_deepface_url');
-  if (!config.latch_deepface_url) {
-    console.warn('Latch: DeepFace not configured — emotion tracking disabled');
-    return;
-  }
-  try {
-    const ping = await fetch(config.latch_deepface_url.replace('/analyze', '/'), {
-      method: 'GET', signal: AbortSignal.timeout(3000)
+  // Pre-flight: check if DeepFace is configured and reachable via background worker
+  // (content scripts can't fetch localhost due to page CSP restrictions)
+  const pingResult = await new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: 'DEEPFACE_PING' }, (resp) => {
+      if (chrome.runtime.lastError) {
+        resolve({ success: false, error: chrome.runtime.lastError.message });
+      } else {
+        resolve(resp || { success: false, error: 'No response' });
+      }
     });
-    if (!ping.ok) throw new Error(`HTTP ${ping.status}`);
-  } catch {
-    console.warn('Latch: DeepFace server not reachable — emotion tracking disabled');
+  });
+  if (!pingResult.success) {
+    console.warn('Latch: DeepFace not available — emotion tracking disabled:', pingResult.error);
     return;
   }
+  console.log('Latch: DeepFace server reachable, starting face tracking');
 
   // 1. Create hidden video element for webcam
   videoElement = document.createElement('video');
