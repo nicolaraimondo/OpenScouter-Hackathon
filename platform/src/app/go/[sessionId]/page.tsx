@@ -21,12 +21,12 @@ export default async function SessionRedirectPage({
 
   if (!token) {
     return (
-      <div style={{ padding: 40, fontFamily: "system-ui", color: "#e2e8f0", background: "#0a0e1a", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, marginBottom: 8 }}>Invalid session link</h1>
-          <p style={{ color: "#94a3b8" }}>This link is missing a session token. Please check the link you received.</p>
+      <main className="min-h-screen flex items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold mb-2">Invalid session link</h1>
+          <p className="text-muted-foreground text-sm">This link is missing a session token. Please check the link you received.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -42,24 +42,24 @@ export default async function SessionRedirectPage({
 
   if (tokenError || !tokenRow) {
     return (
-      <div style={{ padding: 40, fontFamily: "system-ui", color: "#e2e8f0", background: "#0a0e1a", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, marginBottom: 8 }}>Session not found</h1>
-          <p style={{ color: "#94a3b8" }}>This session link is invalid or has expired.</p>
+      <main className="min-h-screen flex items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold mb-2">Session not found</h1>
+          <p className="text-muted-foreground text-sm">This session link is invalid or has expired.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
   // Check expiry
   if (new Date(tokenRow.expires_at) < new Date()) {
     return (
-      <div style={{ padding: 40, fontFamily: "system-ui", color: "#e2e8f0", background: "#0a0e1a", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, marginBottom: 8 }}>Link expired</h1>
-          <p style={{ color: "#94a3b8" }}>This session link has expired. Please request a new one.</p>
+      <main className="min-h-screen flex items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold mb-2">Link expired</h1>
+          <p className="text-muted-foreground text-sm">This session link has expired. Please request a new one.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -72,12 +72,12 @@ export default async function SessionRedirectPage({
 
   if (sessionError || !session) {
     return (
-      <div style={{ padding: 40, fontFamily: "system-ui", color: "#e2e8f0", background: "#0a0e1a", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, marginBottom: 8 }}>Session not found</h1>
-          <p style={{ color: "#94a3b8" }}>Could not find this testing session.</p>
+      <main className="min-h-screen flex items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold mb-2">Session not found</h1>
+          <p className="text-muted-foreground text-sm">Could not find this testing session.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -88,12 +88,12 @@ export default async function SessionRedirectPage({
 
   if (!targetUrl) {
     return (
-      <div style={{ padding: 40, fontFamily: "system-ui", color: "#e2e8f0", background: "#0a0e1a", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, marginBottom: 8 }}>No target URL</h1>
-          <p style={{ color: "#94a3b8" }}>This session has no website to test. Contact the test organiser.</p>
+      <main className="min-h-screen flex items-center justify-center bg-background px-6">
+        <div className="text-center">
+          <h1 className="text-xl font-semibold mb-2">No target URL</h1>
+          <p className="text-muted-foreground text-sm">This session has no website to test. Contact the test organiser.</p>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -109,36 +109,17 @@ export default async function SessionRedirectPage({
   const browserTestUrl = `/session/${sessionId}/test?token=${token}`;
 
   return (
-    <div
-      style={{
-        fontFamily: "system-ui",
-        color: "#e2e8f0",
-        background: "#0a0e1a",
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "1.5rem",
-      }}
-    >
-      <div style={{ maxWidth: 420, width: "100%", textAlign: "center" }}>
+    <main className="min-h-screen flex items-center justify-center bg-background px-6">
+      <div className="max-w-[420px] w-full text-center">
         {/* Header */}
-        <div style={{ marginBottom: 32 }}>
-          <p
-            style={{
-              fontSize: 11,
-              color: "#64748b",
-              textTransform: "uppercase",
-              letterSpacing: "0.1em",
-              marginBottom: 8,
-            }}
-          >
+        <div className="mb-8">
+          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">
             Ready to test
           </p>
-          <h1 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>
+          <h1 className="text-xl font-semibold mb-2">
             {jobTitle}
           </h1>
-          <p style={{ fontSize: 13, color: "#94a3b8" }}>
+          <p className="text-sm text-muted-foreground">
             Choose how you want to test this website:
           </p>
         </div>
@@ -146,46 +127,17 @@ export default async function SessionRedirectPage({
         {/* Option 1: Test in Browser (Recommended) */}
         <Link
           href={browserTestUrl}
-          style={{
-            display: "block",
-            padding: "20px 24px",
-            borderRadius: 12,
-            border: "2px solid hsl(160 100% 42%)",
-            background: "rgba(26, 158, 143, 0.05)",
-            marginBottom: 12,
-            textDecoration: "none",
-            color: "inherit",
-            textAlign: "left",
-            transition: "background 0.2s",
-          }}
+          className="block p-5 rounded-xl border-2 border-primary bg-primary/5 mb-3 text-left transition-colors hover:bg-primary/10"
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: 8,
-            }}
-          >
-            <span style={{ fontSize: 15, fontWeight: 600, color: "#e2e8f0" }}>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[15px] font-semibold">
               Test in Browser
             </span>
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 600,
-                color: "hsl(160 100% 42%)",
-                background: "rgba(26, 158, 143, 0.15)",
-                padding: "2px 8px",
-                borderRadius: 99,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
-            >
+            <span className="text-[10px] font-semibold text-primary bg-primary/15 px-2 py-0.5 rounded-full uppercase tracking-wide">
               Recommended
             </span>
           </div>
-          <p style={{ fontSize: 13, color: "#94a3b8", lineHeight: 1.5, margin: 0 }}>
+          <p className="text-sm text-muted-foreground leading-relaxed">
             No installation needed. Tests the website directly in your browser
             with webcam, microphone, and interaction tracking.
           </p>
@@ -194,40 +146,22 @@ export default async function SessionRedirectPage({
         {/* Option 2: Use Chrome Extension */}
         <a
           href={extensionRedirectUrl.toString()}
-          style={{
-            display: "block",
-            padding: "20px 24px",
-            borderRadius: 12,
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "rgba(255,255,255,0.03)",
-            marginBottom: 24,
-            textDecoration: "none",
-            color: "inherit",
-            textAlign: "left",
-            transition: "background 0.2s",
-          }}
+          className="block p-5 rounded-xl border border-border bg-card/30 mb-6 text-left transition-colors hover:bg-muted/50"
         >
-          <span style={{ fontSize: 15, fontWeight: 600, color: "#e2e8f0" }}>
+          <span className="text-[15px] font-semibold">
             Use Chrome Extension
           </span>
-          <p
-            style={{
-              fontSize: 13,
-              color: "#64748b",
-              lineHeight: 1.5,
-              margin: "8px 0 0",
-            }}
-          >
+          <p className="text-sm text-muted-foreground/70 leading-relaxed mt-2">
             Requires the Latch extension installed. Opens the website directly
             with the extension overlay.
           </p>
         </a>
 
         {/* Footer */}
-        <p style={{ fontSize: 11, color: "#475569" }}>
+        <p className="text-xs text-muted-foreground/60">
           Both options capture the same data and produce identical reports.
         </p>
       </div>
-    </div>
+    </main>
   );
 }

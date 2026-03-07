@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Briefcase,
   Clock,
@@ -14,6 +15,7 @@ import {
   ChevronUp,
   ExternalLink,
   AlertCircle,
+  Search,
 } from "lucide-react";
 import { formatDate, humanize } from "@/lib/utils";
 import { MOCK_TESTS } from "@/lib/mock-data";
@@ -26,6 +28,7 @@ export default function JobsPage() {
   const [sentIds, setSentIds] = useState<Set<string>>(new Set());
   const [errorId, setErrorId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const mockJobs = MOCK_TESTS.filter(
@@ -76,6 +79,19 @@ export default function JobsPage() {
     }
   }
 
+  const filteredJobs = jobs.filter((job) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      job.title.toLowerCase().includes(q) ||
+      job.description?.toLowerCase().includes(q) ||
+      job.organizations?.name?.toLowerCase().includes(q) ||
+      job.required_nd_categories?.some((cat: string) =>
+        humanize(cat).toLowerCase().includes(q)
+      )
+    );
+  });
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -84,6 +100,19 @@ export default function JobsPage() {
         <p className="text-sm text-muted-foreground mt-1">
           Accessibility testing jobs that match your profile
         </p>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+        <Input
+          type="search"
+          placeholder="Search by title, company, or category..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+          aria-label="Search jobs"
+        />
       </div>
 
       {/* How it works — 3 clear steps */}
@@ -121,8 +150,8 @@ export default function JobsPage() {
 
       {/* Job cards */}
       <div className="space-y-3">
-        {jobs.length > 0 ? (
-          jobs.map((job) => {
+        {filteredJobs.length > 0 ? (
+          filteredJobs.map((job) => {
             const isExpanded = expandedId === job.id;
             const isSending = sendingId === job.id;
             const isSent = sentIds.has(job.id);
@@ -335,9 +364,24 @@ export default function JobsPage() {
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <Briefcase className="h-10 w-10 text-muted-foreground mb-3" />
-              <p className="text-sm text-muted-foreground">
-                No open jobs right now. Check back soon!
-              </p>
+              {searchQuery.trim() ? (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    No jobs match &ldquo;{searchQuery}&rdquo;
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="mt-2 text-sm text-primary hover:underline"
+                  >
+                    Clear search
+                  </button>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No open jobs right now. Check back soon!
+                </p>
+              )}
             </CardContent>
           </Card>
         )}
