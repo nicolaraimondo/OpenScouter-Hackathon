@@ -87,6 +87,19 @@ export async function POST(request: NextRequest) {
     const chatId = update.message.chat.id.toString();
     const text = update.message.text;
 
+    // Handle bare /start (no userId) — deep link param was dropped by Telegram
+    if (text === "/start") {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.openscouter.com";
+      await sendTextMessage(
+        chatId,
+        "Welcome to OpenScouter! 👋\n\n" +
+          "To connect your account, go back to the onboarding page and use the " +
+          "connection link provided there.\n\n" +
+          `🔗 [Open Onboarding](${appUrl}/onboarding)`
+      );
+      return NextResponse.json({ ok: true });
+    }
+
     // Handle /start <userId> — links Telegram to OpenScouter account
     if (text.startsWith("/start ")) {
       const userId = text.replace("/start ", "").trim();
