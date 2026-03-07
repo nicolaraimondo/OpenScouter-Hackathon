@@ -74,7 +74,7 @@ export async function POST(
   // Fetch all completed sessions for this job
   const { data: sessions } = await db
     .from("sessions")
-    .select("id, tester_id, duration_seconds, status")
+    .select("id, tester_id, duration_seconds, status, notes_confirmed")
     .eq("job_id", jobId)
     .eq("status", "completed");
 
@@ -82,6 +82,21 @@ export async function POST(
     return NextResponse.json(
       { error: "No completed sessions for this job yet" },
       { status: 400 }
+    );
+  }
+
+  // Gate: all testers must have confirmed their notes before master aggregation
+  const unconfirmed = sessions.filter((s) => !s.notes_confirmed);
+  if (unconfirmed.length > 0) {
+    return NextResponse.json(
+      {
+        status: "waiting_confirmation",
+        total_sessions: sessions.length,
+        confirmed: sessions.length - unconfirmed.length,
+        pending: unconfirmed.length,
+        message: `Waiting for ${unconfirmed.length} more tester(s) to confirm their notes`,
+      },
+      { status: 409 }
     );
   }
 

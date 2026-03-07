@@ -3,7 +3,7 @@
  *
  * All AI goes through FLock API (OpenAI-compatible endpoint at api.flock.io).
  * Auth: x-litellm-api-key header.
- * Default model: gemini-3-flash-preview
+ * Default model: MiniMax/MiniMax M2.1
  *
  * For agent-specific model routing with fallback, use agent-runner.ts instead.
  */
@@ -46,7 +46,7 @@ class FlockProvider implements AIProvider {
   constructor() {
     this.baseUrl = process.env.FLOCK_API_URL || "https://api.flock.io";
     this.apiKey = process.env.FLOCK_API_KEY || "";
-    this.defaultModel = "gemini-3-flash-preview";
+    this.defaultModel = "MiniMax/MiniMax M2.1";
   }
 
   async chat(messages: AIMessage[], options?: ChatOptions): Promise<AIResponse> {

@@ -53,6 +53,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
 
+  // Gate: tester must have confirmed their notes before report generation
+  if (!session.notes_confirmed) {
+    return NextResponse.json(
+      { error: "Tester has not confirmed notes yet", status: "waiting_confirmation" },
+      { status: 409 }
+    );
+  }
+
   // Token-efficient: send notes + summary stats, not raw transcripts/facial data
   const analysisData = JSON.stringify({
     session: { duration: session.duration_seconds, target_url: session.target_url },

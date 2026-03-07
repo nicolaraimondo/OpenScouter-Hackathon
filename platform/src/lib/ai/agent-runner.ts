@@ -1,7 +1,7 @@
 /**
  * OpenScouter — Agent Runner with Primary/Fallback Model Strategy
  *
- * Thin wrapper that tries the primary model (Gemini 3 Flash) via FLock,
+ * Thin wrapper that tries the primary model (MiniMax M2.1) via FLock,
  * then falls back to secondary (Kimi K2 Thinking) on failure.
  * Both use the same FLock API — no other providers needed.
  */
@@ -21,22 +21,22 @@ export interface AgentConfig {
 export const AGENTS = {
   chatGuide: {
     name: "chat-guide",
-    primaryModel: "gemini-3-flash-preview",
+    primaryModel: "MiniMax/MiniMax M2.1",
     fallbackModel: "kimi-k2-thinking",
   },
   analyst: {
     name: "analyst",
-    primaryModel: "gemini-3-flash-preview",
+    primaryModel: "MiniMax/MiniMax M2.1",
     fallbackModel: "kimi-k2-thinking",
   },
   reportWriter: {
     name: "report-writer",
-    primaryModel: "gemini-3-flash-preview",
+    primaryModel: "MiniMax/MiniMax M2.1",
     fallbackModel: "kimi-k2-thinking",
   },
   synthesizer: {
     name: "synthesizer",
-    primaryModel: "gemini-3-flash-preview",
+    primaryModel: "MiniMax/MiniMax M2.1",
     fallbackModel: "kimi-k2-thinking",
   },
 } as const;

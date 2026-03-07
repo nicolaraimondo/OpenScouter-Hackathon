@@ -220,8 +220,14 @@ create table sessions (
   duration_seconds integer,
   started_at timestamptz,
   ended_at timestamptz,
+  notes_confirmed boolean not null default false,
+  notes_confirmed_at timestamptz,
   created_at timestamptz not null default now()
 );
+
+create index idx_sessions_notes_confirmed
+  on sessions(job_id, notes_confirmed)
+  where notes_confirmed = false;
 
 alter table sessions enable row level security;
 

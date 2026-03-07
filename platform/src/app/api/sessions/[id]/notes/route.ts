@@ -133,5 +133,64 @@ export async function PATCH(
     return NextResponse.json({ success: false, errors }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true });
+  // Mark session notes as confirmed by the tester.
+  // This gates the report pipeline: Agent 3 + Agent 4 won't run until this is true.
+  const { error: confirmError } = await supabase
+    .from("sessions")
+    .update({
+      notes_confirmed: true,
+      notes_confirmed_at: new Date().toISOString(),
+    })
+    .eq("id", sessionId);
+
+  if (confirmError) {
+    console.warn(`Failed to set notes_confirmed for session ${sessionId}:`, confirmError.message);
+  }
+
+  // Auto-trigger report generation now that tester has confirmed notes
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const reportRes = await fetch(`${baseUrl}/api/reports`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.OPENCLAW_API_TOKEN}`,
+      },
+      body: JSON.stringify({ sessionId }),
+    });
+
+    if (reportRes.ok) {
+      // Check if all sessions for this job are now confirmed — if so, trigger master aggregation
+      const { data: session } = await supabase
+        .from("sessions")
+        .select("job_id")
+        .eq("id", sessionId)
+        .single();
+
+      if (session?.job_id) {
+        const { data: unconfirmed } = await supabase
+          .from("sessions")
+          .select("id")
+          .eq("job_id", session.job_id)
+          .eq("status", "completed")
+          .eq("notes_confirmed", false);
+
+        if (!unconfirmed || unconfirmed.length === 0) {
+          // All testers confirmed — trigger Agent 4 master aggregation
+          await fetch(`${baseUrl}/api/reports/job/${session.job_id}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.OPENCLAW_API_TOKEN}`,
+            },
+          });
+        }
+      }
+    }
+  } catch (triggerError) {
+    // Non-blocking: report generation failure shouldn't break notes confirmation
+    console.warn("Auto-trigger report pipeline failed:", triggerError);
+  }
+
+  return NextResponse.json({ success: true, notes_confirmed: true });
 }
