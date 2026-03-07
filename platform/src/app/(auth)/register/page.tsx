@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef } from "react";
+import HCaptcha from "@hcaptcha/react-hcaptcha";
 import Link from "next/link";
 import { OpenScouterIcon } from "@/components/marketing/logo";
 import { useRouter } from "next/navigation";
@@ -39,7 +40,9 @@ export default function RegisterPage() {
   const [jobTitle, setJobTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string>();
   const errorRef = useRef<HTMLDivElement>(null);
+  const captchaRef = useRef<HCaptcha>(null);
 
   const isPersonalEmail = PERSONAL_EMAIL_DOMAINS.some((domain) =>
     email.toLowerCase().endsWith(`@${domain}`)
@@ -81,8 +84,11 @@ export default function RegisterPage() {
       password,
       options: {
         data: metadata,
+        captchaToken,
       },
     });
+
+    captchaRef.current?.resetCaptcha();
 
     if (error) {
       setError(error.message);
@@ -320,6 +326,14 @@ export default function RegisterPage() {
               </span>
             </label>
           )}
+
+          <HCaptcha
+            ref={captchaRef}
+            sitekey="f91811e6-d73a-4790-b46e-6c345cd0deb4"
+            onVerify={(token) => {
+              setCaptchaToken(token);
+            }}
+          />
 
           {error && (
             <div id="register-error" ref={errorRef} tabIndex={-1} className="bg-destructive/10 border border-destructive/25 rounded-lg px-3 py-2 text-sm text-destructive" role="alert">
