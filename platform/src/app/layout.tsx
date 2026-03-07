@@ -1,3 +1,7 @@
+// Skip static prerendering — all pages render at request time
+// Required because Supabase client needs env vars at render time
+export const dynamic = "force-dynamic";
+
 import type { Metadata, Viewport } from "next";
 import { Outfit, JetBrains_Mono, Atkinson_Hyperlegible } from "next/font/google";
 import "./globals.css";
