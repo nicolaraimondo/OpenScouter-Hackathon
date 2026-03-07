@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1400px; height: 560px;
+    background: linear-gradient(135deg, #0A0E1A 0%, #0B1D3A 40%, #0f2848 70%, #0B1D3A 100%);
+    font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .orb { position: absolute; border-radius: 50%; filter: blur(80px); }
+  .orb-1 { width: 400px; height: 400px; background: rgba(0,212,170,0.07); top: -100px; right: 100px; }
+  .orb-2 { width: 300px; height: 300px; background: rgba(79,195,247,0.05); bottom: -80px; left: 50px; }
+  .orb-3 { width: 250px; height: 250px; background: rgba(255,107,107,0.04); top: 60px; left: 300px; }
+  .orb-4 { width: 200px; height: 200px; background: rgba(155,142,196,0.05); bottom: 20px; right: 300px; }
+
+  .content {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 80px;
+    padding: 0 100px;
+  }
+
+  .left { flex: 1; }
+  .right { flex: 1; display: flex; justify-content: center; }
+
+  .logo-row {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+  }
+  .logo-text {
+    font-size: 52px; font-weight: 800; color: white; letter-spacing: 1px;
+  }
+  .infinity {
+    font-size: 56px;
+    background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFDA63, #00D4AA, #4FC3F7, #9B8EC4, #FF6B6B);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .tagline {
+    font-size: 20px; color: #00D4AA; font-weight: 600;
+    letter-spacing: 0.5px; margin-bottom: 12px;
+  }
+  .subtitle {
+    font-size: 16px; color: #6B7B8D; max-width: 480px;
+    line-height: 1.6; margin-bottom: 28px;
+  }
+
+  .pills { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    padding: 8px 18px; border-radius: 24px; font-size: 13px;
+    font-weight: 600; border: 1px solid;
+  }
+  .pill.cursor { border-color: rgba(79,195,247,0.3); color: #4FC3F7; background: rgba(79,195,247,0.06); }
+  .pill.voice { border-color: rgba(0,212,170,0.3); color: #00D4AA; background: rgba(0,212,170,0.06); }
+  .pill.emotion { border-color: rgba(255,107,107,0.3); color: #FF6B6B; background: rgba(255,107,107,0.06); }
+  .pill.flag { border-color: rgba(255,218,99,0.3); color: #FFDA63; background: rgba(255,218,99,0.06); }
+
+  /* Mockup UI card */
+  .mockup {
+    width: 420px;
+    background: rgba(11, 29, 58, 0.9);
+    border: 1px solid rgba(0,212,170,0.15);
+    border-radius: 16px;
+    padding: 24px 28px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+  }
+
+  .mock-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .mock-label {
+    font-size: 9px; font-weight: 800; letter-spacing: 2px;
+    color: #00D4AA; padding: 3px 8px;
+    background: rgba(0,212,170,0.1); border-radius: 4px;
+  }
+  .mock-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #FF6B6B;
+    box-shadow: 0 0 5px rgba(255,107,107,0.4);
+  }
+  .mock-step { font-size: 11px; color: #E5E9F0; font-weight: 600; }
+  .mock-timer { font-size: 11px; color: #6B7B8D; font-family: monospace; margin-left: auto; }
+
+  .mock-streams { display: flex; flex-direction: column; gap: 12px; }
+  .mock-stream {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+  }
+  .stream-icon { font-size: 18px; }
+  .stream-info { flex: 1; }
+  .stream-name { font-size: 12px; font-weight: 600; color: #E5E9F0; }
+  .stream-detail { font-size: 10px; color: #6B7B8D; }
+  .stream-status {
+    font-size: 10px; font-weight: 600; padding: 3px 8px;
+    border-radius: 10px;
+  }
+  .stream-status.active { color: #00D4AA; background: rgba(0,212,170,0.1); }
+</style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="orb orb-4"></div>
+
+  <div class="content">
+    <div class="left">
+      <div class="logo-row">
+        <span class="logo-text">Latch</span>
+        <span class="infinity">&#8734;</span>
+      </div>
+      <p class="tagline">Accessibility Testing Companion</p>
+      <p class="subtitle">Multi-stream behavioural capture built for neurodivergent testers. Flag WCAG issues, think aloud, and earn while making the web more accessible.</p>
+      <div class="pills">
+        <span class="pill cursor">&#128433; Cursor Tracking</span>
+        <span class="pill voice">&#127908; Voice Capture</span>
+        <span class="pill emotion">&#128522; Emotion Analysis</span>
+        <span class="pill flag">&#9873; WCAG Flagging</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="mockup">
+        <div class="mock-toolbar">
+          <span class="mock-label">LATCH</span>
+          <span class="mock-dot"></span>
+          <span class="mock-step">Step 2 / 4</span>
+          <span class="mock-timer">05:34</span>
+        </div>
+        <div class="mock-streams">
+          <div class="mock-stream">
+            <span class="stream-icon">&#128433;</span>
+            <div class="stream-info">
+              <div class="stream-name">Cursor & Clicks</div>
+              <div class="stream-detail">10fps tracking with element correlation</div>
+            </div>
+            <span class="stream-status active">Active</span>
+          </div>
+          <div class="mock-stream">
+            <span class="stream-icon">&#127908;</span>
+            <div class="stream-info">
+              <div class="stream-name">Think-Aloud Voice</div>
+              <div class="stream-detail">Speech-to-text with 30s segments</div>
+            </div>
+            <span class="stream-status active">Active</span>
+          </div>
+          <div class="mock-stream">
+            <span class="stream-icon">&#128522;</span>
+            <div class="stream-info">
+              <div class="stream-name">Facial Emotion</div>
+              <div class="stream-detail">Local AI — frames never leave device</div>
+            </div>
+            <span class="stream-status active">Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

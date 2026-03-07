@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ExternalLink as ExternalLinkIcon } from "lucide-react";
+import { Loader2, ExternalLink as ExternalLinkIcon, Check } from "lucide-react";
 import { useTelegramPoll } from "@/hooks/use-telegram-poll";
 import { humanize } from "@/lib/utils";
 import type { Profile, TesterProfile } from "@/types/database";
@@ -71,6 +71,15 @@ export default function SettingsPage() {
   const [telegramInitial, setTelegramInitial] = useState(false);
   const { isConnected: telegramConnected, isPolling: telegramPolling, hasTimedOut: telegramTimedOut, startPolling: startTelegramPoll } = useTelegramPoll({ userId, initialConnected: telegramInitial });
 
+  // Save feedback
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "error">("idle");
+
+  const showSaved = useCallback(() => {
+    setSaveStatus("saved");
+    const timer = setTimeout(() => setSaveStatus("idle"), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Danger zone
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
@@ -114,11 +123,17 @@ export default function SettingsPage() {
   async function handleSave() {
     if (!profile) return;
     setSaving(true);
-    await supabase
+    const { error } = await supabase
       .from("profiles")
       .update({ full_name: fullName, updated_at: new Date().toISOString() })
       .eq("id", profile.id);
     setSaving(false);
+    if (error) {
+      setSaveStatus("error");
+      setTimeout(() => setSaveStatus("idle"), 3000);
+    } else {
+      showSaved();
+    }
   }
 
   async function handleSignOut() {
@@ -135,18 +150,29 @@ export default function SettingsPage() {
           <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="client-full-name" className="text-xs uppercase tracking-wider text-muted-foreground">Full Name</label>
+              <label htmlFor="client-full-name" className="text-sm font-medium text-muted-foreground">Full Name</label>
               <Input id="client-full-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <label htmlFor="client-email" className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <label htmlFor="client-email" className="text-sm font-medium text-muted-foreground">Email</label>
               <Input id="client-email" value={profile?.email ?? ""} disabled />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs uppercase tracking-wider text-muted-foreground">Role</span>
+              <span className="text-sm font-medium text-muted-foreground">Role</span>
               <Badge>{profile?.role}</Badge>
             </div>
-            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+              {saveStatus === "saved" && (
+                <span className="flex items-center gap-1 text-sm text-green-500 animate-in fade-in duration-200" role="status">
+                  <Check className="h-4 w-4" />
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-sm text-destructive" role="alert">Save failed — try again</span>
+              )}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -189,22 +215,22 @@ export default function SettingsPage() {
         <Card>
           <CardContent className="space-y-4 pt-6">
             <div className="space-y-2">
-              <label htmlFor="tester-display-name" className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
+              <label htmlFor="tester-display-name" className="text-sm font-medium text-muted-foreground">Display Name</label>
               <Input id="tester-display-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="How you appear to clients" />
             </div>
             <div className="space-y-2">
-              <label htmlFor="tester-email" className="text-xs uppercase tracking-wider text-muted-foreground">Email</label>
+              <label htmlFor="tester-email" className="text-sm font-medium text-muted-foreground">Email</label>
               <Input id="tester-email" value={profile?.email ?? ""} disabled />
             </div>
             <div className="space-y-2">
-              <label htmlFor="tester-country" className="text-xs uppercase tracking-wider text-muted-foreground">Country</label>
+              <label htmlFor="tester-country" className="text-sm font-medium text-muted-foreground">Country</label>
               <Select id="tester-country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 <option value="">Select country</option>
                 {COUNTRY_LIST.map((c) => <option key={c} value={c}>{c}</option>)}
               </Select>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Devices Available</p>
+              <p className="text-sm font-medium text-muted-foreground">Devices Available</p>
               <div className="grid grid-cols-2 gap-2">
                 {DEVICE_OPTIONS.map((device) => (
                   <button key={device} type="button" onClick={() => toggleDevice(device)} className={`px-3 py-2 text-sm text-left rounded-lg border transition-colors ${devices.includes(device) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -214,7 +240,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">Hours per week: {availability}</label>
+              <label className="text-sm font-medium text-muted-foreground">Hours per week: {availability}</label>
               <input type="range" min={1} max={20} value={availability} onChange={(e) => setAvailability(parseInt(e.target.value))} className="w-full accent-primary" />
             </div>
 
@@ -292,7 +318,18 @@ export default function SettingsPage() {
               )}
             </div>
 
-            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+              {saveStatus === "saved" && (
+                <span className="flex items-center gap-1 text-sm text-green-500 animate-in fade-in duration-200" role="status">
+                  <Check className="h-4 w-4" />
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-sm text-destructive" role="alert">Save failed — try again</span>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}
@@ -303,7 +340,7 @@ export default function SettingsPage() {
           <CardContent className="space-y-4 pt-6">
             {testerProfile && (
               <div>
-                <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Current categories</p>
+                <p className="text-sm font-medium text-muted-foreground mb-2">Current categories</p>
                 <div className="flex flex-wrap gap-1 mb-4">
                   {testerProfile.nd_categories?.map((cat: string) => (
                     <Badge key={cat} variant="outline">{humanize(cat)}</Badge>
@@ -312,7 +349,7 @@ export default function SettingsPage() {
               </div>
             )}
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Update your ND identity</p>
+              <p className="text-sm font-medium text-muted-foreground">Update your ND identity</p>
               <div className="grid grid-cols-2 gap-2">
                 {ND_OPTIONS.map((option) => (
                   <button key={option.id} type="button" onClick={() => toggleNdCard(option.id)} className={`px-3 py-2.5 text-left rounded-lg border transition-colors ${selectedNdCards.includes(option.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -322,12 +359,12 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label htmlFor="tester-self-description" className="text-xs uppercase tracking-wider text-muted-foreground">Self-description (optional)</label>
+              <label htmlFor="tester-self-description" className="text-sm font-medium text-muted-foreground">Self-description (optional)</label>
               <Textarea id="tester-self-description" value={selfDescription} onChange={(e) => setSelfDescription(e.target.value.slice(0, 300))} rows={3} placeholder="How you experience the web..." />
               <p className="text-xs text-muted-foreground text-right">{selfDescription.length}/300</p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Diagnostic status (never shown to clients)</p>
+              <p className="text-sm font-medium text-muted-foreground">Diagnostic status (never shown to clients)</p>
               <div className="space-y-1.5">
                 {DIAGNOSTIC_STATUSES.map((status) => (
                   <button key={status} type="button" onClick={() => setDiagnosticStatus(diagnosticStatus === status ? "" : status)} className={`w-full px-3 py-2 text-sm text-left rounded-lg border transition-colors ${diagnosticStatus === status ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -336,7 +373,18 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
-            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+              {saveStatus === "saved" && (
+                <span className="flex items-center gap-1 text-sm text-green-500 animate-in fade-in duration-200" role="status">
+                  <Check className="h-4 w-4" />
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-sm text-destructive" role="alert">Save failed — try again</span>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}
@@ -346,7 +394,7 @@ export default function SettingsPage() {
         <Card>
           <CardContent className="space-y-5 pt-6">
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
+              <p className="text-sm font-medium text-muted-foreground">Font Size</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FONT_SIZE_OPTIONS.map((size) => (
                   <button key={size} type="button" onClick={() => setFontSizePref(size)} className={`py-2 text-sm rounded-lg border transition-colors ${fontSizePref === size ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -359,7 +407,7 @@ export default function SettingsPage() {
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Colour Theme</p>
+              <p className="text-sm font-medium text-muted-foreground">Colour Theme</p>
               <div className="flex gap-2">
                 {THEME_OPTIONS.map((theme) => (
                   <button key={theme} type="button" onClick={() => setThemePref(theme)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${themePref === theme ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -378,7 +426,7 @@ export default function SettingsPage() {
               </button>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Notifications</p>
+              <p className="text-sm font-medium text-muted-foreground">Notifications</p>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />
@@ -394,7 +442,18 @@ export default function SettingsPage() {
                 </label>
               </div>
             </div>
-            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+            <div className="flex items-center gap-3">
+              <Button onClick={handleSave} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>
+              {saveStatus === "saved" && (
+                <span className="flex items-center gap-1 text-sm text-green-500 animate-in fade-in duration-200" role="status">
+                  <Check className="h-4 w-4" />
+                  Saved
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-sm text-destructive" role="alert">Save failed — try again</span>
+              )}
+            </div>
           </CardContent>
         </Card>
       )}

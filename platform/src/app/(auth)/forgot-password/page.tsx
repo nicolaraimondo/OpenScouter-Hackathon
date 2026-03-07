@@ -68,7 +68,7 @@ export default function ForgotPasswordPage() {
             <div className="space-y-2">
               <label
                 htmlFor="email"
-                className="text-xs uppercase tracking-wider text-muted-foreground"
+                className="text-sm font-medium text-muted-foreground"
               >
                 Email
               </label>

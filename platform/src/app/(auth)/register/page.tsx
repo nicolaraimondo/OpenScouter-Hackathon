@@ -180,7 +180,7 @@ export default function RegisterPage() {
         {/* Form */}
         <form onSubmit={handleRegister} className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor="fullName" className="text-xs uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="fullName" className="text-sm font-medium text-muted-foreground">
               {role === "tester" ? "First Name" : "Full Name"}
             </label>
             <Input
@@ -198,7 +198,7 @@ export default function RegisterPage() {
           {role === "client" && (
             <>
               <div className="space-y-2">
-                <label htmlFor="companyName" className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="companyName" className="text-sm font-medium text-muted-foreground">
                   Company Name
                 </label>
                 <Input
@@ -213,7 +213,7 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="jobTitle" className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="jobTitle" className="text-sm font-medium text-muted-foreground">
                   Job Title
                 </label>
                 <Input
@@ -230,7 +230,7 @@ export default function RegisterPage() {
           )}
 
           <div className="space-y-2">
-            <label htmlFor="email" className="text-xs uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="email" className="text-sm font-medium text-muted-foreground">
               Email
             </label>
             <Input
@@ -256,7 +256,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="password" className="text-xs uppercase tracking-wider text-muted-foreground">
+            <label htmlFor="password" className="text-sm font-medium text-muted-foreground">
               Password
             </label>
             <div className="relative">

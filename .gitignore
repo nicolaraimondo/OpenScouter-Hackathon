@@ -8,3 +8,10 @@ platform/test-results/
 extension/dist/
 extension/.env
 latch/.next/
+
+# Secrets
+client_secret_*.json
+
+# Claude Code local
+.claude/
+.ui-design/

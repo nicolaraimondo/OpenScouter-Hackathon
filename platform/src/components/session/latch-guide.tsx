@@ -74,7 +74,7 @@ export function LatchGuide({ sessionId }: LatchGuideProps) {
         <div className="flex h-5 w-5 items-center justify-center rounded bg-accent text-accent-foreground text-[10px] font-bold">
           AI
         </div>
-        <h3 className="text-xs font-semibold uppercase tracking-wider">
+        <h3 className="text-sm font-semibold">
           Latch Guide
         </h3>
       </div>

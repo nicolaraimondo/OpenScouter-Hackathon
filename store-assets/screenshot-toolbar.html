@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1280px; height: 800px; background: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+
+  .fake-nav {
+    display: flex; align-items: center; gap: 24px;
+    padding: 16px 32px; background: white;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .fake-nav .logo { font-weight: 700; font-size: 18px; color: #1e293b; }
+  .fake-nav .links { display: flex; gap: 20px; margin-left: auto; }
+  .fake-nav .links span { color: #64748b; font-size: 14px; }
+
+  .page-content { padding: 40px 60px; }
+  .page-content h1 { font-size: 28px; color: #1e293b; margin-bottom: 8px; }
+  .page-content .subtitle { color: #64748b; font-size: 15px; margin-bottom: 32px; }
+
+  .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .product-card {
+    background: white; border-radius: 12px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;
+  }
+  .product-img {
+    height: 140px; background: linear-gradient(135deg, #dbeafe, #e0e7ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+  }
+  .product-info { padding: 16px; }
+  .product-info h3 { font-size: 15px; color: #1e293b; margin-bottom: 4px; }
+  .product-info .price { color: #3b82f6; font-weight: 700; font-size: 16px; }
+  .product-info .rating { color: #f59e0b; font-size: 12px; margin-top: 4px; }
+  .product-info button {
+    margin-top: 10px; width: 100%; padding: 8px; border: none;
+    background: #3b82f6; color: white; border-radius: 6px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  /* Cursor trail indicator */
+  .cursor-dot {
+    position: absolute; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid #FF6B6B; background: rgba(255,107,107,0.15);
+    pointer-events: none;
+  }
+  .cursor-trail {
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,107,107,0.3); pointer-events: none;
+  }
+
+  /* Latch toolbar */
+  .latch-toolbar {
+    position: absolute; top: 16px; right: 16px;
+    background: #0B1D3A; border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 12px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    z-index: 1000;
+  }
+  .latch-label {
+    font-size: 10px; font-weight: 800; letter-spacing: 2px;
+    color: #00D4AA; padding: 3px 8px;
+    background: rgba(0,212,170,0.1); border-radius: 4px;
+  }
+  .latch-step {
+    font-size: 12px; color: #E5E9F0; font-weight: 600;
+  }
+  .latch-timer {
+    font-size: 12px; color: #6B7B8D; font-family: monospace;
+  }
+  .latch-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #FF6B6B;
+    box-shadow: 0 0 6px rgba(255,107,107,0.5);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .latch-btn {
+    padding: 5px 10px; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px; background: rgba(255,255,255,0.05);
+    color: #E5E9F0; font-size: 11px; cursor: pointer;
+    font-weight: 600;
+  }
+  .latch-btn.flag { border-color: rgba(255,107,107,0.3); color: #FF6B6B; }
+  .latch-btn.done { border-color: rgba(0,212,170,0.3); color: #00D4AA; }
+  .latch-btn.end { border-color: rgba(255,218,99,0.3); color: #FFDA63; }
+
+  /* Think-aloud prompt */
+  .think-aloud {
+    position: absolute; bottom: 80px; right: 16px;
+    background: #0B1D3A; border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 10px; padding: 12px 16px;
+    color: #E5E9F0; font-size: 13px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    max-width: 280px;
+  }
+  .think-aloud::after {
+    content: ''; position: absolute; top: -6px; right: 20px;
+    width: 12px; height: 12px; background: #0B1D3A;
+    border-top: 1px solid rgba(0,212,170,0.2);
+    border-left: 1px solid rgba(0,212,170,0.2);
+    transform: rotate(45deg);
+  }
+  .think-aloud .icon { color: #00D4AA; margin-right: 6px; }
+
+  /* Voice indicator */
+  .voice-indicator {
+    position: absolute; bottom: 16px; right: 16px;
+    background: #0B1D3A; border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 8px; padding: 8px 14px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .voice-bars {
+    display: flex; align-items: end; gap: 2px; height: 16px;
+  }
+  .voice-bar {
+    width: 3px; border-radius: 2px; background: #00D4AA;
+  }
+  .voice-text { color: #6B7B8D; font-size: 11px; }
+</style>
+</head>
+<body>
+  <div class="fake-nav">
+    <span class="logo">ExampleShop</span>
+    <div class="links">
+      <span>Home</span><span>Products</span><span>About</span><span>Cart (1)</span>
+    </div>
+  </div>
+
+  <div class="page-content">
+    <h1>Browse Products</h1>
+    <p class="subtitle">Step 1 of 4: Browse the product catalogue and add an item to cart</p>
+    <div class="product-grid">
+      <div class="product-card">
+        <div class="product-img">&#128085;</div>
+        <div class="product-info">
+          <h3>Adaptive T-Shirt</h3>
+          <p class="price">&pound;24.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9734; (42)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img">&#128090;</div>
+        <div class="product-info">
+          <h3>Sensory-Friendly Hoodie</h3>
+          <p class="price">&pound;39.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9733; (78)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img">&#129507;</div>
+        <div class="product-info">
+          <h3>Easy-Fasten Shoes</h3>
+          <p class="price">&pound;54.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9734; (31)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img">&#127890;</div>
+        <div class="product-info">
+          <h3>Weighted Blanket</h3>
+          <p class="price">&pound;44.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9733; (156)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img">&#127911;</div>
+        <div class="product-info">
+          <h3>Noise-Cancelling Buds</h3>
+          <p class="price">&pound;29.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9734; (89)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+      <div class="product-card">
+        <div class="product-img">&#128221;</div>
+        <div class="product-info">
+          <h3>Focus Planner</h3>
+          <p class="price">&pound;14.99</p>
+          <p class="rating">&#9733;&#9733;&#9733;&#9733;&#9733; (203)</p>
+          <button>Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cursor trail -->
+  <div class="cursor-trail" style="top:380px;left:420px;"></div>
+  <div class="cursor-trail" style="top:370px;left:400px;opacity:0.5"></div>
+  <div class="cursor-trail" style="top:360px;left:385px;opacity:0.3"></div>
+  <div class="cursor-dot" style="top:385px;left:435px;"></div>
+
+  <!-- Latch toolbar -->
+  <div class="latch-toolbar">
+    <span class="latch-label">LATCH</span>
+    <span class="latch-dot"></span>
+    <span class="latch-step">Step 1 / 4</span>
+    <span class="latch-timer">02:34</span>
+    <button class="latch-btn flag">&#9873; Flag</button>
+    <button class="latch-btn">&#9208; Break</button>
+    <button class="latch-btn done">Done &#8594;</button>
+    <button class="latch-btn end">End</button>
+  </div>
+
+  <!-- Think-aloud prompt -->
+  <div class="think-aloud">
+    <span class="icon">&#128172;</span> What are you noticing right now?
+  </div>
+
+  <!-- Voice indicator -->
+  <div class="voice-indicator">
+    <div class="voice-bars">
+      <div class="voice-bar" style="height:4px"></div>
+      <div class="voice-bar" style="height:10px"></div>
+      <div class="voice-bar" style="height:14px"></div>
+      <div class="voice-bar" style="height:8px"></div>
+      <div class="voice-bar" style="height:12px"></div>
+      <div class="voice-bar" style="height:6px"></div>
+    </div>
+    <span class="voice-text">Listening...</span>
+  </div>
+</body>
+</html>

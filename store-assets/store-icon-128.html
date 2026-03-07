@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 128px; height: 128px;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .icon-wrapper {
+    width: 128px; height: 128px;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #0A0E1A 0%, #0B1D3A 50%, #0f2848 100%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Subtle grid texture */
+  .icon-wrapper::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,170,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.04) 1px, transparent 1px);
+    background-size: 12px 12px;
+  }
+
+  /* Glow orb */
+  .glow {
+    position: absolute;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(0,212,170,0.12);
+    filter: blur(24px);
+    top: -10px; right: -10px;
+  }
+  .glow2 {
+    position: absolute;
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: rgba(79,195,247,0.08);
+    filter: blur(18px);
+    bottom: 0; left: 5px;
+  }
+
+  .content {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 2px;
+  }
+
+  .letter {
+    font-size: 52px;
+    font-weight: 900;
+    color: white;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .infinity {
+    font-size: 28px;
+    line-height: 1;
+    background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFDA63, #00D4AA, #4FC3F7, #9B8EC4, #FF6B6B);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Subtle border */
+  .icon-wrapper::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 28px;
+    border: 1px solid rgba(0,212,170,0.15);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div class="icon-wrapper">
+    <div class="glow"></div>
+    <div class="glow2"></div>
+    <div class="content">
+      <span class="letter">L</span>
+      <span class="infinity">&#8734;</span>
+    </div>
+  </div>
+</body>
+</html>

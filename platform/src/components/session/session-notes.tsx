@@ -41,7 +41,7 @@ export function SessionNotes({ notes, sessionId }: SessionNotesProps) {
     <div className="flex h-full flex-col border-t border-border">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wider">
+        <h3 className="text-sm font-semibold">
           Session Notes
         </h3>
         <span className="text-xs text-muted-foreground">
@@ -100,8 +100,8 @@ export function SessionNotes({ notes, sessionId }: SessionNotesProps) {
           className="flex-1 text-xs"
           aria-label="Add session note"
         />
-        <Button size="icon" variant="outline" onClick={addNote} className="h-9 w-9">
-          <Plus className="h-4 w-4" />
+        <Button size="icon" variant="outline" onClick={addNote} className="h-10 w-10" aria-label="Add note">
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
     </div>

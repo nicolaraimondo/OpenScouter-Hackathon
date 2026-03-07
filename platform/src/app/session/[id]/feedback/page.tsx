@@ -109,7 +109,7 @@ export default function PostTestFeedbackPage() {
                   }`}
                 >
                   <span className="text-2xl">{item.emoji}</span>
-                  <span className="text-[10px] text-muted-foreground">{item.label}</span>
+                  <span className="text-xs text-muted-foreground">{item.label}</span>
                 </button>
               ))}
             </div>

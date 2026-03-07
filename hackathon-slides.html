@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenScouter — Agent Orchestration & The Ask</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%;overflow-x:hidden;margin:0;padding:0}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Space Grotesk',sans-serif;background:#0A0E1A}
+.slide{width:100vw;height:100vh;height:100dvh;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;position:relative;background:#0A0E1A;color:#fff}
+.sc{flex:1;display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:clamp(0.6rem,1.5vw,1.5rem) clamp(0.8rem,2vw,2rem)}
+
+:root{
+--pk:#FF1F71;--cy:#00D4AA;--or:#FF8C00;--pu:#8B5CF6;
+--gn:#10B981;--cb:#111827;--bd:#1F2937;--mt:#9CA3AF;
+--fs:clamp(0.52rem,0.72vw,0.66rem);
+}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* =============================================
+   SLIDE 1: TRUE FLOWCHART GRID
+   ============================================= */
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:clamp(0.3rem,0.6vh,0.5rem)}
+.ch-label{font-family:'JetBrains Mono',monospace;font-size:var(--fs);letter-spacing:0.2em;text-transform:uppercase;color:var(--pk)}
+.ch-title{font-size:clamp(1rem,2.5vw,2rem);font-weight:700;line-height:1.1}
+.ch-title span{color:var(--pk)}
+.ch-right{font-family:'JetBrains Mono',monospace;font-size:var(--fs);color:var(--mt);text-align:right}
+.ch-right b{color:var(--gn)}
+
+/* The grid fills ALL remaining space */
+.flowchart{
+    flex:1;min-height:0;
+    display:grid;
+    grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;
+    grid-template-rows:auto 1fr auto 1fr auto;
+    gap:0;
+    align-items:stretch;
+}
+
+/* Nodes */
+.node{
+    background:var(--cb);border-radius:6px;border:1px solid var(--bd);
+    padding:clamp(0.3rem,0.6vw,0.55rem);
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+.node::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.node.pk::before{background:var(--pk)} .node.pu::before{background:var(--pu)}
+.node.or::before{background:var(--or)} .node.cy::before{background:var(--cy)}
+.node.gn::before{background:var(--gn)} .node.ye::before{background:var(--or)}
+
+.n-head{display:flex;align-items:center;gap:0.3em;margin-bottom:2px}
+.n-num{font-family:'JetBrains Mono',monospace;font-size:clamp(0.65rem,1.1vw,0.9rem);font-weight:700}
+.node.pk .n-num{color:var(--pk)} .node.pu .n-num{color:var(--pu)}
+.node.or .n-num{color:var(--or)} .node.cy .n-num{color:var(--cy)}
+.node.gn .n-num{color:var(--gn)}
+.n-name{font-size:clamp(0.6rem,1vw,0.85rem);font-weight:700;line-height:1.15}
+.n-sub{font-family:'JetBrains Mono',monospace;font-size:var(--fs);color:var(--mt);border-bottom:1px solid var(--bd);padding-bottom:2px;margin-bottom:2px}
+.n-body{flex:1;display:flex;flex-direction:column;gap:1px}
+.nb{font-size:var(--fs);color:#D1D5DB;line-height:1.3;padding-left:0.5em;position:relative}
+.nb::before{content:'';position:absolute;left:0;top:0.45em;width:3px;height:3px;border-radius:50%;background:var(--mt)}
+
+.n-tags{display:flex;flex-wrap:wrap;gap:2px;margin-top:auto;padding-top:2px}
+.t{font-family:'JetBrains Mono',monospace;font-size:calc(var(--fs)*0.88);padding:0px clamp(0.12rem,0.25vw,0.2rem);border-radius:2px;background:rgba(255,255,255,0.04);border:1px solid var(--bd);color:#ccc;white-space:nowrap}
+.t.pk{background:rgba(255,31,113,0.1);border-color:rgba(255,31,113,0.2);color:#FF6B9D}
+.t.pu{background:rgba(139,92,246,0.1);border-color:rgba(139,92,246,0.2);color:#C4B5FD}
+.t.cy{background:rgba(0,212,170,0.1);border-color:rgba(0,212,170,0.2);color:#5EEAD4}
+.t.gn{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.2);color:#6EE7B7}
+.t.or{background:rgba(255,140,0,0.1);border-color:rgba(255,140,0,0.2);color:#FBB03B}
+
+.gate{display:flex;align-items:center;background:rgba(255,31,113,0.08);border:1px solid rgba(255,31,113,0.2);border-radius:3px;padding:1px clamp(0.12rem,0.25vw,0.2rem);font-family:'JetBrains Mono',monospace;font-size:calc(var(--fs)*0.88);color:var(--pk);margin-top:2px}
+
+/* Arrows: horizontal */
+.ah{display:flex;align-items:center;justify-content:center;padding:0 2px;color:var(--mt);font-size:clamp(0.7rem,1vw,0.9rem);opacity:0.4}
+/* Arrows: vertical */
+.av{display:flex;align-items:center;justify-content:center;padding:2px 0;color:var(--mt);font-size:clamp(0.7rem,1vw,0.9rem);opacity:0.4}
+/* Span full width for vertical arrows */
+.av-full{grid-column:1/-1;display:flex;gap:clamp(0.2rem,0.5vw,0.4rem);justify-content:center;padding:2px 0}
+.av-seg{display:flex;align-items:center;justify-content:center;color:var(--mt);font-size:clamp(0.6rem,0.8vw,0.75rem);opacity:0.35}
+
+/* Row labels */
+.row-label{
+    grid-column:1/-1;display:flex;align-items:center;gap:clamp(0.3rem,0.6vw,0.5rem);
+    padding:0;margin:0;height:auto;line-height:1;
+}
+.rl-text{font-family:'JetBrains Mono',monospace;font-size:var(--fs);letter-spacing:0.15em;text-transform:uppercase;color:var(--mt);white-space:nowrap}
+.rl-line{flex:1;height:1px;background:var(--bd)}
+
+/* =============================================
+   SLIDE 2: THE ASK (unchanged from before)
+   ============================================= */
+.sl{font-family:'JetBrains Mono',monospace;font-size:clamp(0.55rem,0.85vw,0.75rem);letter-spacing:0.25em;text-transform:uppercase;color:var(--pk);margin-bottom:clamp(0.15rem,0.4vh,0.3rem)}
+.st{font-size:clamp(1.2rem,3vw,2.4rem);font-weight:700;line-height:1.15;margin-bottom:clamp(0.3rem,0.8vh,0.6rem)}
+.st span{color:var(--pk)}
+.ask-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(0.5rem,1.2vw,1.2rem);flex:1;min-height:0}
+.ask-card{background:var(--cb);border-radius:8px;padding:clamp(0.7rem,1.5vw,1.4rem);border:1px solid var(--bd);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.ask-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.ask-card.pi::before{background:var(--cy)} .ask-card.fb::before{background:var(--or)}
+.ask-card.va::before{background:var(--pu)} .ask-card.co::before{background:var(--pk)}
+.ask-card .ct{font-size:clamp(0.85rem,1.6vw,1.3rem);font-weight:700;margin-bottom:clamp(0.2rem,0.5vh,0.4rem);line-height:1.2}
+.ask-card .cd{font-size:clamp(0.65rem,1.1vw,0.9rem);color:#D1D5DB;line-height:1.45;flex:1}
+.ask-card .cd strong{color:#fff;font-weight:600}
+.ask-card .cc{font-family:'JetBrains Mono',monospace;font-size:clamp(0.55rem,0.85vw,0.75rem);margin-top:clamp(0.2rem,0.5vh,0.4rem);padding-top:clamp(0.2rem,0.4vh,0.3rem);border-top:1px solid var(--bd)}
+.ask-card.pi .cc{color:var(--cy)} .ask-card.fb .cc{color:var(--or)}
+.ask-card.va .cc{color:var(--pu)} .ask-card.co .cc{color:var(--pk)}
+.ask-sub{font-size:clamp(0.65rem,1.1vw,0.9rem);color:var(--mt);font-style:italic;margin-bottom:clamp(0.4rem,1vh,0.8rem)}
+.foot{display:flex;justify-content:space-between;align-items:center;padding-top:clamp(0.2rem,0.4vh,0.3rem);margin-top:clamp(0.15rem,0.3vh,0.25rem);border-top:1px solid var(--bd);font-family:'JetBrains Mono',monospace;font-size:var(--fs);color:var(--mt)}
+
+/* Nav */
+.nav-dots{position:fixed;right:clamp(0.5rem,1.5vw,1.5rem);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:100}
+.nav-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.2);cursor:pointer;transition:all 0.3s;border:none;padding:0}
+.nav-dot.active{background:var(--pk);box-shadow:0 0 10px rgba(255,31,113,0.5)}
+.kh{position:fixed;bottom:clamp(0.4rem,0.8vh,0.7rem);left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:var(--fs);color:rgba(255,255,255,0.2);z-index:100}
+
+/* Anim */
+.r{opacity:0;transform:translateY(10px);transition:opacity 0.35s ease,transform 0.35s ease}
+.r.v{opacity:1;transform:translateY(0)}
+.r.d1{transition-delay:0.05s}.r.d2{transition-delay:0.1s}.r.d3{transition-delay:0.15s}.r.d4{transition-delay:0.2s}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.2s!important}html{scroll-behavior:auto}.r{opacity:1;transform:none}}
+@media(max-height:600px){.nav-dots,.kh{display:none}}
+@media(max-width:900px){.flowchart{grid-template-columns:1fr auto 1fr;grid-template-rows:auto}.ask-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============================================
+     SLIDE 1: FLOWCHART
+     ============================================ -->
+<section class="slide" id="s1">
+<div class="sc">
+    <!-- Compact header -->
+    <div class="chart-head r">
+        <div>
+            <div class="ch-label">AGENTIC ARCHITECTURE</div>
+            <div class="ch-title">FLock Multi-Agent <span>Workflow.</span></div>
+        </div>
+        <div class="ch-right">
+            <b>OpenClaw</b> orchestrator<br>
+            FLock API &middot; OpenAI-compatible
+        </div>
+    </div>
+
+    <!-- FLOWCHART GRID: 7 cols × 5 rows, fills entire remaining space -->
+    <div class="flowchart r d1">
+
+        <!-- ROW 1: Trigger flow -->
+        <div class="row-label"><span class="rl-text" style="color:var(--pk)">Trigger</span><span class="rl-line"></span></div>
+
+        <div class="node pk" style="grid-column:1;grid-row:2">
+            <div class="n-head"><span class="n-name">Business publishes job</span></div>
+            <div class="n-sub">Platform dashboard</div>
+            <div class="n-body">
+                <div class="nb">Define tasks, target URL, ND profiles</div>
+                <div class="nb">Set tester count + budget (GBP)</div>
+                <div class="nb">Triggers tester matching pipeline</div>
+            </div>
+            <div class="n-tags"><span class="t">jobs table</span><span class="t">Supabase</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: &mdash;</div>
+        </div>
+
+        <div class="ah" style="grid-column:2;grid-row:2">&rarr;</div>
+
+        <div class="node pk" style="grid-column:3;grid-row:2">
+            <div class="n-head"><span class="n-num">01</span><span class="n-name">Telegram Job Notify</span></div>
+            <div class="n-sub">Bot API &middot; template-based</div>
+            <div class="n-body">
+                <div class="nb">Match ND profile categories to job</div>
+                <div class="nb">Create session + 24h auth token</div>
+                <div class="nb">Send accept/decline inline keyboard</div>
+                <div class="nb">Accept &rarr; session link with token</div>
+            </div>
+            <div class="n-tags"><span class="t gn">Telegram Bot</span><span class="t">/api/telegram/job-notify</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: tap "Accept" on phone</div>
+        </div>
+
+        <div class="ah" style="grid-column:4;grid-row:2">&rarr;</div>
+
+        <div class="node gn" style="grid-column:5;grid-row:2">
+            <div class="n-head"><span class="n-name">Latch Chrome Extension</span></div>
+            <div class="n-sub">3 data streams captured simultaneously</div>
+            <div class="n-body">
+                <div class="nb" style="color:var(--pk)">Facial: 7 emotions, MediaPipe, 94% acc</div>
+                <div class="nb" style="color:var(--cy)">Cursor: clicks, rage clicks, scroll, hesitation</div>
+                <div class="nb" style="color:var(--or)">Voice: auto-transcribed, sentiment scored</div>
+                <div class="nb">All tied to specific page elements</div>
+            </div>
+            <div class="n-tags"><span class="t pk">emotions</span><span class="t cy">cursor</span><span class="t or">voice</span><span class="t">Manifest V3</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: install extension (1 click), allow camera + mic</div>
+        </div>
+
+        <div class="ah" style="grid-column:6;grid-row:2">&rarr;</div>
+
+        <div class="node pu" style="grid-column:7;grid-row:2">
+            <div class="n-head"><span class="n-num">02</span><span class="n-name">AI Companion</span></div>
+            <div class="n-sub">Agent 1: chatGuide &middot; LIVE</div>
+            <div class="n-body">
+                <div class="nb">Real-time accessibility guidance</div>
+                <div class="nb">Receives all 3 streams + task progress</div>
+                <div class="nb">Flags WCAG issues as they happen</div>
+                <div class="nb">Notes persisted to session_notes</div>
+            </div>
+            <div class="n-tags"><span class="t pu">MiniMax M2.1</span><span class="t or">&rarr; Kimi K2</span><span class="t">/api/ai</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: browse site naturally, chat with AI if needed</div>
+        </div>
+
+        <!-- ARROW ROW: vertical transition -->
+        <div class="row-label" style="grid-row:3"><span class="rl-text" style="color:var(--or)">Post-Session Analysis</span><span class="rl-line"></span></div>
+
+        <!-- ROW 3: Analysis + Report pipeline -->
+        <div class="node or" style="grid-column:1;grid-row:4">
+            <div class="n-head"><span class="n-num">03</span><span class="n-name">Analyst</span></div>
+            <div class="n-sub">Agent 2: analyst</div>
+            <div class="n-body">
+                <div class="nb">Correlates all 3 data streams</div>
+                <div class="nb">Builds element profiles (top 10)</div>
+                <div class="nb">Rage clicks, ARIA, emotion weights</div>
+                <div class="nb">Generates non-tech notes (max 8)</div>
+            </div>
+            <div class="n-tags"><span class="t pu">MiniMax M2.1</span><span class="t or">&rarr; Kimi K2</span><span class="t">/api/sessions/[id]/analyze</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: automatic &mdash; happens after session ends</div>
+        </div>
+
+        <div class="ah" style="grid-column:2;grid-row:4">&rarr;</div>
+
+        <div class="node pk" style="grid-column:3;grid-row:4">
+            <div class="n-head"><span class="n-name">Tester Review</span></div>
+            <div class="n-sub">Extension overlay &middot; human-in-the-loop</div>
+            <div class="n-body">
+                <div class="nb">Notes shown with friendly labels</div>
+                <div class="nb">"Big deal" / "Worth fixing" / "Small thing"</div>
+                <div class="nb">Tap-to-edit any note inline</div>
+                <div class="nb">Add new: "Something else I noticed"</div>
+            </div>
+            <div class="gate">HUMAN GATE &mdash; tester confirms or skips</div>
+            <div class="n-tags"><span class="t">notes-review-overlay.js</span><span class="t">PATCH /notes</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: review notes, edit if needed, tap "Looks good!"</div>
+        </div>
+
+        <div class="ah" style="grid-column:4;grid-row:4">&rarr;</div>
+
+        <div class="node cy" style="grid-column:5;grid-row:4">
+            <div class="n-head"><span class="n-num">04a</span><span class="n-name">Report Writer</span></div>
+            <div class="n-sub">Agent 3: reportWriter (per-tester)</div>
+            <div class="n-body">
+                <div class="nb">Technical report from confirmed notes</div>
+                <div class="nb">WCAG criterion + severity + evidence</div>
+                <div class="nb">"In Plain English" descriptions</div>
+                <div class="nb">Emotion arc + confidence scores</div>
+            </div>
+            <div class="gate">GATED &mdash; only after tester confirms</div>
+            <div class="n-tags"><span class="t pu">MiniMax M2.1</span><span class="t or">&rarr; Kimi K2</span><span class="t">/api/reports</span></div>
+            <div style="font-size:var(--fs);color:var(--gn);margin-top:2px;border-top:1px solid var(--bd);padding-top:2px">Tester: done! Gets paid via Stripe Connect</div>
+        </div>
+
+        <div class="ah" style="grid-column:6;grid-row:4">&rarr;</div>
+
+        <div class="node cy" style="grid-column:7;grid-row:4">
+            <div class="n-head"><span class="n-num">04b</span><span class="n-name">Synthesizer</span></div>
+            <div class="n-sub">Agent 4: master aggregation</div>
+            <div class="n-body">
+                <div class="nb">Merges findings across ALL testers</div>
+                <div class="nb">Builds severity consensus</div>
+                <div class="nb">tester_frequency per finding</div>
+                <div class="nb">Accessibility score 0-100</div>
+            </div>
+            <div class="gate">GATED &mdash; all testers confirmed first</div>
+            <div class="n-tags"><span class="t cy">Client Report</span><span class="t">findings[]</span><span class="t">/api/reports/job/[id]</span></div>
+        </div>
+
+        <!-- ROW 5: Tester experience + benefits -->
+        <div style="grid-column:1/-1;grid-row:5;display:flex;gap:clamp(0.2rem,0.4vw,0.35rem);border-top:1px solid var(--bd);padding-top:clamp(0.15rem,0.3vh,0.2rem)">
+            <!-- Tester experience: what the tester actually does -->
+            <div class="node gn" style="flex:1.6;background:rgba(16,185,129,0.04);border-color:rgba(16,185,129,0.3)">
+                <div class="n-name" style="color:var(--gn);font-size:var(--fs);letter-spacing:0.1em">TESTER EXPERIENCE &mdash; What the ND tester actually does</div>
+                <div style="display:flex;gap:clamp(0.3rem,0.6vw,0.5rem);margin-top:2px">
+                    <div style="flex:1">
+                        <div class="nb" style="color:var(--gn);font-weight:600">1. Gets Telegram notification</div>
+                        <div class="nb">Tap "Accept" &rarr; link opens in Chrome</div>
+                    </div>
+                    <div style="flex:1">
+                        <div class="nb" style="color:var(--gn);font-weight:600">2. Installs Latch (one click)</div>
+                        <div class="nb">Chrome extension, no lab, no hardware</div>
+                    </div>
+                    <div style="flex:1">
+                        <div class="nb" style="color:var(--gn);font-weight:600">3. Browses the site naturally</div>
+                        <div class="nb">AI companion guides &middot; data auto-captured</div>
+                    </div>
+                    <div style="flex:1">
+                        <div class="nb" style="color:var(--gn);font-weight:600">4. Reviews AI notes &rarr; Done</div>
+                        <div class="nb">Tap-to-edit overlay &middot; confirm &middot; get paid</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Benefits: compact -->
+            <div style="flex:1;display:flex;flex-direction:column;gap:clamp(0.15rem,0.3vw,0.25rem)">
+                <div class="node" style="flex:1;border-color:var(--cy);background:rgba(0,212,170,0.04);padding:clamp(0.2rem,0.4vw,0.35rem)">
+                    <div class="nb"><span style="color:var(--cy);font-weight:600">Human-in-the-loop:</span> AI generates, tester validates &mdash; no hallucinations</div>
+                </div>
+                <div class="node" style="flex:1;border-color:var(--pk);background:rgba(255,31,113,0.04);padding:clamp(0.2rem,0.4vw,0.35rem)">
+                    <div class="nb"><span style="color:var(--pk);font-weight:600">Gated pipeline:</span> Report only after tester confirms &mdash; two gates</div>
+                </div>
+                <div class="node" style="flex:1;border-color:var(--pu);background:rgba(139,92,246,0.04);padding:clamp(0.2rem,0.4vw,0.35rem)">
+                    <div class="nb"><span style="color:var(--pu);font-weight:600">Multi-tester consensus:</span> Agent 4 synthesizes across all testers</div>
+                </div>
+                <div class="node" style="flex:1;border-color:var(--or);background:rgba(255,140,0,0.04);padding:clamp(0.2rem,0.4vw,0.35rem)">
+                    <div class="nb"><span style="color:var(--or);font-weight:600">Zero SPOF:</span> MiniMax M2.1 &rarr; Kimi K2 fallback on every call</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ============================================
+     SLIDE 2: THE ASK
+     ============================================ -->
+<section class="slide" id="s2">
+<div class="sc">
+    <div class="sl r">WHAT WE NEED FROM YOU</div>
+    <div class="st r d1">The <span>Ask.</span></div>
+    <div class="ask-sub r d1">We're not asking for money. We're asking for access, signal, and honest feedback.</div>
+    <div class="ask-grid">
+        <div class="ask-card pi r d1">
+            <div class="ct" style="color:var(--cy)">Pilot with your portfolio companies</div>
+            <div class="cd"><strong>VCs:</strong> Introduce us to 1&ndash;2 portfolio companies that care about accessibility, compliance, or consumer-facing UX. A 2-week pilot gives us real data and them a free audit.<br><br><strong>Tech judges:</strong> Would your own company benefit from neuro-inclusive testing? We'll run a free pilot session this month.</div>
+            <div class="cc">&rarr; One warm intro = one real validation data point</div>
+        </div>
+        <div class="ask-card fb r d2">
+            <div class="ct" style="color:var(--or)">Honest strategic feedback</div>
+            <div class="cd"><strong>Is this a VC-scale opportunity?</strong> We see a path to pre-seed on the EAA + FCA tailwinds &mdash; but we want to hear if the market timing, unit economics, and moat justify institutional capital.<br><br><strong>Or is this a great lifestyle business?</strong> If so, we'd rather know now and pursue angel capital with a different growth model.</div>
+            <div class="cc">&rarr; Your pattern recognition is worth more than money today</div>
+        </div>
+        <div class="ask-card va r d3">
+            <div class="ct" style="color:var(--pu)">What validation do we need?</div>
+            <div class="cd">What would <strong>you</strong> need to see before writing a cheque?<br>&bull; Revenue from pilots?<br>&bull; Repeat usage data?<br>&bull; Enterprise LOI?<br>&bull; Regulatory validation?<br><br>Tell us the milestone &mdash; we'll hit it.</div>
+            <div class="cc">&rarr; Set the bar and we'll clear it</div>
+        </div>
+        <div class="ask-card co r d4">
+            <div class="ct" style="color:var(--pk)">Introductions we'd love</div>
+            <div class="cd">&bull; <strong>Heads of accessibility</strong> at banks, insurers, fintechs<br>&bull; <strong>Product leads</strong> facing EAA enforcement<br>&bull; <strong>Angels</strong> in accessibility, edtech, or impact<br>&bull; <strong>Government / NHS</strong> digital accessibility</div>
+            <div class="cc">&rarr; linkedin.com/in/nicolaraimondo</div>
+        </div>
+    </div>
+    <div class="foot r d4">
+        <div><span style="color:var(--cy)">openscouter.com</span> &middot; Built with OpenClaw &times; FLock</div>
+        <div>UK AI Agent Hackathon EP4 &middot; Imperial College London</div>
+    </div>
+</div>
+</section>
+
+<nav class="nav-dots"><button class="nav-dot active" data-slide="0"></button><button class="nav-dot" data-slide="1"></button></nav>
+<div class="kh">&darr; scroll or arrow keys</div>
+
+<script>
+(function(){
+const S=document.querySelectorAll('.slide'),D=document.querySelectorAll('.nav-dot');
+let c=0,lk=false;
+function go(i){if(i<0||i>=S.length||lk)return;lk=true;c=i;S[i].scrollIntoView({behavior:'smooth'});D.forEach((d,x)=>d.classList.toggle('active',x===i));setTimeout(()=>lk=false,700)}
+document.addEventListener('keydown',e=>{if(['ArrowDown','ArrowRight',' '].includes(e.key)){e.preventDefault();go(c+1)}else if(['ArrowUp','ArrowLeft'].includes(e.key)){e.preventDefault();go(c-1)}});
+let wt;document.addEventListener('wheel',e=>{if(wt)return;wt=setTimeout(()=>wt=null,900);if(e.deltaY>30)go(c+1);else if(e.deltaY<-30)go(c-1)},{passive:true});
+let ty=0;document.addEventListener('touchstart',e=>{ty=e.touches[0].clientY});document.addEventListener('touchend',e=>{const dy=ty-e.changedTouches[0].clientY;if(Math.abs(dy)>50)go(c+(dy>0?1:-1))});
+D.forEach(d=>d.addEventListener('click',()=>go(+d.dataset.slide)));
+const obs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){en.target.querySelectorAll('.r').forEach(el=>el.classList.add('v'));S.forEach((s,i)=>{if(s===en.target)c=i});D.forEach((d,i)=>d.classList.toggle('active',i===c))}})},{threshold:0.3});
+S.forEach(s=>obs.observe(s));S[0].querySelectorAll('.r').forEach(el=>el.classList.add('v'));
+})();
+</script>
+</body>
+</html>

@@ -73,7 +73,7 @@ export default function TeamPage() {
           <CardContent>
             <form onSubmit={handleInvite} className="flex items-end gap-4">
               <div className="flex-1 space-y-2">
-                <label htmlFor="invite-email" className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="invite-email" className="text-sm font-medium text-muted-foreground">
                   Email address
                 </label>
                 <Input
@@ -86,7 +86,7 @@ export default function TeamPage() {
                 />
               </div>
               <div className="w-40 space-y-2">
-                <label htmlFor="invite-role" className="text-xs uppercase tracking-wider text-muted-foreground">
+                <label htmlFor="invite-role" className="text-sm font-medium text-muted-foreground">
                   Role
                 </label>
                 <select
@@ -112,19 +112,19 @@ export default function TeamPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted-foreground p-4">
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">
                   Name
                 </th>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted-foreground p-4">
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">
                   Email
                 </th>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted-foreground p-4">
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">
                   Role
                 </th>
-                <th className="text-left text-[10px] uppercase tracking-wider text-muted-foreground p-4">
+                <th className="text-left text-xs font-medium text-muted-foreground p-4">
                   Joined
                 </th>
-                <th className="text-right text-[10px] uppercase tracking-wider text-muted-foreground p-4">
+                <th className="text-right text-xs font-medium text-muted-foreground p-4">
                   Actions
                 </th>
               </tr>

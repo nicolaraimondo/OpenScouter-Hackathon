@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Briefcase, Video, FileText, FlaskConical, Users } from "lucide-react";
+import { Briefcase, Video, FileText, FlaskConical, Users, MessageCircle, Settings, Chrome } from "lucide-react";
 import Link from "next/link";
 
 export default async function DashboardPage() {
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
               <CardContent className="p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                    <p className="text-sm font-medium text-muted-foreground">
                       {stat.label}
                     </p>
                     <p className="mt-1 text-2xl font-bold text-foreground">
@@ -138,6 +138,16 @@ export default async function DashboardPage() {
       .select("*", { count: "exact", head: true }),
   ]);
 
+  // Check tester profile for onboarding state
+  const { data: testerProfile } = await supabase
+    .from("tester_profiles")
+    .select("telegram_chat_id")
+    .eq("user_id", user!.id)
+    .single();
+
+  const isNewTester = (sessionCount ?? 0) === 0;
+  const hasTelegram = !!testerProfile?.telegram_chat_id;
+
   const stats = [
     {
       label: "Open Jobs",
@@ -178,7 +188,7 @@ export default async function DashboardPage() {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                  <p className="text-sm font-medium text-muted-foreground">
                     {stat.label}
                   </p>
                   <p className="mt-1 text-2xl font-bold text-foreground">
@@ -194,23 +204,86 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      {/* Recent activity */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between py-2 border-b border-border last:border-0">
-              <div className="flex items-center gap-3">
-                <div className="h-2 w-2 bg-success" />
-                <span className="text-sm">No recent activity yet</span>
-              </div>
-              <Badge variant="secondary">New</Badge>
+      {/* Getting started (new users) or Recent activity */}
+      {isNewTester ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Getting Started</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-1">
+              {[
+                {
+                  done: hasTelegram,
+                  label: "Connect Telegram",
+                  description: "Receive job notifications instantly",
+                  href: "/settings",
+                  icon: MessageCircle,
+                },
+                {
+                  done: false,
+                  label: "Complete your profile",
+                  description: "Help us match you with the right tests",
+                  href: "/settings",
+                  icon: Settings,
+                },
+                {
+                  done: false,
+                  label: "Install the Latch extension",
+                  description: "Our Chrome extension powers the testing session",
+                  href: "https://chrome.google.com/webstore",
+                  icon: Chrome,
+                },
+                {
+                  done: false,
+                  label: "Accept your first job",
+                  description: "Browse open jobs and start testing",
+                  href: "/jobs",
+                  icon: Briefcase,
+                },
+              ].map((step) => (
+                <Link
+                  key={step.label}
+                  href={step.href}
+                  className="flex items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-muted/50"
+                >
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    step.done ? "bg-green-500/10 text-green-500" : "bg-primary/10 text-primary"
+                  }`}>
+                    <step.icon className="h-4 w-4" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium ${step.done ? "line-through text-muted-foreground" : ""}`}>
+                      {step.label}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{step.description}</p>
+                  </div>
+                  {step.done && (
+                    <Badge variant="secondary" className="shrink-0">Done</Badge>
+                  )}
+                </Link>
+              ))}
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between py-2 border-b border-border last:border-0">
+                <div className="flex items-center gap-3">
+                  <div className="h-2 w-2 bg-success" />
+                  <span className="text-sm">No recent activity yet</span>
+                </div>
+                <Badge variant="secondary">New</Badge>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

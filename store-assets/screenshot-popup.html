@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1280px; height: 800px;
+    background: #f1f5f9; font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 80px;
+  }
+
+  /* Chrome-like browser frame */
+  .browser-frame {
+    width: 900px; background: white; border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12); overflow: hidden;
+  }
+  .browser-top {
+    background: #e2e8f0; padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .browser-dots { display: flex; gap: 6px; }
+  .browser-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .browser-dot.r { background: #ff5f57; }
+  .browser-dot.y { background: #febc2e; }
+  .browser-dot.g { background: #28c840; }
+  .browser-url {
+    flex: 1; margin-left: 12px; padding: 6px 14px;
+    background: white; border-radius: 20px; font-size: 13px;
+    color: #64748b;
+  }
+  .browser-url .https { color: #22c55e; }
+  .browser-content {
+    padding: 40px 60px; min-height: 400px;
+  }
+  .browser-content h1 { font-size: 24px; color: #1e293b; margin-bottom: 16px; }
+  .browser-content p { color: #64748b; font-size: 14px; line-height: 1.7; max-width: 500px; }
+  .browser-content .cta {
+    display: inline-block; margin-top: 20px;
+    padding: 10px 20px; background: #3b82f6; color: white;
+    border-radius: 8px; font-size: 14px; font-weight: 600;
+    text-decoration: none;
+  }
+
+  /* Extension popup */
+  .popup-container {
+    position: absolute; top: 56px; right: 220px;
+  }
+  .popup-arrow {
+    width: 0; height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-bottom: 8px solid #0B1D3A;
+    margin-left: auto; margin-right: 12px;
+  }
+  .popup {
+    width: 300px;
+    background: #0B1D3A;
+    color: #E5E9F0;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    font-size: 14px; line-height: 1.6;
+  }
+  .popup-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .popup-logo {
+    font-family: system-ui; font-size: 16px; font-weight: 700; color: white;
+  }
+  .popup-infinity {
+    font-size: 18px;
+    background: linear-gradient(90deg, #FF6B6B, #FFB347, #FFDA63, #00D4AA, #4FC3F7, #9B8EC4, #FF6B6B);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .popup-status {
+    padding: 10px 14px; font-size: 13px;
+    border: 1px solid rgba(0,212,170,0.4);
+    border-radius: 8px; margin-bottom: 14px;
+    background: rgba(0,212,170,0.08);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .popup-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #FF6B6B;
+    box-shadow: 0 0 4px rgba(255,107,107,0.5);
+  }
+  .popup-info {
+    font-size: 12px; color: #6B7B8D; line-height: 1.7;
+  }
+  .popup-info a { color: #00D4AA; text-decoration: none; }
+
+  /* Second popup (inactive state) */
+  .popup-inactive {
+    position: absolute; top: 56px; left: 220px;
+  }
+  .popup-inactive .popup-status {
+    border-color: rgba(0,212,170,0.15);
+    background: rgba(0,212,170,0.03);
+  }
+  .popup-inactive .popup-dot { background: #6B7B8D; box-shadow: none; }
+
+  /* Labels */
+  .label {
+    position: absolute; padding: 8px 16px;
+    background: #0B1D3A; color: #E5E9F0;
+    border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: 1px solid rgba(0,212,170,0.2);
+  }
+  .label.active { top: 340px; right: 180px; }
+  .label.inactive { top: 340px; left: 180px; }
+  .label .arrow { color: #00D4AA; }
+</style>
+</head>
+<body>
+  <div class="browser-frame">
+    <div class="browser-top">
+      <div class="browser-dots">
+        <div class="browser-dot r"></div>
+        <div class="browser-dot y"></div>
+        <div class="browser-dot g"></div>
+      </div>
+      <div class="browser-url"><span class="https">https://</span>example-shop.com/products</div>
+    </div>
+    <div class="browser-content">
+      <h1>Welcome to ExampleShop</h1>
+      <p>Browse our curated collection of adaptive clothing and accessories designed for comfort and accessibility.</p>
+      <a class="cta" href="#">Shop Now</a>
+    </div>
+  </div>
+
+  <!-- Inactive state popup -->
+  <div class="popup-inactive">
+    <div class="popup-arrow"></div>
+    <div class="popup">
+      <div class="popup-header">
+        <span class="popup-logo">Latch</span>
+        <span class="popup-infinity">&#8734;</span>
+      </div>
+      <div class="popup-status">
+        <span class="popup-dot"></span>
+        No active session
+      </div>
+      <p class="popup-info">
+        Latch captures your interactions during testing sessions to help identify accessibility issues.
+        <br><br>
+        <a href="#">openscouter.com</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- Active state popup -->
+  <div class="popup-container">
+    <div class="popup-arrow"></div>
+    <div class="popup">
+      <div class="popup-header">
+        <span class="popup-logo">Latch</span>
+        <span class="popup-infinity">&#8734;</span>
+      </div>
+      <div class="popup-status">
+        <span class="popup-dot"></span>
+        Recording session...
+      </div>
+      <p class="popup-info">
+        Latch captures your interactions during testing sessions to help identify accessibility issues.
+        <br><br>
+        <a href="#">openscouter.com</a>
+      </p>
+    </div>
+  </div>
+
+  <div class="label inactive"><span class="arrow">&#8592;</span> Dormant mode</div>
+  <div class="label active">Active session <span class="arrow">&#8594;</span></div>
+</body>
+</html>

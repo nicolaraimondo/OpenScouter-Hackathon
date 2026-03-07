@@ -145,6 +145,8 @@ export default function JobsPage() {
                     onClick={() =>
                       setExpandedId(isExpanded ? null : job.id)
                     }
+                    aria-expanded={isExpanded}
+                    aria-controls={`job-details-${job.id}`}
                     className="w-full p-5 text-left"
                   >
                     <div className="flex items-start justify-between">
@@ -207,10 +209,15 @@ export default function JobsPage() {
 
                   {/* Expanded details */}
                   {isExpanded && (
-                    <div className="px-5 pb-5 space-y-4 border-t border-border pt-4">
+                    <div
+                      id={`job-details-${job.id}`}
+                      role="region"
+                      aria-label={`Details for ${job.title}`}
+                      className="px-5 pb-5 space-y-4 border-t border-border pt-4"
+                    >
                       {/* Full description */}
                       <div>
-                        <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                        <p className="text-sm font-medium text-muted-foreground mb-1">
                           What you&apos;ll be testing
                         </p>
                         <p className="text-sm leading-relaxed">
@@ -232,7 +239,7 @@ export default function JobsPage() {
                       {/* Tasks */}
                       {tasks.length > 0 && (
                         <div>
-                          <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                          <p className="text-sm font-medium text-muted-foreground mb-2">
                             Tasks ({tasks.length})
                           </p>
                           <ol className="space-y-2">

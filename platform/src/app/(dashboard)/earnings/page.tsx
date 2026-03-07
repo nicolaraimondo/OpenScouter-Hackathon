@@ -68,15 +68,15 @@ export default function EarningsPage() {
         <CardContent className="pt-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Total Earned</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Total Earned</p>
               <p className="text-2xl font-semibold">{formatAmount(summary.totalEarned)}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Pending</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Pending</p>
               <p className="text-2xl font-semibold text-warning">{formatAmount(summary.pending)}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Next Payment</p>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Next Payment</p>
               <p className="text-lg font-medium">{summary.nextPaymentDate}</p>
             </div>
           </div>
@@ -98,21 +98,33 @@ export default function EarningsPage() {
               <thead>
                 <tr className="border-b border-border">
                   <th
-                    className="py-2 text-left text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground"
-                    onClick={() => toggleSort("date")}
+                    className="py-2 text-left text-sm font-medium text-muted-foreground"
+                    aria-sort={sortField === "date" ? (sortDir === "desc" ? "descending" : "ascending") : undefined}
                   >
-                    Date {sortField === "date" && (sortDir === "desc" ? "\u2193" : "\u2191")}
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("date")}
+                      className={`inline-flex items-center gap-1 hover:text-foreground transition-colors ${sortField === "date" ? "text-foreground font-semibold" : ""}`}
+                    >
+                      Date {sortField === "date" && (sortDir === "desc" ? "\u2193" : "\u2191")}
+                    </button>
                   </th>
-                  <th className="py-2 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="py-2 text-left text-sm font-medium text-muted-foreground">
                     Test Name
                   </th>
                   <th
-                    className="py-2 text-right text-xs uppercase tracking-wider text-muted-foreground cursor-pointer hover:text-foreground"
-                    onClick={() => toggleSort("amount")}
+                    className="py-2 text-right text-sm font-medium text-muted-foreground"
+                    aria-sort={sortField === "amount" ? (sortDir === "desc" ? "descending" : "ascending") : undefined}
                   >
-                    Amount {sortField === "amount" && (sortDir === "desc" ? "\u2193" : "\u2191")}
+                    <button
+                      type="button"
+                      onClick={() => toggleSort("amount")}
+                      className={`inline-flex items-center gap-1 hover:text-foreground transition-colors ${sortField === "amount" ? "text-foreground font-semibold" : ""}`}
+                    >
+                      Amount {sortField === "amount" && (sortDir === "desc" ? "\u2193" : "\u2191")}
+                    </button>
                   </th>
-                  <th className="py-2 text-right text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="py-2 text-right text-sm font-medium text-muted-foreground">
                     Status
                   </th>
                 </tr>

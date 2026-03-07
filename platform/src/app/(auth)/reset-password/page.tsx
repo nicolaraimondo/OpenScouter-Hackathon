@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
           <div className="space-y-2">
             <label
               htmlFor="password"
-              className="text-xs uppercase tracking-wider text-muted-foreground"
+              className="text-sm font-medium text-muted-foreground"
             >
               New Password
             </label>
@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
           <div className="space-y-2">
             <label
               htmlFor="confirmPassword"
-              className="text-xs uppercase tracking-wider text-muted-foreground"
+              className="text-sm font-medium text-muted-foreground"
             >
               Confirm Password
             </label>

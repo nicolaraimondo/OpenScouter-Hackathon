@@ -310,32 +310,32 @@ export default function OnboardingPage() {
           {clientStep === 1 && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <label htmlFor="companyWebsite" className="text-xs uppercase tracking-wider text-muted-foreground">Company Website</label>
+                <label htmlFor="companyWebsite" className="text-sm font-medium text-muted-foreground">Company Website</label>
                 <Input id="companyWebsite" type="url" placeholder="https://yourcompany.com" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <label htmlFor="industry" className="text-xs uppercase tracking-wider text-muted-foreground">Industry</label>
+                <label htmlFor="industry" className="text-sm font-medium text-muted-foreground">Industry</label>
                 <Select id="industry" value={industry} onChange={(e) => setIndustry(e.target.value)} required>
                   <option value="" disabled>Select industry</option>
                   {INDUSTRY_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                 </Select>
               </div>
               <div className="space-y-2">
-                <label htmlFor="companySize" className="text-xs uppercase tracking-wider text-muted-foreground">Company Size</label>
+                <label htmlFor="companySize" className="text-sm font-medium text-muted-foreground">Company Size</label>
                 <Select id="companySize" value={companySize} onChange={(e) => setCompanySize(e.target.value)} required>
                   <option value="" disabled>Select company size</option>
                   {COMPANY_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                 </Select>
               </div>
               <div className="space-y-2">
-                <label htmlFor="primaryGoal" className="text-xs uppercase tracking-wider text-muted-foreground">Primary Goal</label>
+                <label htmlFor="primaryGoal" className="text-sm font-medium text-muted-foreground">Primary Goal</label>
                 <Select id="primaryGoal" value={primaryGoal} onChange={(e) => setPrimaryGoal(e.target.value)} required>
                   <option value="" disabled>Select your goal</option>
                   {PRIMARY_GOAL_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
                 </Select>
               </div>
               <div className="space-y-2">
-                <label htmlFor="teamSize" className="text-xs uppercase tracking-wider text-muted-foreground">Team Size</label>
+                <label htmlFor="teamSize" className="text-sm font-medium text-muted-foreground">Team Size</label>
                 <Select id="teamSize" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} required>
                   <option value="" disabled>Select team size</option>
                   {TEAM_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
@@ -346,7 +346,7 @@ export default function OnboardingPage() {
 
           {clientStep === 2 && (
             <div className="space-y-4">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">What user journeys do you want tested?</p>
+              <p className="text-sm font-medium text-muted-foreground">What user journeys do you want tested?</p>
               {journeys.map((journey, idx) => (
                 <Card key={idx}>
                   <CardHeader className="flex flex-row items-center justify-between">
@@ -357,19 +357,19 @@ export default function OnboardingPage() {
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-title`} className="text-xs uppercase tracking-wider text-muted-foreground">Journey Title</label>
+                      <label htmlFor={`journey-${idx}-title`} className="text-sm font-medium text-muted-foreground">Journey Title</label>
                       <Input id={`journey-${idx}-title`} placeholder="e.g. Checkout flow" value={journey.title} onChange={(e) => updateJourney(idx, "title", e.target.value)} required />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-url`} className="text-xs uppercase tracking-wider text-muted-foreground">Starting URL</label>
+                      <label htmlFor={`journey-${idx}-url`} className="text-sm font-medium text-muted-foreground">Starting URL</label>
                       <Input id={`journey-${idx}-url`} type="url" placeholder="https://yoursite.com/checkout" value={journey.url} onChange={(e) => updateJourney(idx, "url", e.target.value)} required />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-steps`} className="text-xs uppercase tracking-wider text-muted-foreground">Step-by-step Instructions</label>
+                      <label htmlFor={`journey-${idx}-steps`} className="text-sm font-medium text-muted-foreground">Step-by-step Instructions</label>
                       <Textarea id={`journey-${idx}-steps`} placeholder={"1. Go to the homepage\n2. Add an item to cart\n3. Proceed to checkout"} value={journey.steps.join("\n")} onChange={(e) => updateJourney(idx, "steps", parseSteps(e.target.value))} rows={4} />
                     </div>
                     <div className="space-y-1.5">
-                      <label htmlFor={`journey-${idx}-criteria`} className="text-xs uppercase tracking-wider text-muted-foreground">Success Criteria</label>
+                      <label htmlFor={`journey-${idx}-criteria`} className="text-sm font-medium text-muted-foreground">Success Criteria</label>
                       <Textarea id={`journey-${idx}-criteria`} placeholder="User completes purchase without confusion" value={journey.successCriteria} onChange={(e) => updateJourney(idx, "successCriteria", e.target.value)} rows={2} />
                     </div>
                   </CardContent>
@@ -440,12 +440,12 @@ export default function OnboardingPage() {
         {activeTab === "about" && (
           <div className="space-y-4" role="tabpanel" id="panel-about" aria-labelledby="tab-about">
             <div className="space-y-2">
-              <label htmlFor="displayName" className="text-xs uppercase tracking-wider text-muted-foreground">Display Name</label>
+              <label htmlFor="displayName" className="text-sm font-medium text-muted-foreground">Display Name</label>
               <Input id="displayName" placeholder="How you want to appear to clients" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
               <p className="text-xs text-muted-foreground">First name or a chosen alias.</p>
             </div>
             <div className="space-y-2">
-              <label htmlFor="country" className="text-xs uppercase tracking-wider text-muted-foreground">Country</label>
+              <label htmlFor="country" className="text-sm font-medium text-muted-foreground">Country</label>
               <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)}>
                 <option value="">Select country</option>
                 {COUNTRY_LIST.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -453,7 +453,7 @@ export default function OnboardingPage() {
               <p className="text-xs text-muted-foreground">Used for timezone matching.</p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Devices Available</p>
+              <p className="text-sm font-medium text-muted-foreground">Devices Available</p>
               <div className="grid grid-cols-2 gap-2">
                 {DEVICE_OPTIONS.map((device) => (
                   <button
@@ -542,7 +542,7 @@ export default function OnboardingPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="availability" className="text-xs uppercase tracking-wider text-muted-foreground">
+              <label htmlFor="availability" className="text-sm font-medium text-muted-foreground">
                 Hours per week: {availability}
               </label>
               <input id="availability" type="range" min={1} max={20} value={availability} onChange={(e) => setAvailability(parseInt(e.target.value))} className="w-full accent-primary" />
@@ -559,7 +559,7 @@ export default function OnboardingPage() {
         {activeTab === "brain" && (
           <div className="space-y-4" role="tabpanel" id="panel-brain" aria-labelledby="tab-brain">
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Select all that apply (no verification required)</p>
+              <p className="text-sm font-medium text-muted-foreground">Select all that apply (no verification required)</p>
               <div className="grid grid-cols-2 gap-2">
                 {ND_OPTIONS.map((option) => (
                   <button
@@ -577,14 +577,14 @@ export default function OnboardingPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label htmlFor="selfDescription" className="text-xs uppercase tracking-wider text-muted-foreground">
+              <label htmlFor="selfDescription" className="text-sm font-medium text-muted-foreground">
                 Anything else you want companies to know? (optional)
               </label>
               <Textarea id="selfDescription" placeholder="How you experience the web..." value={selfDescription} onChange={(e) => setSelfDescription(e.target.value.slice(0, 300))} rows={3} />
               <p className="text-xs text-muted-foreground text-right">{selfDescription.length}/300</p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Diagnostic status (optional, never shown to clients)</p>
+              <p className="text-sm font-medium text-muted-foreground">Diagnostic status (optional, never shown to clients)</p>
               <div className="space-y-1.5">
                 {DIAGNOSTIC_STATUSES.map((status) => (
                   <button
@@ -608,7 +608,7 @@ export default function OnboardingPage() {
         {activeTab === "preferences" && (
           <div className="space-y-5" role="tabpanel" id="panel-preferences" aria-labelledby="tab-preferences">
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Font Size</p>
+              <p className="text-sm font-medium text-muted-foreground">Font Size</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FONT_SIZE_OPTIONS.map((size) => (
                   <button
@@ -629,7 +629,7 @@ export default function OnboardingPage() {
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Colour Theme</p>
+              <p className="text-sm font-medium text-muted-foreground">Colour Theme</p>
               <div className="flex gap-2">
                 {THEME_OPTIONS.map((theme) => (
                   <button key={theme} type="button" aria-pressed={themePref === theme} onClick={() => setThemePref(theme)} className={`flex-1 py-2 text-sm rounded-lg border transition-colors ${themePref === theme ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"}`}>
@@ -648,7 +648,7 @@ export default function OnboardingPage() {
               </button>
             </div>
             <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Notifications</p>
+              <p className="text-sm font-medium text-muted-foreground">Notifications</p>
               <div className="space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={notifEmail} onChange={(e) => setNotifEmail(e.target.checked)} className="h-5 w-5 rounded border-input accent-primary" />

@@ -22,7 +22,7 @@ export function TaskPanel({ tasks, onTaskUpdate }: TaskPanelProps) {
     <div className="flex h-full flex-col border-t border-border">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wider">
+        <h3 className="text-sm font-semibold">
           Tasks
         </h3>
         <span className="text-xs text-muted-foreground">
@@ -47,13 +47,14 @@ export function TaskPanel({ tasks, onTaskUpdate }: TaskPanelProps) {
         {tasks.map((task, i) => (
           <button
             key={task.id || i}
-            className={`w-full flex items-start gap-3 px-3 py-2.5 text-left transition-colors ${
+            className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-md text-left transition-colors ${
               task.status === "in_progress"
                 ? "bg-primary/5 border border-primary/20"
                 : task.status === "completed"
                 ? "opacity-60"
                 : "hover:bg-muted/50"
             }`}
+            aria-label={`Task ${task.order}: ${task.title} — ${task.status === "pending" ? "click to start" : task.status === "in_progress" ? "click to complete" : task.status}`}
             onClick={() => {
               const nextStatus =
                 task.status === "pending"

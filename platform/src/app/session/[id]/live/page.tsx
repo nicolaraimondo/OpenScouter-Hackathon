@@ -11,7 +11,7 @@ export default function LiveSessionPage({ params }: LiveSessionPageProps) {
   const sessionId = params.id;
 
   return (
-    <main id="main-content" className="flex min-h-screen bg-background">
+    <main id="main-content" className="flex flex-col md:flex-row min-h-screen bg-background">
       {/* Left panel — instructions */}
       <div className="flex flex-1 items-center justify-center px-4">
         <div className="w-full max-w-md text-center space-y-6">
@@ -33,7 +33,7 @@ export default function LiveSessionPage({ params }: LiveSessionPageProps) {
       </div>
 
       {/* Right panel — real-time AI insights */}
-      <div className="w-80 border-l border-border flex flex-col">
+      <div className="w-full md:w-80 border-t md:border-t-0 md:border-l border-border flex flex-col min-h-[50vh] md:min-h-0">
         <RealtimeNotes sessionId={sessionId} />
       </div>
     </main>

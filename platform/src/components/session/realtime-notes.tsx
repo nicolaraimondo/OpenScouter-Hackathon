@@ -60,7 +60,8 @@ export function RealtimeNotes({ sessionId }: RealtimeNotesProps) {
 
   // Auto-scroll to bottom when new notes arrive
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth" });
   }, [notes.length]);
 
   const aiNotes = notes.filter((n) => n.author_type === "ai");
@@ -71,7 +72,7 @@ export function RealtimeNotes({ sessionId }: RealtimeNotesProps) {
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider">
+          <h3 className="text-sm font-semibold">
             AI Insights
           </h3>
         </div>
@@ -101,7 +102,7 @@ export function RealtimeNotes({ sessionId }: RealtimeNotesProps) {
           return (
             <div
               key={note.id}
-              className="space-y-1 rounded-md border border-border bg-card/50 p-2.5 animate-in fade-in slide-in-from-bottom-1 duration-300"
+              className="space-y-1 rounded-md border border-border bg-card/50 p-2.5 animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none"
             >
               <div className="flex items-center gap-1.5 flex-wrap">
                 {note.severity && (
