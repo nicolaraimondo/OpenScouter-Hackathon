@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sendJobOffer } from "@/lib/telegram/bot";
 import { MOCK_TESTS } from "@/lib/mock-data";
 import { randomBytes } from "crypto";
@@ -31,8 +32,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  // Get tester profile with telegram_chat_id
-  const { data: testerProfile } = await supabase
+  // Get tester profile with telegram_chat_id (use admin to bypass RLS)
+  const admin = createAdminClient();
+  const { data: testerProfile } = await admin
     .from("tester_profiles")
     .select("id, telegram_chat_id, nd_categories")
     .eq("user_id", user.id)
@@ -60,8 +62,8 @@ export async function POST(request: NextRequest) {
   const ndCats = (testerProfile.nd_categories as string[]) || [];
 
   try {
-    // Create a real session in the database
-    const { data: session, error: sessionError } = await supabase
+    // Create a real session in the database (admin bypasses RLS)
+    const { data: session, error: sessionError } = await admin
       .from("sessions")
       .insert({
         job_id: job_id,
@@ -84,7 +86,7 @@ export async function POST(request: NextRequest) {
     const token = randomBytes(24).toString("hex");
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    await supabase.from("session_tokens").insert({
+    await admin.from("session_tokens").insert({
       session_id: session.id,
       token,
       expires_at: expiresAt,
