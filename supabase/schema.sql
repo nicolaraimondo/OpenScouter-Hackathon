@@ -635,6 +635,90 @@ create index idx_whatsapp_queue_pending on whatsapp_job_queue(status, created_at
   where status = 'pending';
 
 -- =============================================================================
+-- 20. EXTENSION PROFILES (ND opt-in for browse-mode users)
+-- =============================================================================
+
+create table extension_profiles (
+  id uuid default uuid_generate_v4() primary key,
+  extension_id text unique not null,
+  nd_categories nd_category[] not null default '{}',
+  assistive_tech text[] default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table extension_profiles enable row level security;
+
+create policy "Service role manages extension profiles"
+  on extension_profiles for all
+  using (true)
+  with check (true);
+
+create index idx_extension_profiles_extension_id
+  on extension_profiles(extension_id);
+
+-- =============================================================================
+-- 21. ML MODEL REGISTRY
+-- =============================================================================
+
+create table ml_models (
+  id uuid default uuid_generate_v4() primary key,
+  name text not null,
+  version text not null,
+  phase text not null check (phase in ('rules', 'statistical', 'deep')),
+  storage_path text,
+  metrics jsonb not null default '{}',
+  config jsonb not null default '{}',
+  dataset_version text,
+  is_active boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique(name, version)
+);
+
+alter table ml_models enable row level security;
+
+create policy "Service role manages ml models"
+  on ml_models for all using (true) with check (true);
+create policy "Admins can view ml models"
+  on ml_models for select using (
+    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
+  );
+
+create index idx_ml_models_active on ml_models(name, is_active) where is_active = true;
+create index idx_ml_models_phase on ml_models(phase);
+
+-- =============================================================================
+-- 22. ML TRAINING RUNS
+-- =============================================================================
+
+create table ml_training_runs (
+  id uuid default uuid_generate_v4() primary key,
+  model_name text not null,
+  phase text not null,
+  dataset_version text not null,
+  config jsonb not null default '{}',
+  metrics jsonb not null default '{}',
+  status text not null default 'running'
+    check (status in ('running', 'completed', 'failed', 'cancelled')),
+  passed_gates boolean,
+  gate_failures text[] default '{}',
+  started_at timestamptz not null default now(),
+  completed_at timestamptz,
+  duration_seconds integer
+);
+
+alter table ml_training_runs enable row level security;
+
+create policy "Service role manages training runs"
+  on ml_training_runs for all using (true) with check (true);
+create policy "Admins can view training runs"
+  on ml_training_runs for select using (
+    exists (select 1 from profiles where id = auth.uid() and role = 'admin')
+  );
+
+create index idx_ml_training_runs_model on ml_training_runs(model_name, started_at desc);
+
+-- =============================================================================
 -- REALTIME — enable for live session data
 -- =============================================================================
 

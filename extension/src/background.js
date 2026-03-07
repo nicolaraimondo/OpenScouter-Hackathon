@@ -295,11 +295,20 @@ async function handleMessage(message, sender, sendResponse) {
       const promises = [];
 
       if (session_events?.length > 0) {
+        // For browse mode: include ND profile + extension_id on first flush
+        const eventPayload = { session_id: sessionId, events: session_events };
+        if (session.browseMode && !session.ndProfileSent && session.ndProfile) {
+          eventPayload.nd_profile = session.ndProfile;
+          eventPayload.extension_id = session.extensionId;
+          session.ndProfileSent = true;
+          await setSession(session);
+        }
+
         promises.push(
           fetch(`${apiUrl}/api/sessions/events`, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ session_id: sessionId, events: session_events }),
+            body: JSON.stringify(eventPayload),
           }).catch((err) => console.error('Latch: events upload failed:', err))
         );
       }
@@ -755,6 +764,11 @@ async function handleMessage(message, sender, sendResponse) {
     }
 
     case 'START_BROWSE_MODE': {
+      // Fetch ND profile and extension ID for ML data labeling
+      const ndData = await chrome.storage.local.get(['latch_nd_profile', 'latch_extension_id']);
+      const extensionId = ndData.latch_extension_id || null;
+      const ndProfile = ndData.latch_nd_profile || null;
+
       const browseSession = {
         sessionId: 'browse-' + Date.now(),
         apiUrl: 'https://www.openscouter.com',
@@ -767,6 +781,9 @@ async function handleMessage(message, sender, sendResponse) {
         voiceEnabled: false,
         faceEnabled: false,
         browseMode: true,
+        extensionId,
+        ndProfile,
+        ndProfileSent: false, // Track if we've sent the profile this session
       };
       await setSession(browseSession);
 
@@ -783,9 +800,22 @@ async function handleMessage(message, sender, sendResponse) {
           faceEnabled: false,
           sessionToken: browseSession.sessionToken,
           browseMode: true,
+          showNdConsent: !ndProfile, // Tell content script to show consent if no profile yet
         }).catch(() => {});
       }
 
+      sendResponse({ success: true });
+      break;
+    }
+
+    case 'SAVE_ND_PROFILE': {
+      // Called from content script when user completes ND profile consent
+      const currentSession = await getSession();
+      if (currentSession) {
+        const savedProfile = message.profile;
+        currentSession.ndProfile = savedProfile;
+        await setSession(currentSession);
+      }
       sendResponse({ success: true });
       break;
     }
