@@ -11,14 +11,24 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Uses admin client to bypass RLS — ensures reliable reads regardless
  * of client-side auth token state.
  */
-export async function GET() {
-  const supabase = createClient();
+export async function GET(request: Request) {
+  // Try cookie auth first, fall back to userId query param
+  let uid: string | null = null;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  try {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) uid = user.id;
+  } catch {
+    // Cookie auth failed
+  }
 
-  if (!user) {
+  if (!uid) {
+    const { searchParams } = new URL(request.url);
+    uid = searchParams.get("userId");
+  }
+
+  if (!uid) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
@@ -26,7 +36,7 @@ export async function GET() {
   const { data, error } = await admin
     .from("tester_profiles")
     .select("telegram_chat_id")
-    .eq("user_id", user.id)
+    .eq("user_id", uid)
     .maybeSingle();
 
   if (error) {

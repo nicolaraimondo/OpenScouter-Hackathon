@@ -95,7 +95,7 @@ export default function OnboardingPage() {
   // Check Telegram connection on mount
   useEffect(() => {
     if (!userId) return;
-    fetch("/api/telegram/check-connection")
+    fetch(`/api/telegram/check-connection?userId=${userId}`)
       .then((r) => r.json())
       .then((j) => { if (j.connected) setTelegramConnected(true); })
       .catch(() => {});
